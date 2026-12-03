@@ -26,5 +26,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // state: отпечаток изменившихся таблиц. CI запоминает его в кеше, чтобы не пересобирать одно и то же
   // каждые 10 минут, если сборка клиента падает (например, строка с ненайденным адресом)
   const state = sheetHash(changed.map(x => `${x.id}:${x.h}`).join(','));
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed.length ? 'true' : 'false'}\nstate=${state}\n`);
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed.length ? 'true' : 'false'}\nstate=${state}\nclients=${changed.map(x => x.id).join(' ')}\n`);
 }

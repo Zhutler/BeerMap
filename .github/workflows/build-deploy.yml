@@ -28,6 +28,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
+      # правка данных (кнопка «Додати точку» или изменившаяся таблица): только эти клиенты и короткая проверка
+      clients: ${{ github.event.inputs.client || steps.check.outputs.clients }}
+      quick: ${{ github.event.inputs.client != '' || github.event.schedule == '*/10 * * * *' }}
       run: ${{ github.event.schedule != '*/10 * * * *' || (steps.check.outputs.changed == 'true' && steps.tried.outputs.cache-hit != 'true') }}
     steps:
       - uses: actions/checkout@v5
@@ -52,7 +55,7 @@ jobs:
   # Воркер кнопки «Додати точку» (Cloudflare Workers). Его адрес вшивается в карты.
   worker:
     needs: changes
-    if: needs.changes.outputs.run == 'true'
+    if: needs.changes.outputs.run == 'true' && needs.changes.outputs.quick != 'true'
     runs-on: ubuntu-24.04   # Playwright 1.56 не поддерживает ubuntu-latest (26.04)
     timeout-minutes: 10
     outputs:
@@ -106,7 +109,7 @@ jobs:
           NOMINATIM_USER_AGENT: ${{ vars.NOMINATIM_USER_AGENT }}
           GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-          CLIENT: ${{ github.event.inputs.client }}
+          CLIENT: ${{ needs.changes.outputs.clients }}
           BEERMAP_EDIT_API: ${{ needs.worker.outputs.url || vars.BEERMAP_EDIT_API || 'https://beermap-edit.dimajuk2007.workers.dev' }}  # запасной адрес: кнопка не пропадает, если публикация воркера сорвалась
         run: node build/build.mjs $CLIENT || echo "failed=1" >> "$GITHUB_OUTPUT"
 
@@ -128,10 +131,14 @@ jobs:
 
       - name: Playwright по каждому собранному клиенту
         id: e2e
+        env:
+          QUICK: ${{ needs.changes.outputs.quick }}
         run: |
           passed=""
           for id in $(node -p "require('./dist/build-result.json').ok.join(' ')"); do
-            if CLIENTS=$id PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/$id npx playwright test; then
+            # правка данных: проверка карты (точки, города, кластеры, попапы); код шаблона проверяют полные прогоны
+            files=""; [ "$QUICK" = "true" ] && files="tests/e2e/map.spec.mjs"
+            if CLIENTS=$id PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/$id npx playwright test $files; then
               passed="$passed $id"
             else
               echo "failed=1" >> "$GITHUB_OUTPUT"

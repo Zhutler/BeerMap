@@ -74,8 +74,11 @@ for (const id of clients) {
       const stuck = [];
       for (let i = 0; i < n; i++) {
         await page.evaluate(i => { const { map, places } = __beermap; map.setView(places[i].c, 15, { animate: false }); }, i);
-        await page.waitForTimeout(350); // markercluster раскладывает маркеры после анимации
-        const ok = await page.evaluate(i => { const { cluster, markers } = __beermap; return cluster.getVisibleParent(markers[i]) === markers[i]; }, i);
+        // markercluster раскладывает маркеры после своей анимации (~350 мс). На медленной машине CI бывает дольше:
+        // после паузы ждём ещё до 3 с, проверяя редко (частые проверки в первые 350 мс сбивают раскладку в headless)
+        await page.waitForTimeout(350);
+        const ok = await page.waitForFunction(i => { const { cluster, markers } = __beermap; return cluster.getVisibleParent(markers[i]) === markers[i]; }, i, { timeout: 3000, polling: 250 })
+          .then(() => true, () => false);
         if (!ok) stuck.push(await page.evaluate(i => __beermap.places[i].name, i));
       }
       expect(stuck).toEqual([]);
