@@ -6,13 +6,16 @@
 // POST /api/resolve { client, key, url }               → { ok, place } | { ok, candidates } | { ok:false, error }
 // POST /api/add     { client, key, placeId, type }     → { ok, row, reactivated? }
 // POST /api/remove  { client, key, placeId?, name, street, house } → { ok, row }
+// POST /api/hit     { client, kind, place? }  (без ключа, sendBeacon) → 204: счётчик статистики
+// POST /api/stats   { client, key, days? }    → { ok, totals, byDay, topRoutes }
 //
 // Секреты воркера (кладёт CI из секретов GitHub): GOOGLE_PLACES_API_KEY, GOOGLE_SERVICE_ACCOUNT_JSON,
 // DISPATCH_TOKEN (GitHub Actions: write: сборка сразу; без него точка появится после ночной сборки).
-// Переменные: REPO (owner/name), BRANCH.
+// Переменные: REPO (owner/name), BRANCH. База D1 для статистики: binding STATS (worker/stats.mjs).
 import { resolveLink, placeToRow } from '../build/gmaps-link.mjs';
 import { openSheet, placeDetails, sheetIdFromUrl } from '../build/google.mjs';
 import { normText } from '../build/geocode/match.mjs';
+import { recordHit, readStats } from './stats.mjs';
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS } });
@@ -55,12 +58,20 @@ export async function handle(request, env) {
   try { body = await request.json(); } catch { return fail('bad json'); }
   const client = await loadClient(body.client, env);
   if (!client) return fail('Карту не знайдено', 404);
+  if (path === '/api/hit') { // посетители карты: без ключа, ответ не нужен
+    try { if (env.STATS) await recordHit(env.STATS, body.client, body); } catch (e) { console.error(e); }
+    return new Response(null, { status: 204, headers: CORS });
+  }
   if (!client.editKeyHash || !body.key || await hashKey(body.key) !== client.editKeyHash) return fail('Посилання для редагування застаріло. Попросіть нове.', 403);
   const sid = sheetIdFromUrl(client.sheetCsvUrl);
 
   try {
     switch (path) {
-      case '/api/check': return json({ ok: true, name: client.name, instant: !!env.DISPATCH_TOKEN });
+      case '/api/check': return json({ ok: true, name: client.name, instant: !!env.DISPATCH_TOKEN, stats: !!env.STATS });
+      case '/api/stats': {
+        if (!env.STATS) return fail('Статистика ще не підключена.', 503);
+        return json({ ok: true, ...await readStats(env.STATS, body.client, Math.min(Math.max(+body.days || 30, 1), 365)) });
+      }
 
       case '/api/resolve': {
         const sheet = await openSheet(env.GOOGLE_SERVICE_ACCOUNT_JSON, sid);

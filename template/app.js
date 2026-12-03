@@ -157,7 +157,7 @@ function popupHtml(p) {
     <p class="addr">${esc(addr)}${p.old ? `<span class="old">колишня ${esc(shortStreet(p.old))}</span>` : ''}</p>
     ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}
     <div class="acts">
-      <a class="go" href="${esc(routeUrl(p))}" target="_blank" rel="noopener">Прокласти маршрут</a>
+      <a class="go" data-id="${esc(p.id)}" href="${esc(routeUrl(p))}" target="_blank" rel="noopener">Прокласти маршрут</a>
       ${p.ig ? `<a class="ig" href="https://instagram.com/${encodeURIComponent(p.ig)}" target="_blank" rel="noopener">Instagram</a>` : ''}
       <button class="share" data-share="${esc(p.id)}" aria-label="Поділитися посиланням на ${esc(p.name)}">Поділитися</button>
     </div>${editOn ? `<button class="rm" data-rm="${PLACES.indexOf(p)}">Прибрати з карти</button>` : ''}</div>`;
@@ -296,6 +296,7 @@ let qt; document.getElementById('q').addEventListener('input', e => {
 // Геолокація тільки з пристрою, без ручного встановлення точки
 const nearBtn = document.getElementById('near'), fab = document.getElementById('fab');
 function locateMe() {
+  count('near');
   if (!navigator.geolocation) { say('Браузер не вміє визначати місцезнаходження.'); return; }
   nearBtn.setAttribute('aria-busy', 'true'); fab.setAttribute('aria-busy', 'true'); say('Шукаємо вас…', 15000);
   navigator.geolocation.getCurrentPosition(pos => {
@@ -445,7 +446,7 @@ function preview(pl, url) {
     };
   });
 }
-function openAdd() { if (isMobile()) panel.dataset.open = 'false'; stepUrl(); dlg.showModal(); }
+function openAdd() { if (isMobile()) panel.dataset.open = 'false'; document.getElementById('edTitle').textContent = 'Додати точку'; stepUrl(); dlg.showModal(); }
 dlg.addEventListener('click', e => { if (e.target.closest('[data-close]')) dlg.close(); });
 dlg.addEventListener('close', () => { if (pendingMarker) dropPending(); });
 document.addEventListener('click', async e => {
@@ -464,13 +465,50 @@ if (EDIT_KEY && cfg.editApi) {
     if (!r.ok) { say(r.error, 9000); try { localStorage.removeItem(EDIT_STORE); } catch (e) { /* */ } return; }
     editOn = true; editInstant = r.instant !== false;
     ['addBtn', 'fabAdd'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = openAdd; });
+    if (r.stats) ['statsBtn', 'fabStats'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = openStats; });
   });
 } else if (EDIT_KEY) say('Редагування поки недоступне.', 7000);
+
+/* ---------- статистика для пивоварні (лише власник, за 30 днів) ---------- */
+const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c; };
+async function openStats() {
+  if (isMobile()) panel.dataset.open = 'false';
+  document.getElementById('edTitle').textContent = 'Статистика';
+  showStep('<p class="hint">Рахуємо…</p>');
+  dlg.showModal();
+  const r = await api('stats', { days: 30 });
+  if (!r.ok) { showStep(`<p class="err">${esc(r.error)}</p><div class="acts"><button type="button" data-close>Закрити</button></div>`); return; }
+  const T = r.totals, max = Math.max(1, ...r.byDay.map(d => d.n));
+  const byId = Object.fromEntries(PLACES.map(p => [p.id, p]));
+  const card = (n, label) => `<div class="stat"><b>${n}</b><small>${label}</small></div>`;
+  showStep(`<p class="hint">За останні 30 днів. Без cookies: лише лічильники, хто саме відкривав, не знаємо.</p>
+    <div class="stats">${card(T.open, plural(T.open, 'відкриття', 'відкриття', 'відкриттів') + ' карти')}${card(T.route, plural(T.route, 'маршрут', 'маршрути', 'маршрутів'))}
+      ${card(T.share, 'поділилися')}${card(T.near, '«Що поруч»')}</div>
+    ${r.byDay.length ? `<div class="bars" aria-label="Відкриття по днях">${r.byDay.map(d => `<i style="height:${Math.max(4, Math.round(d.n / max * 100))}%" title="${esc(d.day)}: ${d.n}"></i>`).join('')}</div>` : ''}
+    ${r.topRoutes.length ? `<h3 class="sh">Куди найчастіше будують маршрут</h3><ol class="top">${r.topRoutes.map(x => { const p = byId[x.place];
+      return `<li><span>${esc(p ? p.name : x.place)}${p ? `<small>${esc(p.city)}, ${esc(shortStreet(p.street))}, ${esc(p.house)}</small>` : ''}</span><b>${x.n}</b></li>`; }).join('')}</ol>` : ''}
+    <div class="acts"><button type="button" class="primary" data-close>Закрити</button></div>`);
+}
+
+/* ---------- лічильники відвідувань: тільки на справжньому сайті, без власника й автотестів ---------- */
+const COUNT = (() => {
+  if (!cfg.editApi || EDIT_KEY) return false; // власник своїми переглядами статистику не накручує
+  if (window.__beermapCountAnywhere) return true; // для автотестів
+  try { return !navigator.webdriver && location.origin === new URL(cfg.pageUrl).origin; } catch (e) { return false; }
+})();
+function count(kind, place) {
+  if (!COUNT) return;
+  const body = JSON.stringify({ client: cfg.id, kind, ...(place && { place }) });
+  try { navigator.sendBeacon(`${cfg.editApi}/api/hit`, body); } catch (e) { /* статистика не важливіша за карту */ }
+}
+count('open');
+document.addEventListener('click', e => { const a = e.target.closest('a.go'); if (a) count('route', a.dataset.id); }, true);
 
 /* ---------- поділитися точкою: посилання ?place=<id> відкриває саме її ---------- */
 document.addEventListener('click', async e => {
   const b = e.target.closest('button.share'); if (!b) return;
   const p = PLACES.find(x => x.id === b.dataset.share); if (!p) return;
+  count('share', p.id);
   const url = `${cfg.pageUrl || location.origin + location.pathname}?place=${encodeURIComponent(p.id)}`;
   const title = `${p.name}: ${p.city}, ${shortStreet(p.street)}, ${p.house}`;
   // системне меню «Поділитися» тільки на телефоні; на комп'ютері (і якщо меню немає) копіюємо
