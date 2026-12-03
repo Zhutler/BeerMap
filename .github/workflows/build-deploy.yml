@@ -92,7 +92,7 @@ jobs:
           GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           CLIENT: ${{ needs.changes.outputs.clients }}
-          BEERMAP_EDIT_API: ${{ needs.worker.outputs.url || vars.BEERMAP_EDIT_API || 'https://beermap-edit.dimajuk2007.workers.dev' }}  # запасной адрес: кнопка не пропадает, если публикация воркера сорвалась
+          BEERMAP_EDIT_API: ${{ needs.worker.outputs.url || vars.BEERMAP_EDIT_API || 'https://beermap-edit.beermap.workers.dev' }}  # запасной адрес: кнопка не пропадает, если публикация воркера сорвалась
         run: node build/build.mjs $CLIENT || echo "failed=1" >> "$GITHUB_OUTPUT"
 
       - name: Сохранить кеш координат в репозиторий
