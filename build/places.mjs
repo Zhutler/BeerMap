@@ -12,7 +12,8 @@ const MAX_DISTANCE_M = 500;
 
 /* ---------- сравнение названий (кириллица ↔ латиница) ---------- */
 const TR = { а: 'a', б: 'b', в: 'v', г: 'h', ґ: 'g', д: 'd', е: 'e', є: 'ie', ж: 'zh', з: 'z', и: 'y', і: 'i', ї: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch', ь: '', ю: 'iu', я: 'ia', ы: 'y', э: 'e', ъ: '', ё: 'e' };
-const key = s => [...normText(s)].map(ch => TR[ch] ?? ch).join('')
+export const translit = s => [...normText(s)].map(ch => TR[ch] ?? ch).join('');
+const key = s => translit(s)
   .replace(/[^a-z0-9]/g, '')
   .replace(/kh/g, 'h').replace(/y/g, 'i').replace(/w/g, 'v'); // гонір/honir, punkraft
 const STOP = /^(bar|pub|pab|shop|craft|beer|piv|the)$/;
