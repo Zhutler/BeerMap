@@ -7,7 +7,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CLIENTS_DIR, loadClient } from './config.mjs';
 
-export const SITE = 'https://zhutler.github.io/BeerMap';
+import { SITE_URL as SITE } from './render.mjs';
+export { SITE };
 
 export function newEditKey() {
   const key = randomBytes(15).toString('base64url');

@@ -128,22 +128,13 @@ jobs:
           done
           echo "passed=$passed" >> "$GITHUB_OUTPUT"
 
-      - name: Публикация на Cloudflare Pages
-        if: steps.e2e.outputs.passed != ''
-        continue-on-error: true
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: node build/deploy.mjs ${{ steps.e2e.outputs.passed }}
-
-      - name: Публикация на GitHub Pages
+      - name: Ветка site и переадресации со старых адресов (GitHub Pages)
         if: steps.e2e.outputs.passed != ''
         run: node build/deploy-ghpages.mjs ${{ steps.e2e.outputs.passed }}
 
-      # Свой домен: весь сайт (последние удачные версии из gh-pages) на https://dekupyty.com
+      # Основной адрес: весь сайт (последние удачные версии из ветки site) на https://dekupyty.com
       - name: Публикация на dekupyty.com
         if: steps.e2e.outputs.passed != ''
-        continue-on-error: true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

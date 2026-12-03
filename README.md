@@ -58,8 +58,7 @@ docs/demo/                 исходное демо «Нізащо Мила» �
    ссылку `https://docs.google.com/spreadsheets/d/<ID>/export?format=csv` вставить в `sheetCsvUrl`.
 3. Лого (`logo.jpg/png/svg`), цвета, `marker.text`, `marker.shape` в `client.json`; иконку «Що поруч» можно положить как `near.png`.
 4. Проверить локально: `node build/build.mjs <id>` (черновик можно собрать явно).
-5. Убрать `"draft": true` и закоммитить в `main`. Карта появится на `https://zhutler.github.io/BeerMap/<id>/`
-   (и на `https://<cloudflareProject>.pages.dev`).
+5. Убрать `"draft": true` и закоммитить в `main`. Карта появится на `https://dekupyty.com/<id>/`.
 
 6. Мастер печатает **личную ссылку владельца** `…/<id>/?edit=<ключ>`: отдать пивоварне. По ней на карте есть кнопка
    «+ Додати точку» (вставить ссылку из Google Maps → превью → «Додати на карту») и «Прибрати з карти» в карточке точки.
@@ -70,18 +69,19 @@ docs/demo/                 исходное демо «Нізащо Мила» �
 
 ## Где опубликовано
 
-- **GitHub Pages** (основной адрес): `https://zhutler.github.io/BeerMap/<id>/`. Ветка `gh-pages`, каждый клиент в своей папке;
-  клиент, у которого сборка упала, остаётся в прошлой версии.
-- **Cloudflare Pages**: `https://<cloudflareProject>.pages.dev`. Некоторые украинские провайдеры (например, Vega)
-  блокируют `*.pages.dev`, поэтому основной адрес пока GitHub Pages; со своим доменом вернёмся на Cloudflare.
-- После публикации сборка сама открывает живой сайт и проверяет, что он отдаёт свежую страницу.
+- **https://dekupyty.com/<id>/**: основной адрес (Cloudflare Pages, проект `dekupyty`, домен и DNS настраивает сборка).
+  Источник: ветка `site`, каждый клиент в своей папке; клиент, у которого сборка упала, остаётся в прошлой версии.
+- **https://edit.dekupyty.com**: воркер кнопки «Додати точку».
+- **Старые адреса** `https://zhutler.github.io/BeerMap/<id>/` (ветка `gh-pages`) переадресуют на dekupyty.com
+  с сохранением `?city=`, `?place=`, `?edit=`: старые QR-коды и ссылки работают.
+- После публикации сборка сама открывает живые страницы и проверяет, что они свежие.
 - Расписание продлевается после каждого ночного запуска (GitHub отключает его после 60 дней без коммитов).
 
 ## Секреты (GitHub → Settings → Secrets and variables → Actions)
 
 | Имя | Где взять | Обязательно |
 |---|---|---|
-| `CLOUDFLARE_API_TOKEN` | Cloudflare → My Profile → API Tokens → Create Token → Custom token → Permissions: *Account · Cloudflare Pages · Edit* и *Account · Workers Scripts · Edit* | да |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare → My Profile → API Tokens → Create Token → Custom token → Permissions: *Account · Cloudflare Pages · Edit*, *Account · Workers · Edit + Admin*, *Zone dekupyty.com · DNS · Edit* и *Workers Routes · Edit* | да |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare → Workers & Pages → справа «Account ID» | да |
 | `VISICOM_API_KEY` | api.visicom.ua → регистрация → ключ Data API | желательно |
 | `GOOGLE_PLACES_API_KEY` | Google Cloud → APIs → Places API (New) → ключ | для карточек и «Додати точку» |

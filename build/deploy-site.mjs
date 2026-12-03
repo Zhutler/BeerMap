@@ -1,6 +1,6 @@
 // Публикация всего сайта на свой домен https://dekupyty.com (Cloudflare Pages, проект «dekupyty»).
 //   node build/deploy-site.mjs [id ...]   (id = только что собранные клиенты, их проверяем на живом сайте)
-// Источник: ветка gh-pages (там у каждого клиента последняя удачная версия), поэтому запускать ПОСЛЕ deploy-ghpages.
+// Источник: ветка site (там у каждого клиента последняя удачная версия), поэтому запускать ПОСЛЕ deploy-ghpages.
 // Нужны CLOUDFLARE_API_TOKEN (Pages: Edit; для домена ещё зона: DNS Edit) и CLOUDFLARE_ACCOUNT_ID.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { rmSync, writeFileSync, readFileSync, existsSync, mkdtempSync } from 'node:fs';
@@ -13,9 +13,9 @@ const git = (...a) => execFileSync('git', a, { stdio: ['ignore', 'pipe', 'inheri
 const wrangler = (...a) => spawnSync('npx', ['--yes', 'wrangler@4', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 const die = m => { console.error(`✗ ${m}`); process.exit(1); };
 
-// 1. Снимок ветки gh-pages
+// 1. Снимок ветки site
 const dir = mkdtempSync(join(tmpdir(), 'site-'));
-git('fetch', '--depth', '1', 'origin', 'gh-pages');
+git('fetch', '--depth', '1', 'origin', 'site');
 execFileSync('sh', ['-c', `git archive FETCH_HEAD | tar -x -C "${dir}"`], { stdio: 'inherit' });
 rmSync(join(dir, '.nojekyll'), { force: true });
 writeFileSync(join(dir, '_headers'), `/*
