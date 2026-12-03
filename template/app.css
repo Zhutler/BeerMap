@@ -103,6 +103,7 @@ button,input{font:inherit;color:inherit}
 .pop a.ig{border:2px solid var(--navy);color:var(--navy);padding:6px 12px}
 .pop button.share{border:2px solid var(--line);background:none;color:var(--navy);border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;cursor:pointer}
 .pop .acts{flex-wrap:wrap}
+.pop input.share-url{flex:1 1 100%;border:2px solid var(--navy);border-radius:10px;padding:7px 9px;font-size:13px;font-weight:600;background:#fff}
 
 .leaflet-control-attribution{font-size:10px;background:color-mix(in srgb,var(--paper) 80%,transparent)!important}
 .leaflet-bar a{color:var(--navy)!important;border-color:var(--line)!important}

@@ -64,6 +64,27 @@ test('поделиться точкой: кнопка в карточке → с
   expect(await page.evaluate(() => __beermap.map.getZoom())).toBeGreaterThanOrEqual(15);
 });
 
+test('«Поділитися» видно, что сработало; без доступа к буферу ссылка показывается в карточке', async ({ page, context, isMobile }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await open(page);
+  await page.waitForTimeout(2000);
+  await page.evaluate(() => { delete navigator.share; }); // как на компьютере и во встроенных браузерах
+  await search(page, isMobile, 'Болгарська 87а');
+  await page.locator('#list .place').first().click();
+  const share = page.locator('.leaflet-popup .share');
+  await expect(share).toBeVisible({ timeout: 5000 });
+  await share.click();
+  await expect(share).toHaveText(/Скопійовано/); // заметно прямо на кнопке, а не мелкой строкой внизу панели
+
+  // встроенный браузер Telegram/Instagram: буфер запрещён, prompt() не показывается
+  await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('denied')); window.prompt = () => null; });
+  await page.locator('#list .place').first().click();
+  await page.locator('.leaflet-popup .share').click();
+  const field = page.locator('.leaflet-popup input.share-url');
+  await expect(field).toBeVisible();
+  await expect(field).toHaveValue(/\/nizashcho-myla\/\?place=budupivo-bolharska-87a$/);
+});
+
 test('превью ссылки: полный адрес картинки и страницы', async ({ page }) => {
   await open(page);
   const og = await page.evaluate(() => ({ img: document.querySelector('meta[property="og:image"]').content, url: document.querySelector('meta[property="og:url"]')?.content }));
