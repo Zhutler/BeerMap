@@ -1,68 +1,89 @@
-// Публикация на GitHub Pages через ветку gh-pages: каждый клиент в своей папке.
+// Хранилище сайта и старые адреса.
 //   node build/deploy-ghpages.mjs nizashcho-myla [loca-deserta ...]
-// Обновляются только переданные клиенты: у клиента, чья сборка упала, на сайте остаётся прошлая версия.
+// 1. Ветка `site`: полный сайт, каждый клиент в своей папке. Обновляются только переданные клиенты:
+//    у клиента, чья сборка упала, остаётся прошлая версия. Отсюда публикуется https://dekupyty.com (deploy-site.mjs).
+// 2. Ветка `gh-pages` (GitHub Pages, zhutler.github.io/BeerMap): только переадресации на dekupyty.com,
+//    с сохранением ?city= / ?place= / ?edit=, чтобы старые QR и ссылки продолжали работать.
 // Запускается в GitHub Actions (нужны GITHUB_REPOSITORY и право contents: write).
 import { execFileSync } from 'node:child_process';
-import { cpSync, rmSync, writeFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
+import { cpSync, rmSync, writeFileSync, existsSync, readdirSync, readFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadClient } from './config.mjs';
+import { SITE_URL } from './render.mjs';
 
-const ids = process.argv.slice(2).filter(id => loadClient(id).githubPages);
-if (!ids.length) { console.log('GitHub Pages: нечего публиковать'); process.exit(0); }
+/** Страница-переадресация: JS сохраняет query и hash, meta refresh и ссылка на случай без JS. */
+export function redirectHtml(target) {
+  const t = JSON.stringify(target);
+  return `<!doctype html><html lang="uk"><meta charset="utf-8"><title>Карта переїхала</title>
+<meta name="robots" content="noindex"><link rel="canonical" href="${target}">
+<script>location.replace(${t} + location.search + location.hash)</script>
+<meta http-equiv="refresh" content="0;url=${target}">
+<p>Карта переїхала: <a href="${target}">${target}</a></p>
+`;
+}
 
-const repo = process.env.GITHUB_REPOSITORY; // Zhutler/BeerMap
-if (!repo) { console.error('Нет GITHUB_REPOSITORY: скрипт для GitHub Actions'); process.exit(1); }
-const [owner, name] = repo.split('/');
-const base = `https://${owner.toLowerCase()}.github.io/${name}/`;
-const dir = '.ghpages';
 const git = (...a) => execFileSync('git', a, { stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8' }).trim();
-
-rmSync(dir, { recursive: true, force: true });
-let exists = true;
-try { git('fetch', '--depth', '1', 'origin', 'gh-pages'); } catch { exists = false; }
-if (exists) git('worktree', 'add', '-B', 'gh-pages', dir, 'FETCH_HEAD');
-else git('worktree', 'add', '--orphan', '-b', 'gh-pages', dir);
-
-for (const id of ids) {
-  rmSync(join(dir, id), { recursive: true, force: true });
-  cpSync(join('dist', id), join(dir, id), { recursive: true });
-  rmSync(join(dir, id, '_headers'), { force: true }); // это для Cloudflare
+const fetchBranch = b => { try { git('fetch', '--depth', '1', 'origin', b); return true; } catch { return false; } };
+function commitPush(dir, branch, msg) {
+  git('-C', dir, 'add', '-A');
+  if (!git('-C', dir, 'status', '--porcelain')) return false;
+  git('-C', dir, '-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com', 'commit', '-q', '-m', msg);
+  git('-C', dir, 'push', '-q', 'origin', `HEAD:${branch}`);
+  return true;
 }
-writeFileSync(join(dir, '.nojekyll'), '');
 
-// Корень: простой список карт
-const clients = readdirSync(dir, { withFileTypes: true })
-  .filter(d => d.isDirectory() && existsSync(join(dir, d.name, 'build.json')))
-  .map(d => ({ id: d.name, title: (readFileSync(join(dir, d.name, 'index.html'), 'utf8').match(/<title>([^<]*)<\/title>/) || [])[1] || d.name }));
-writeFileSync(join(dir, 'index.html'), `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Карти «Де купити»</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px}</style>
-<h1>Карти «Де купити»</h1><ul>${clients.map(c => `<li><a href="${c.id}/">${c.title}</a></li>`).join('')}</ul>\n`);
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const ids = process.argv.slice(2).filter(id => loadClient(id).githubPages);
+  if (!ids.length) { console.log('Нечего публиковать'); process.exit(0); }
+  const repo = process.env.GITHUB_REPOSITORY; // Zhutler/BeerMap
+  if (!repo) { console.error('Нет GITHUB_REPOSITORY: скрипт для GitHub Actions'); process.exit(1); }
+  const [owner, name] = repo.split('/');
+  const oldBase = `https://${owner.toLowerCase()}.github.io/${name}/`;
 
-git('-C', dir, 'add', '-A');
-if (git('-C', dir, 'status', '--porcelain')) {
-  git('-C', dir, '-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com',
-    'commit', '-q', '-m', `Публикация: ${ids.join(', ')}`);
-  git('-C', dir, 'push', '-q', 'origin', 'gh-pages');
-  console.log(`GitHub Pages: обновлено ${ids.join(', ')}`);
-} else console.log('GitHub Pages: изменений нет');
-git('worktree', 'remove', '--force', dir);
-
-// GitHub собирает Pages ~1 минуту после push. Ждём до ~4 минут, пока сайт покажет нашу свежую страницу.
-const want = id => readFileSync(join('dist', id, 'index.html'), 'utf8');
-let failed = 0;
-for (const id of ids) {
-  const url = `${base}${id}/`;
-  let ok = false, last = '';
-  for (let i = 0; i < 16 && !ok; i++) {
-    try {
-      const r = await fetch(url, { signal: AbortSignal.timeout(15000), cache: 'no-store' });
-      const html = await r.text();
-      ok = r.ok && html === want(id);
-      last = ok ? '' : `HTTP ${r.status}${r.ok ? ', ещё старая версия' : ''}`;
-    } catch (e) { last = [e.message, e.cause?.code].filter(Boolean).join(' / '); }
-    if (!ok) await new Promise(res => setTimeout(res, 15000));
+  // --- 1. ветка site (при первом запуске берём содержимое из gh-pages: там последние удачные версии всех клиентов)
+  const site = '.site';
+  rmSync(site, { recursive: true, force: true });
+  if (fetchBranch('site')) git('worktree', 'add', '--detach', site, 'FETCH_HEAD');
+  else if (fetchBranch('gh-pages')) git('worktree', 'add', '--detach', site, 'FETCH_HEAD');
+  else git('worktree', 'add', '--orphan', '-b', 'new-site', site);
+  for (const id of ids) {
+    rmSync(join(site, id), { recursive: true, force: true });
+    cpSync(join('dist', id), join(site, id), { recursive: true });
+    rmSync(join(site, id, '_headers'), { force: true }); // общий _headers кладёт deploy-site
   }
-  if (ok) console.log(`✓ ${id} → ${url}`);
-  else { console.error(`✗ ${id}: ${url} не открывается (${last}). Включены ли Pages: Settings → Pages → Source: Deploy from a branch → gh-pages?`); failed++; }
+  rmSync(join(site, '.nojekyll'), { force: true });
+  const clients = readdirSync(site, { withFileTypes: true })
+    .filter(d => d.isDirectory() && existsSync(join(site, d.name, 'build.json')))
+    .map(d => ({ id: d.name, title: (readFileSync(join(site, d.name, 'index.html'), 'utf8').match(/<title>([^<]*)<\/title>/) || [])[1] || d.name }));
+  writeFileSync(join(site, 'index.html'), `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Де купити: карти пивоварень</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px}</style>
+<h1>Де купити</h1><ul>${clients.map(c => `<li><a href="${c.id}/">${c.title}</a></li>`).join('')}</ul>\n`);
+  console.log(commitPush(site, 'site', `Публикация: ${ids.join(', ')}`) ? `site: обновлено ${ids.join(', ')}` : 'site: изменений нет');
+
+  // --- 2. gh-pages: только переадресации на dekupyty.com
+  const gh = '.ghpages';
+  rmSync(gh, { recursive: true, force: true });
+  if (fetchBranch('gh-pages')) git('worktree', 'add', '--detach', gh, 'FETCH_HEAD');
+  else git('worktree', 'add', '--orphan', '-b', 'new-gh-pages', gh);
+  for (const f of readdirSync(gh)) if (f !== '.git') rmSync(join(gh, f), { recursive: true, force: true });
+  writeFileSync(join(gh, '.nojekyll'), '');
+  writeFileSync(join(gh, 'index.html'), redirectHtml(`${SITE_URL}/`));
+  for (const c of clients) { mkdirSync(join(gh, c.id), { recursive: true }); writeFileSync(join(gh, c.id, 'index.html'), redirectHtml(`${SITE_URL}/${c.id}/`)); }
+  console.log(commitPush(gh, 'gh-pages', 'Переадресация на dekupyty.com') ? 'gh-pages: переадресации обновлены' : 'gh-pages: изменений нет');
+  git('worktree', 'remove', '--force', site);
+  git('worktree', 'remove', '--force', gh);
+
+  // GitHub собирает Pages ~1 минуту: ждём, пока старый адрес отдаёт переадресацию
+  let failed = 0;
+  for (const id of ids) {
+    const url = `${oldBase}${id}/`, want = `${SITE_URL}/${id}/`;
+    let ok = false, last = '';
+    for (let i = 0; i < 16 && !ok; i++) {
+      try { const html = await (await fetch(url, { signal: AbortSignal.timeout(15000), cache: 'no-store' })).text(); ok = html.includes(`location.replace(${JSON.stringify(want)}`); last = ok ? '' : 'ещё старая страница'; }
+      catch (e) { last = e.message; }
+      if (!ok) await new Promise(r => setTimeout(r, 15000));
+    }
+    if (ok) console.log(`✓ ${url} → ${want}`); else { console.error(`✗ ${url}: ${last}`); failed++; }
+  }
+  process.exit(failed ? 1 : 0);
 }
-process.exit(failed ? 1 : 0);
