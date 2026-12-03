@@ -8,6 +8,7 @@ const clients = process.env.CLIENTS
 const ID = 'loca-deserta';
 test.skip(!clients.includes(ID), 'нужна собранная loca-deserta');
 
+let STATS_PLACE = 'x';
 const PLACE = { name: 'Хмільний Двір', type: 'bar', city: 'Одеса', street: 'вулиця Грецька', house: '10', address: 'Грецька вул., 10, Одеса', lat: 46.4826, lng: 30.7396, place_id: 'ChIJnewplace00001' };
 
 async function openEdit(page, { key = 'k', check = { ok: true, instant: true } } = {}) {
@@ -23,6 +24,8 @@ async function openEdit(page, { key = 'k', check = { ok: true, instant: true } }
       resolve: () => body.url.includes('bad') ? { ok: false, error: 'Це не посилання Google Maps.' } : { ok: true, place: PLACE },
       add: () => ({ ok: true, row: 30, name: PLACE.name, built: true }),
       remove: () => ({ ok: true, row: 3, built: true }),
+      stats: () => ({ ok: true, days: 30, totals: { open: 812, route: 57, share: 9, near: 140 }, byDay: [{ day: '2026-12-01', n: 30 }, { day: '2026-12-02', n: 45 }],
+        topRoutes: [{ place: STATS_PLACE, n: 21 }] }),
     }[action]();
     await route.fulfill({ status: reply.ok ? 200 : 422, contentType: 'application/json', body: JSON.stringify(reply), headers: { 'Access-Control-Allow-Origin': '*' } });
   });
@@ -95,4 +98,45 @@ test('владелец: «Прибрати з карти» в карточке �
   await expect.poll(() => page.evaluate(() => __beermap.cluster.getLayers().length)).toBe(before - 1);
   expect(calls.find(c => c.action === 'remove').body).toMatchObject({ name });
   await expect(page.locator(isMobile ? '#toast' : '#status')).toContainText('прибрано');
+});
+
+test('владелец: «Статистика» показывает открытия, маршруты и топ точек', async ({ page, isMobile }) => {
+  STATS_PLACE = await (async () => { await page.goto(`/${ID}/`); await page.waitForFunction(() => window.__beermap); return page.evaluate(() => __beermap.places[0].id); })();
+  const name = await page.evaluate(() => __beermap.places[0].name);
+  await openEdit(page, { check: { ok: true, instant: true, stats: true } });
+  await page.locator(isMobile ? '#fabStats' : '#statsBtn').click();
+  const dlg = page.locator('#edDlg');
+  await expect(dlg.locator('#edTitle')).toHaveText('Статистика');
+  await expect(dlg.locator('.stat').first()).toContainText('812');
+  await expect(dlg.locator('.stat').nth(1)).toContainText('57');
+  await expect(dlg.locator('ol.top li').first()).toContainText(name);
+  await expect(dlg.locator('.bars i')).toHaveCount(2);
+  await page.screenshot({ path: `test-results/screenshots/stats-${isMobile ? 'mobile' : 'desktop'}.png` });
+});
+
+test('счётчики: посетитель шлёт «открыл» и «маршрут», владелец со своей ссылкой не шлёт', async ({ page, context }) => {
+  const api = await (async () => { await page.goto(`/${ID}/`); return page.evaluate(() => JSON.parse(document.getElementById('map-data').textContent).cfg.editApi); })();
+  test.skip(!api, 'сборка без BEERMAP_EDIT_API');
+  const hits = [];
+  await page.route(`${api}/api/**`, async route => {
+    const action = route.request().url().split('/api/')[1];
+    if (action === 'hit') hits.push(JSON.parse(route.request().postData()));
+    await route.fulfill({ status: action === 'hit' ? 204 : 200, body: action === 'hit' ? '' : JSON.stringify({ ok: true, instant: true }), headers: { 'Access-Control-Allow-Origin': '*' } });
+  });
+  // на localhost (автотест, разработка) не считаем
+  await page.goto(`/${ID}/`); await page.waitForFunction(() => window.__beermap); await page.waitForTimeout(500);
+  expect(hits).toEqual([]);
+  // как на настоящем сайте
+  await page.addInitScript(() => { window.__beermapCountAnywhere = true; });
+  await page.goto(`/${ID}/`); await page.waitForFunction(() => window.__beermap);
+  await expect.poll(() => hits.map(h => h.kind)).toContain('open');
+  const id = await page.evaluate(() => { const { markers, places, map } = __beermap; map.setView(places[0].c, 17, { animate: false }); markers[0].openPopup(); return places[0].id; });
+  await page.evaluate(() => { document.querySelector('.leaflet-popup a.go').addEventListener('click', e => e.preventDefault()); });
+  await page.locator('.leaflet-popup a.go').click();
+  await expect.poll(() => hits.find(h => h.kind === 'route')?.place).toBe(id);
+  expect(hits.every(h => h.client === ID)).toBe(true);
+  // владелец (?edit=) не накручивает
+  hits.length = 0;
+  await page.goto(`/${ID}/?edit=k`); await page.waitForFunction(() => window.__beermap); await page.waitForTimeout(800);
+  expect(hits).toEqual([]);
 });

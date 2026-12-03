@@ -7,3 +7,9 @@ workers_dev = true
 [vars]
 REPO = "zhutler/BeerMap"
 BRANCH = "main"
+
+# Статистика карт (открытия, маршруты): база создана через Cloudflare, схема в worker/stats.mjs
+[[d1_databases]]
+binding = "STATS"
+database_name = "beermap-stats"
+database_id = "31751b13-7bb1-457d-8cfb-c09850ddb8fe"
