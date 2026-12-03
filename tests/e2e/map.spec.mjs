@@ -86,7 +86,9 @@ for (const id of clients) {
 
     test('значки и кластеры не налезают друг на друга (зумы 5–14 по каждому городу)', async ({ page }) => {
       const bad = [];
-      for (const city of await page.evaluate(() => [...new Set(__beermap.places.map(p => p.city))])) {
+      const cityList = await page.evaluate(() => [...new Set(__beermap.places.map(p => p.city))]);
+      test.setTimeout(30_000 + cityList.length * 10 * 2_000); // 10 зумов на город, на машине CI медленнее
+      for (const city of cityList) {
         for (let z = 5; z <= 14; z++) {
           await page.evaluate(([c, z]) => { const { map, places } = __beermap; const pts = places.filter(p => p.city === c).map(p => p.c);
             map.setView([pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length], z, { animate: false }); }, [city, z]);
