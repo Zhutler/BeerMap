@@ -32,7 +32,7 @@ try {
   const s = run('secret', 'bulk', file);
   if (s.status !== 0) die(`секреты воркера: ${s.stderr || s.stdout}`);
 } finally { rmSync(dir, { recursive: true, force: true }); }
-console.log(`Секреты воркера: ${Object.keys(secrets).join(', ') || 'нет'}${secrets.DISPATCH_TOKEN ? '' : ' (без DISPATCH_TOKEN: новые точки подхватит проверка таблиц раз в 10 минут)'}`);
+console.log(`Секреты воркера: ${Object.keys(secrets).join(', ') || 'нет'}${secrets.DISPATCH_TOKEN ? '' : ' (без DISPATCH_TOKEN: новые точки появятся после ночной сборки)'}`);
 
 // живой воркер отвечает
 let ok = false;

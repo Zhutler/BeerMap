@@ -118,7 +118,8 @@ test('воркер: добавляет строку в таблицу по ко�
     assert.equal(add.status, 200, j.error);
     assert.equal(j.built, true);
     assert.deepEqual(net.sheet.rows[0], ['Hoppy Hog', 'shop', 'Одеса', 'вулиця Дерибасівська', '5', '', 'hoppyhog.odesa', 'https://maps.google.com/?cid=1', 'ChIJhoppyhog000001', 46.484321, 30.738457, '', 'так']);
-    assert.ok(net.log.some(l => l.url.includes('/actions/workflows/build-deploy.yml/dispatches')));
+    const dispatch = net.log.find(l => l.url.includes('/actions/workflows/build-deploy.yml/dispatches'));
+    assert.deepEqual(JSON.parse(dispatch.body), { ref: 'main', inputs: { client: 'loca-deserta' } }); // быстрая сборка одного клиента
     // второй раз: уже есть на карте
     assert.equal((await call('add', { placeId: 'ChIJhoppyhog000001', type: 'bar' })).status, 409);
     assert.equal((await (await call('resolve', { url: 'https://maps.app.goo.gl/hoppy' })).json()).place.existing, 'active');

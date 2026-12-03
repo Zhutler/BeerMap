@@ -2,8 +2,7 @@ name: Сборка и публикация карт
 
 on:
   schedule:
-    - cron: '17 3 * * *'   # каждый день в 03:17 UTC (06:17 по Киеву летом, 05:17 зимой): полная сборка
-    - cron: '*/10 * * * *' # каждые 10 минут: собрать, только если таблица клиента изменилась (кнопка «Додати точку»)
+    - cron: '17 3 * * *'   # каждый день в 03:17 UTC (06:17 по Киеву летом, 05:17 зимой): полная сборка, подхватит и ручные правки таблиц
   workflow_dispatch:
     inputs:
       client:
@@ -23,36 +22,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Раз в 10 минут: изменилась ли хоть одна таблица. Остальные запуски (ночь, ручной, push) собирают всегда.
+  # Кнопка «Додати точку» запускает сборку с client=<id>: только этот клиент и короткая проверка карты.
+  # Остальные запуски (ночь, push в main, ручной без клиента) собирают всех с полной проверкой.
   changes:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 2
     outputs:
-      run: ${{ github.event.schedule != '*/10 * * * *' || (steps.check.outputs.changed == 'true' && steps.tried.outputs.cache-hit != 'true') }}
+      clients: ${{ github.event.inputs.client }}
+      quick: ${{ github.event.inputs.client != '' }}
+      run: 'true'
     steps:
-      - uses: actions/checkout@v5
-        if: github.event.schedule == '*/10 * * * *'
-      - uses: actions/setup-node@v5
-        if: github.event.schedule == '*/10 * * * *'
-        with:
-          node-version: 22
-          cache: npm
-      - if: github.event.schedule == '*/10 * * * *'
-        run: npm ci
-      - id: check
-        if: github.event.schedule == '*/10 * * * *'
-        run: node build/changed.mjs && touch .sheets-tried
-      - id: tried   # это состояние таблиц уже собирали: не повторяем
-        if: steps.check.outputs.changed == 'true'
-        uses: actions/cache@v4
-        with:
-          path: .sheets-tried
-          key: sheets-tried-${{ steps.check.outputs.state }}
+      - run: echo "клиенты ${{ github.event.inputs.client || 'все' }}"
 
   # Воркер кнопки «Додати точку» (Cloudflare Workers). Его адрес вшивается в карты.
   worker:
     needs: changes
-    if: needs.changes.outputs.run == 'true'
+    if: needs.changes.outputs.run == 'true' && needs.changes.outputs.quick != 'true'
     runs-on: ubuntu-24.04   # Playwright 1.56 не поддерживает ubuntu-latest (26.04)
     timeout-minutes: 10
     outputs:
@@ -106,8 +91,8 @@ jobs:
           NOMINATIM_USER_AGENT: ${{ vars.NOMINATIM_USER_AGENT }}
           GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-          CLIENT: ${{ github.event.inputs.client }}
-          BEERMAP_EDIT_API: ${{ needs.worker.outputs.url || vars.BEERMAP_EDIT_API || 'https://beermap-edit.dimajuk2007.workers.dev' }}  # запасной адрес: кнопка не пропадает, если публикация воркера сорвалась
+          CLIENT: ${{ needs.changes.outputs.clients }}
+          BEERMAP_EDIT_API: ${{ needs.worker.outputs.url || vars.BEERMAP_EDIT_API || 'https://beermap-edit.beermap.workers.dev' }}  # запасной адрес: кнопка не пропадает, если публикация воркера сорвалась
         run: node build/build.mjs $CLIENT || echo "failed=1" >> "$GITHUB_OUTPUT"
 
       - name: Сохранить кеш координат в репозиторий
@@ -128,10 +113,14 @@ jobs:
 
       - name: Playwright по каждому собранному клиенту
         id: e2e
+        env:
+          QUICK: ${{ needs.changes.outputs.quick }}
         run: |
           passed=""
           for id in $(node -p "require('./dist/build-result.json').ok.join(' ')"); do
-            if CLIENTS=$id PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/$id npx playwright test; then
+            # правка данных: проверка карты (точки, города, кластеры, попапы); код шаблона проверяют полные прогоны
+            files=""; [ "$QUICK" = "true" ] && files="tests/e2e/map.spec.mjs"
+            if CLIENTS=$id PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/$id npx playwright test $files; then
               passed="$passed $id"
             else
               echo "failed=1" >> "$GITHUB_OUTPUT"
@@ -171,7 +160,7 @@ jobs:
       # GitHub отключает расписание в публичном репозитории после 60 дней без коммитов.
       # Повторное включение workflow через API сбрасывает этот счётчик, коммиты не нужны.
       - name: Продлить расписание
-        if: always() && github.event.schedule == '17 3 * * *'
+        if: always() && github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/build-deploy.yml/enable" && echo "Расписание продлено"

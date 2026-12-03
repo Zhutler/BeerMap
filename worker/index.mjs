@@ -8,7 +8,7 @@
 // POST /api/remove  { client, key, placeId?, name, street, house } → { ok, row }
 //
 // Секреты воркера (кладёт CI из секретов GitHub): GOOGLE_PLACES_API_KEY, GOOGLE_SERVICE_ACCOUNT_JSON,
-// DISPATCH_TOKEN (необязателен, GitHub Actions: write: сборка сразу; без него таблицу подхватит проверка раз в 10 минут).
+// DISPATCH_TOKEN (GitHub Actions: write: сборка сразу; без него точка появится после ночной сборки).
 // Переменные: REPO (owner/name), BRANCH.
 import { resolveLink, placeToRow } from '../build/gmaps-link.mjs';
 import { openSheet, placeDetails, sheetIdFromUrl } from '../build/google.mjs';
@@ -34,13 +34,13 @@ const COLS = ['name', 'type', 'city', 'street', 'house', 'old_street', 'instagra
 const isOff = v => /^(false|ні|нет|no|0|n)$/i.test(String(v ?? '').trim());
 const same = (a, b) => normText(a) === normText(b);
 
-async function triggerBuild(env) {
+async function triggerBuild(env, client) {
   if (!env.DISPATCH_TOKEN) return false;
   const repo = env.REPO || 'zhutler/BeerMap';
   const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/build-deploy.yml/dispatches`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.DISPATCH_TOKEN}`, Accept: 'application/vnd.github+json', 'User-Agent': 'beermap-edit', 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ref: env.BRANCH || 'main' }),
+    body: JSON.stringify({ ref: env.BRANCH || 'main', inputs: { client } }), // быстрая сборка только этого клиента
   });
   return r.status === 204;
 }
@@ -92,11 +92,11 @@ export async function handle(request, env) {
         if (dup) {
           if (!isOff(dup.values[ac])) return fail(`«${row.name}» вже є на карті.`, 409);
           await sheet.update([{ row: dup.row, col: ac, value: 'так' }]);
-          const built = await triggerBuild(env);
+          const built = await triggerBuild(env, body.client);
           return json({ ok: true, row: dup.row, reactivated: true, name: row.name, built });
         }
         const n = await sheet.append(header.map(h => row[h] ?? ''));
-        const built = await triggerBuild(env);
+        const built = await triggerBuild(env, body.client);
         return json({ ok: true, row: n, name: row.name, place: row, built });
       }
 
@@ -110,14 +110,14 @@ export async function handle(request, env) {
           || live.find(x => same(x.values[c('name')], body.name) && same(x.values[c('street')], body.street) && same(x.values[c('house')], body.house));
         if (!hit) return fail('Цієї точки вже немає в таблиці.', 404);
         await sheet.update([{ row: hit.row, col: ac, value: 'ні' }]);
-        const built = await triggerBuild(env);
+        const built = await triggerBuild(env, body.client);
         return json({ ok: true, row: hit.row, built });
       }
       default: return fail('not found', 404);
     }
   } catch (e) {
     console.error(e);
-    return fail(`Технічна помилка: ${e.message}`, 502);
+    return fail('Технічна помилка. Спробуйте ще раз за хвилину; якщо не минає, напишіть нам.', 502); // подробности только в логах воркера
   }
 }
 
