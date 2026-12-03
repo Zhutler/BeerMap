@@ -63,15 +63,18 @@ export async function handle(request, env) {
       case '/api/check': return json({ ok: true, name: client.name, instant: !!env.DISPATCH_TOKEN });
 
       case '/api/resolve': {
-        const r = await resolveLink(body.url, { apiKey: env.GOOGLE_PLACES_API_KEY });
+        const sheet = await openSheet(env.GOOGLE_SERVICE_ACCOUNT_JSON, sid);
+        const { header, rows } = await sheet.read();
+        const pc = header.indexOf('place_id'), ac = header.indexOf('active'), cc = header.indexOf('city');
+        // города клиента по числу точек: подсказка для ссылок без координат (share.google)
+        const cnt = {}; rows.forEach(x => { const c = x.values[cc]; if (c && !isOff(x.values[ac])) cnt[c] = (cnt[c] || 0) + 1; });
+        const cities = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
+        const r = await resolveLink(body.url, { apiKey: env.GOOGLE_PLACES_API_KEY, cities });
         if (r.error) return fail(r.error, 422);
         const countries = (client.countries || ['UKR']).map(c => ISO2[c]);
         const bad = countries.every(Boolean) && (r.place ? [r.place] : r.candidates).every(p => p.country && !countries.includes(p.country));
         if (bad) return fail('Цей заклад за межами країни, яку показує карта.', 422);
         if (r.place) {
-          const sheet = await openSheet(env.GOOGLE_SERVICE_ACCOUNT_JSON, sid);
-          const { header, rows } = await sheet.read();
-          const pc = header.indexOf('place_id'), ac = header.indexOf('active');
           const dup = rows.find(x => x.values[pc] === r.place.place_id);
           if (dup) r.place.existing = isOff(dup.values[ac]) ? 'inactive' : 'active';
         }

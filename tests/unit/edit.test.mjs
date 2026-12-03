@@ -79,6 +79,20 @@ test('короткая ссылка: раскрываем и берём карт
   } finally { globalThis.fetch = real; }
 });
 
+test('share.google без города (как в живой проверке: q=Шансон): ищем в городах клиента', async () => {
+  const SH = { ...SHANSON, displayName: { text: 'Шансон' } };
+  const { fetchImpl, log } = mockNet({ places: { 'Шансон, Одеса': [SH] } });
+  const real = globalThis.fetch; globalThis.fetch = async (u, o) => String(u).startsWith('https://share.google/live')
+    ? new Response(null, { status: 302, headers: { location: 'https://www.google.com/search?sca_esv=x&kgmid=/g/11c1g5k2jl&q=%D0%A8%D0%B0%D0%BD%D1%81%D0%BE%D0%BD&shndl=30' } })
+    : fetchImpl(u, o);
+  try {
+    const r = await resolveLink('https://share.google/live', { apiKey: 'k', fetchImpl: globalThis.fetch, cities: ['Одеса', 'Луцьк'] });
+    assert.equal(r.place?.place_id, SHANSON.id, JSON.stringify(r));
+    const queries = log.filter(l => l.url.includes('searchText')).map(l => JSON.parse(l.body).textQuery);
+    assert.deepEqual(queries, ['Шансон', 'Шансон, Одеса']);
+  } finally { globalThis.fetch = real; }
+});
+
 test('share.google (как в чате про Шансон бар) и не-Google ссылка', async () => {
   const { fetchImpl } = mockNet({ places: { 'Shanson Bar': [SHANSON] } });
   const real = globalThis.fetch; globalThis.fetch = fetchImpl;

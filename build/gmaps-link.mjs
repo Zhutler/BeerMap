@@ -96,15 +96,26 @@ export function placeToRow(place) {
  * Ссылка → { place: row } или { candidates: [row, ...] } (если по ссылке несколько похожих мест) или { error }.
  * Ошибки на украинском: их видит владелец пивоварни.
  */
-export async function resolveLink(raw, { apiKey, fetchImpl = fetch }) {
+export async function resolveLink(raw, { apiKey, fetchImpl = fetch, cities = [], country = 'Україна' }) {
   if (!isGoogleUrl(raw)) return { error: 'Це не посилання Google Maps. Відкрийте заклад у Google Maps, натисніть «Поділитися» і скопіюйте посилання.' };
   let full;
   try { full = await expandUrl(raw, { fetchImpl }); } catch { return { error: 'Не вдалося відкрити посилання. Перевірте, що воно скопійоване повністю.' }; }
   const p = parseMapsUrl(full) || {};
   if (p.placeId) return { place: placeToRow(await placeDetails(apiKey, p.placeId)) };
   if (!p.name) return { error: 'У посиланні немає закладу. Відкрийте саме картку закладу в Google Maps і поділіться нею.' };
-  const list = (await placesSearch(apiKey, { query: p.name, near: p.near, radius: 300 })).filter(x => x.location);
-  if (!list.length) return { error: `Google не знайшов «${p.name}». Спробуйте інше посилання.` };
+  let list = (await placesSearch(apiKey, { query: p.name, near: p.near, radius: 300 })).filter(x => x.location);
+  if (!list.length && !p.near) {
+    // Ссылка из поиска Google (share.google): только название, без города. Ищем в городах клиента, потом по стране
+    const seen = new Set();
+    for (const q of [...cities.slice(0, 6).map(c => `${p.name}, ${c}`), `${p.name}, ${country}`]) {
+      for (const x of await placesSearch(apiKey, { query: q })) if (x.location && !seen.has(x.id)) { seen.add(x.id); list.push(x); }
+      if (list.length) break; // нашлось в ближайшем по смыслу месте: дальше не ищем
+    }
+    list = list.filter(x => placeNameMatches(x.displayName?.text || '', p.name));
+    if (list.length === 1) return { place: placeToRow(list[0]) };
+    if (list.length) return { candidates: list.slice(0, 4).map(placeToRow) };
+  }
+  if (!list.length) return { error: `Google не знайшов «${p.name}». Спробуйте посилання з Google Maps: картка закладу → «Поділитися».` };
   if (p.near) {
     // точка из ссылки известна: берём ближайшую карточку с тем же названием
     const ranked = list.map(x => ({ x, d: distanceM(p.near, [x.location.latitude, x.location.longitude]) })).sort((a, b) => a.d - b.d);

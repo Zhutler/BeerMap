@@ -87,21 +87,26 @@ for (const id of clients) {
     test('значки и кластеры не налезают друг на друга (зумы 5–14 по каждому городу)', async ({ page }) => {
       const bad = [];
       const cityList = await page.evaluate(() => [...new Set(__beermap.places.map(p => p.city))]);
-      test.setTimeout(30_000 + cityList.length * 10 * 2_000); // 10 зумов на город, на машине CI медленнее
+      test.setTimeout(30_000 + cityList.length * 10 * 4_000); // 10 зумов на город, на машине CI медленнее
       for (const city of cityList) {
         for (let z = 5; z <= 14; z++) {
           await page.evaluate(([c, z]) => { const { map, places } = __beermap; const pts = places.filter(p => p.city === c).map(p => p.c);
             map.setView([pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length], z, { animate: false }); }, [city, z]);
-          await page.waitForTimeout(400);
-          const n = await page.evaluate(() => {
+          // мерим, когда кластеры доиграли анимацию: два замера подряд одинаковые (на медленной машине CI ловили середину анимации)
+          let n = -1, prev = -2, sig = '', prevSig = '';
+          for (let k = 0; k < 10 && !(n === prev && sig === prevSig); k++) {
+            await page.waitForTimeout(k ? 250 : 400);
+            prev = n; prevSig = sig;
+            ({ n, sig } = await page.evaluate(() => {
             const r = [...document.querySelectorAll('#map .cluster, #map .cap')].map(e => e.getBoundingClientRect()).filter(r => r.width && r.bottom > 0 && r.top < innerHeight);
             let n = 0;
             for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) {
               const a = r[i], c = r[j];
               if (Math.min(a.right, c.right) - Math.max(a.left, c.left) > 6 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 6) n++;
             }
-            return n;
-          });
+            return { n, sig: r.map(x => `${Math.round(x.left)},${Math.round(x.top)}`).join(';') };
+          }));
+          }
           if (n) bad.push(`${city}, зум ${z}: ${n}`);
         }
       }
