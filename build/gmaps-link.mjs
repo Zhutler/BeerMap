@@ -36,8 +36,10 @@ export async function expandUrl(raw, { fetchImpl = fetch, maxHops = 8 } = {}) {
   for (let i = 0; i < maxHops; i++) {
     const u = new URL(url);
     if (/^consent\.google\./.test(u.hostname) && u.searchParams.get('continue')) { url = u.searchParams.get('continue'); continue; }
+    // конечная ссылка: карточка/поиск в Google Maps или поиск Google (а не короткая и не промежуточная google.com/share.google?q=код)
     const p = parseMapsUrl(url);
-    if (p && (p.placeId || p.name) && !/goo\.gl$|share\.google$|^g\.co$/.test(u.hostname)) return url;
+    const final = /(^|\.)google\.[a-z.]+$/.test(u.hostname) && /^\/(maps|search)\b/.test(u.pathname);
+    if (p && (p.placeId || p.name) && final) return url;
     const r = await fetchImpl(url, { redirect: 'manual', headers: { 'User-Agent': 'Mozilla/5.0 (BeerMap link resolver)', 'Accept-Language': 'uk' } });
     const loc = r.headers.get('location');
     if (r.status >= 300 && r.status < 400 && loc) { url = new URL(loc, url).href; continue; }

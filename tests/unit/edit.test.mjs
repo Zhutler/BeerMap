@@ -30,7 +30,9 @@ function mockNet({ sheetRows = [], places = {} } = {}) {
   const fetchImpl = async (url, opts = {}) => {
     url = String(url); log.push({ url, method: opts.method || 'GET', body: opts.body });
     if (url === 'https://maps.app.goo.gl/hoppy') return res('', 302, { location: FULL });
-    if (url === 'https://share.google/shanson') return res('', 302, { location: 'https://www.google.com/search?q=Shanson+Bar&kgmid=/g/11' });
+    // как в жизни: share.google → google.com/share.google?q=<код> → поиск
+    if (url === 'https://share.google/shanson') return res('', 302, { location: 'https://www.google.com/share.google?q=shanson' });
+    if (url === 'https://www.google.com/share.google?q=shanson') return res('', 302, { location: 'https://www.google.com/search?q=Shanson+Bar&kgmid=/g/11' });
     if (url.includes('raw.githubusercontent.com')) return url.includes('/loca-deserta/') ? res({ name: 'Loca Deserta', sheetCsvUrl: 'https://docs.google.com/spreadsheets/d/1jLWLh9hizyTO1xpQiyxV-J6WmY_bJn9fTRbx97szLe8/export?format=csv', countries: ['UKR'], editKeyHash: await hashKey('secret-key') }) : res('404', 404);
     if (url.includes('places:searchText')) {
       const q = JSON.parse(opts.body).textQuery;
