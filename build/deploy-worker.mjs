@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { writeFileSync, rmSync, appendFileSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { EDIT_HOST, ensureWorkerDomain } from './cloudflare.mjs';
 
 const WRANGLER = 'wrangler@4';
 const run = (...args) => spawnSync('npx', ['--yes', WRANGLER, ...args], { cwd: 'worker', encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -35,11 +36,21 @@ try {
 console.log(`Секреты воркера: ${Object.keys(secrets).join(', ') || 'нет'}${secrets.DISPATCH_TOKEN ? '' : ' (без DISPATCH_TOKEN: новые точки появятся после ночной сборки)'}`);
 
 // живой воркер отвечает
-let ok = false;
-for (let i = 0; i < 10 && !ok; i++) {
-  try { ok = (await (await fetch(url, { signal: AbortSignal.timeout(10000) })).json()).service === 'beermap-edit'; } catch { /* ещё раскатывается */ }
-  if (!ok) await new Promise(r => setTimeout(r, 6000));
+async function alive(u, tries = 10) {
+  for (let i = 0; i < tries; i++) {
+    try { if ((await (await fetch(u, { signal: AbortSignal.timeout(10000) })).json()).service === 'beermap-edit') return true; } catch { /* ещё раскатывается */ }
+    await new Promise(r => setTimeout(r, 6000));
+  }
+  return false;
 }
-if (!ok) die(`${url} не отвечает`);
+if (!await alive(url)) die(`${url} не отвечает`);
 console.log(`✓ воркер: ${url}`);
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `url=${url}\n`);
+
+// свой домен edit.dekupyty.com: если привязан и отвечает, карты ходят на него (а не на *.workers.dev)
+let main = url;
+try {
+  console.log(`Домен воркера: ${await ensureWorkerDomain('beermap-edit', EDIT_HOST)}`);
+  if (await alive(`https://${EDIT_HOST}`, 20)) { main = `https://${EDIT_HOST}`; console.log(`✓ воркер: ${main}`); }
+  else console.error(`✗ https://${EDIT_HOST} пока не отвечает (сертификат выпускается до ~15 минут), карты остаются на ${url}`);
+} catch (e) { console.error(`✗ домен воркера: ${e.message}`); }
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `url=${main}\n`);
