@@ -69,7 +69,8 @@
 - `template/` разметка, стили, логика карты; `build/` сборка, геокодер, карточки Google, публикация.
 - `data/geocache.json`, `data/placeids.json`, `data/cities.json`: кеши, их коммитит CI. `data/masks/` контуры стран.
 - Секреты GitHub: `VISICOM_API_KEY`, `GOOGLE_PLACES_API_KEY`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `CLOUDFLARE_API_TOKEN` (Pages + Workers Scripts: Edit),
-  `CLOUDFLARE_ACCOUNT_ID`, `DISPATCH_TOKEN` (fine-grained, BeerMap, Actions: Read and write: воркер сразу запускает сборку).
+  `CLOUDFLARE_ACCOUNT_ID`, `DISPATCH_TOKEN` (необязателен: fine-grained, Actions: Read and write, сборка сразу после «Додати точку»;
+  без него build-deploy раз в 10 минут сверяет таблицы с опубликованным `build.json → sheetHash` и собирает только изменения).
 - `worker/` воркер «Додати точку», публикует job `worker` в build-deploy; `build/google.mjs` (Sheets/Places без node-зависимостей),
   `build/gmaps-link.mjs` (ссылка → карточка → строка). Город без bbox, у всех точек которого есть координаты: рамка по точкам.
 - Ссылка для QR на конкретный город: `https://zhutler.github.io/BeerMap/<id>/?city=Львів`.

@@ -2,7 +2,8 @@ name: Сборка и публикация карт
 
 on:
   schedule:
-    - cron: '17 3 * * *'   # каждый день в 03:17 UTC (06:17 по Киеву летом, 05:17 зимой)
+    - cron: '17 3 * * *'   # каждый день в 03:17 UTC (06:17 по Киеву летом, 05:17 зимой): полная сборка
+    - cron: '*/10 * * * *' # каждые 10 минут: собрать, только если таблица клиента изменилась (кнопка «Додати точку»)
   workflow_dispatch:
     inputs:
       client:
@@ -22,8 +23,36 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Раз в 10 минут: изменилась ли хоть одна таблица. Остальные запуски (ночь, ручной, push) собирают всегда.
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ github.event.schedule != '*/10 * * * *' || (steps.check.outputs.changed == 'true' && steps.tried.outputs.cache-hit != 'true') }}
+    steps:
+      - uses: actions/checkout@v5
+        if: github.event.schedule == '*/10 * * * *'
+      - uses: actions/setup-node@v5
+        if: github.event.schedule == '*/10 * * * *'
+        with:
+          node-version: 22
+          cache: npm
+      - if: github.event.schedule == '*/10 * * * *'
+        run: npm ci
+      - id: check
+        if: github.event.schedule == '*/10 * * * *'
+        run: node build/changed.mjs && touch .sheets-tried
+      - id: tried   # это состояние таблиц уже собирали: не повторяем
+        if: steps.check.outputs.changed == 'true'
+        uses: actions/cache@v4
+        with:
+          path: .sheets-tried
+          key: sheets-tried-${{ steps.check.outputs.state }}
+
   # Воркер кнопки «Додати точку» (Cloudflare Workers). Его адрес вшивается в карты.
   worker:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-24.04   # Playwright 1.56 не поддерживает ubuntu-latest (26.04)
     timeout-minutes: 10
     outputs:
@@ -52,8 +81,8 @@ jobs:
         run: node build/check-link.mjs "https://share.google/WDg8n99anIuUIpvXT" "https://www.google.com/maps/search/?api=1&query=Hoppy+Hog+Odesa"
 
   build-deploy:
-    needs: worker
-    if: always()
+    needs: [changes, worker]
+    if: always() && needs.changes.outputs.run == 'true'
     runs-on: ubuntu-24.04   # Playwright 1.56 не поддерживает ubuntu-latest (26.04)
     timeout-minutes: 30
     steps:
@@ -142,7 +171,7 @@ jobs:
       # GitHub отключает расписание в публичном репозитории после 60 дней без коммитов.
       # Повторное включение workflow через API сбрасывает этот счётчик, коммиты не нужны.
       - name: Продлить расписание
-        if: always() && github.event_name == 'schedule'
+        if: always() && github.event.schedule == '17 3 * * *'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/build-deploy.yml/enable" && echo "Расписание продлено"

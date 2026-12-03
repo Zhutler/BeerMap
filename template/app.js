@@ -344,7 +344,7 @@ async function api(action, body = {}) {
     return await r.json().catch(() => ({ ok: false, error: `Помилка сервера (${r.status}).` }));
   } catch (e) { return { ok: false, error: 'Немає зв’язку. Перевірте інтернет і спробуйте ще раз.' }; }
 }
-const whenText = () => editInstant ? 'за 2–3 хвилини' : 'після нічного оновлення';
+const whenText = () => editInstant ? 'за 2–3 хвилини' : 'протягом 15–20 хвилин';
 function showStep(html, onMount) { stepEl.innerHTML = html; onMount && onMount(); }
 function dropPending() { if (pendingMarker) { map.removeLayer(pendingMarker); pendingMarker = null; } }
 function stepUrl(msg = '', val = '') {

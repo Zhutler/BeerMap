@@ -63,7 +63,7 @@ docs/demo/                 исходное демо «Нізащо Мила» �
 
 6. Мастер печатает **личную ссылку владельца** `…/<id>/?edit=<ключ>`: отдать пивоварне. По ней на карте есть кнопка
    «+ Додати точку» (вставить ссылку из Google Maps → превью → «Додати на карту») и «Прибрати з карти» в карточке точки.
-   Через 2–3 минуты изменение видно всем. Потерялась: `npm run edit-link -- <id>` (старая перестанет работать).
+   Изменение видно всем через 10–20 минут (с `DISPATCH_TOKEN` через 2–3). Потерялась: `npm run edit-link -- <id>` (старая перестанет работать).
 
 Шаблон кода копировать не нужно. Формы маркера: `cap` (крышка), `hex` (сота), `drop` (капля).
 Новые страны для маски: `npm run masks -- POL` (код ISO3), затем закоммитить `data/masks/POL.geojson`.
@@ -86,7 +86,7 @@ docs/demo/                 исходное демо «Нізащо Мила» �
 | `VISICOM_API_KEY` | api.visicom.ua → регистрация → ключ Data API | желательно |
 | `GOOGLE_PLACES_API_KEY` | Google Cloud → APIs → Places API (New) → ключ | для карточек и «Додати точку» |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | сервисный аккаунт `beermap-bot`, редактор таблиц клиентов | для записи в таблицу |
-| `DISPATCH_TOKEN` | GitHub → Settings → Developer settings → Fine-grained tokens: репозиторий BeerMap, *Actions: Read and write* | чтобы точка появлялась за минуты, а не после ночной сборки |
+| `DISPATCH_TOKEN` | GitHub → Settings → Developer settings → Fine-grained tokens: репозиторий BeerMap, *Actions: Read and write* | по желанию: точка за 2–3 минуты (без него за 10–20: проверка таблиц раз в 10 минут) |
 | `MAPTILER_API_KEY` | cloud.maptiler.com → Account → API keys | по желанию |
 
 Без ключей работает только Nominatim (бесплатный, 1 запрос в секунду).
