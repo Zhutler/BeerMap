@@ -28,7 +28,7 @@ function commitPush(dir, branch, msg) {
   git('-C', dir, 'add', '-A');
   if (!git('-C', dir, 'status', '--porcelain')) return false;
   git('-C', dir, '-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com', 'commit', '-q', '-m', msg);
-  git('-C', dir, 'push', '-q', 'origin', `HEAD:${branch}`);
+  git('-C', dir, 'push', '-q', 'origin', `HEAD:refs/heads/${branch}`); // полное имя: ветки site при первом запуске ещё нет
   return true;
 }
 
