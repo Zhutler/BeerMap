@@ -12,7 +12,7 @@ export async function resolveCities(places, { cities, country, providers, offlin
   const nom = providers.find(p => p.city);
   for (const city of [...new Set(places.map(p => p.city))]) {
     if (cities[city]) continue;
-    if (offline || !nom) { failures.push({ city, msg: 'нет bbox в data/cities.json' }); continue; }
+    if (offline || !nom) { if (!fromPoints(places, city, cities, country)) failures.push({ city, msg: 'нет bbox в data/cities.json' }); continue; }
     try {
       let found = (await nom.city(city, country)).filter(c => c.name?.toLowerCase() === city.toLowerCase());
       // несколько совпадений, но город среди них один (остальное сёла/районы): берём город
@@ -21,14 +21,26 @@ export async function resolveCities(places, { cities, country, providers, offlin
         const b = found[0].bbox;
         const m = 0.01; // ~1 км запаса
         cities[city] = { country, bbox: [b[0] - m, b[1] - m, b[2] + m, b[3] + m].map(x => +x.toFixed(4)), auto: true, source: found[0].label };
+      } else if (fromPoints(places, city, cities, country)) {
+        // город не нашли однозначно, но у всех его точек есть координаты (добавлены ссылкой Google): рамка по точкам
       } else {
         failures.push({ city, msg: found.length ? `неоднозначно (${found.map(f => f.label).join(' / ')}), добавь bbox вручную в data/cities.json` : 'город не найден, добавь bbox вручную в data/cities.json' });
       }
     } catch (e) {
-      failures.push({ city, msg: `ошибка поиска города: ${e.message}` });
+      if (!fromPoints(places, city, cities, country)) failures.push({ city, msg: `ошибка поиска города: ${e.message}` });
     }
   }
   return failures;
+}
+
+/** Рамка города по ручным координатам его точек (+ ~5 км). Только если координаты есть у всех. */
+function fromPoints(places, city, cities, country) {
+  const pts = places.filter(p => p.city === city);
+  if (!pts.length || pts.some(p => p.lat == null || !Number.isFinite(p.lat))) return false;
+  const m = 0.05;
+  const lats = pts.map(p => p.lat), lngs = pts.map(p => p.lng);
+  cities[city] = { country, bbox: [Math.min(...lats) - m, Math.min(...lngs) - m, Math.max(...lats) + m, Math.max(...lngs) + m].map(x => +x.toFixed(4)), auto: true, source: 'по точкам' };
+  return true;
 }
 
 /**

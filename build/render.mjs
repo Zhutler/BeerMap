@@ -73,6 +73,8 @@ export function renderClient({ client: c, places, cities, mask, outDir }) {
     cfg: {
       typeLabels: c.typeLabels, cityOrder: c.cityOrder, focusCity, colors: c.colors, basemap: c.basemap,
       marker: c.marker, fontFamily: c.font.family, nearIcon: c.images.near || NEAR_FALLBACK, meIcon: c.images.me || '',
+      // кнопка «Додати точку» (личная ссылка ?edit=): адрес воркера, если он опубликован
+      id: c.id, editApi: c.editKeyHash ? (process.env.BEERMAP_EDIT_API || '') : '',
     },
     cities: Object.fromEntries(usedCities.map(n => [n, cities[n].bbox])),
     mask,

@@ -6,7 +6,9 @@ export default defineConfig({
   timeout: 60_000,
   retries: 0,
   reporter: [['list'], ['html', { open: 'never' }]],
-  use: { baseURL: 'http://localhost:4173', trace: 'retain-on-failure' },
+  use: { baseURL: 'http://localhost:4173', trace: 'retain-on-failure',
+    // локально можно указать свой Chromium: PW_CHROMIUM=/opt/pw-browsers/chromium
+    ...(process.env.PW_CHROMIUM && { launchOptions: { executablePath: process.env.PW_CHROMIUM } }) },
   webServer: { command: 'node tests/serve.mjs dist 4173', port: 4173, reuseExistingServer: true },
   projects: [
     { name: 'mobile', use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },

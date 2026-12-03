@@ -11,7 +11,7 @@ on:
         default: ''
   push:
     branches: [main]
-    paths: ['clients/**', 'template/**', 'build/**', 'data/cities.json', 'data/masks/**', 'package.json', 'package-lock.json', '.github/workflows/build-deploy.yml']
+    paths: ['clients/**', 'template/**', 'build/**', 'worker/**', 'data/cities.json', 'data/masks/**', 'package.json', 'package-lock.json', '.github/workflows/build-deploy.yml']
 
 permissions:
   contents: write   # чтобы закоммитить кеш координат
@@ -22,7 +22,38 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Воркер кнопки «Додати точку» (Cloudflare Workers). Его адрес вшивается в карты.
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Публикация воркера
+        id: deploy
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          DISPATCH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
+        run: node build/deploy-worker.mjs
+      - name: Живая проверка ссылок Google Maps
+        continue-on-error: true
+        env:
+          GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
+        run: node build/check-link.mjs "https://share.google/WDg8n99anIuUIpvXT" "https://www.google.com/maps/search/?api=1&query=Hoppy+Hog+Odesa"
+
   build-deploy:
+    needs: worker
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -47,6 +78,7 @@ jobs:
           GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           CLIENT: ${{ github.event.inputs.client }}
+          BEERMAP_EDIT_API: ${{ needs.worker.outputs.url || vars.BEERMAP_EDIT_API }}
         run: node build/build.mjs $CLIENT || echo "failed=1" >> "$GITHUB_OUTPUT"
 
       - name: Сохранить кеш координат в репозиторий

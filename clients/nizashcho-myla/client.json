@@ -3,8 +3,9 @@
   "sheetCsvUrl": "https://docs.google.com/spreadsheets/d/1clwWBpGshZ4b1kPUCM_ahYsV53-KSC7RTFioW0-Eu9Q/export?format=csv",
   "cloudflareProject": "nizashcho-myla-map",
   "githubPages": true,
-  "countries": ["UKR"],
-
+  "countries": [
+    "UKR"
+  ],
   "texts": {
     "title": "Мила, де пиво? · Нізащо Мила",
     "heading": "Мила, де пиво?",
@@ -12,18 +13,21 @@
     "panelLabel": "Де купити пиво Нізащо Мила",
     "logoAlt": "Нізащо Мила, сімейна броварня"
   },
-
   "images": {
     "logo": "logo.jpg",
     "near": "near.png"
   },
-
   "font": {
     "family": "Montserrat",
-    "googleWeights": [500, 600, 700, 800, 900],
+    "googleWeights": [
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
     "fallback": "'Segoe UI', Roboto, Arial, sans-serif"
   },
-
   "colors": {
     "cream": "#F0EFE6",
     "paper": "#FAF9F4",
@@ -34,7 +38,6 @@
     "line": "#DCD8C8",
     "muted": "#6E7188"
   },
-
   "basemap": {
     "background": "#F0EFE6",
     "water": "#B9DDE9",
@@ -42,13 +45,18 @@
     "building": "#E4E1D5",
     "label": "#3B4876"
   },
-
   "marker": {
     "shape": "cap",
     "text": "НМ",
-    "colors": { "shop": "#26325A", "bar": "#E4632B" }
+    "colors": {
+      "shop": "#26325A",
+      "bar": "#E4632B"
+    }
   },
-
-  "cityOrder": ["Одеса", "Луцьк"],
-  "focusCity": "Одеса"
+  "cityOrder": [
+    "Одеса",
+    "Луцьк"
+  ],
+  "focusCity": "Одеса",
+  "editKeyHash": "cd6f0af38a3c631607e8af9897c46dca31f36fc774695ad5c87d39decb318d6d"
 }

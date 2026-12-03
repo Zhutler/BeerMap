@@ -4,6 +4,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CLIENTS_DIR, MARKER_SHAPES } from './config.mjs';
+import { newEditKey, SITE } from './edit-link.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(name); if (i < 0) return def; const v = args[i + 1]; args.splice(i, 2); return v; };
@@ -18,6 +19,7 @@ if (!MARKER_SHAPES.includes(shape)) fail(`--shape: одно из ${MARKER_SHAPES
 const dir = join(CLIENTS_DIR, id);
 if (existsSync(dir)) fail(`${dir} уже существует`);
 
+const edit = newEditKey(); // личная ссылка владельца для «Додати точку»: в репозитории только хеш
 const initials = textOpt ?? name.split(/[\s-]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 
 // Нейтральная палитра: заменить на фирменную
@@ -41,6 +43,7 @@ const config = {
   basemap: { background: '#F3EFE6', water: '#C9DDE3', park: '#E1E4CF', building: '#E6E1D4', label: '#4A4A4A' },
   marker: { shape, text: initials, colors: { shop: '#2B2B2B', bar: '#C8862A' } },
   cityOrder: [],
+  editKeyHash: edit.hash,
 };
 
 const logo = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220">
@@ -59,4 +62,7 @@ console.log(`Создано: ${dir}/client.json и временное ${dir}/log
      ссылку https://docs.google.com/spreadsheets/d/<ID>/export?format=csv → sheetCsvUrl.
   2. Лого (logo.jpg/png/svg) и цвета в client.json; иконку «Що поруч» можно положить как near.png.
   3. Убрать "draft": true, закоммитить в main. Сборка опубликует карту:
-     https://<owner>.github.io/<repo>/${id}/`);
+     ${SITE}/${id}/
+  4. Личная ссылка владельца (кнопка «Додати точку»), отдать ему, больше нигде не показывается:
+     ${SITE}/${id}/?edit=${edit.key}
+     Потерялась: npm run edit-link -- ${id}`);

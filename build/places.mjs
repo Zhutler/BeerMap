@@ -3,10 +3,10 @@
 // Координаты из Google на карту НЕ берём: только place_id для кнопки маршрута.
 //
 // Секреты: GOOGLE_PLACES_API_KEY (поиск), GOOGLE_SERVICE_ACCOUNT_JSON (запись в таблицу).
-import { createSign } from 'node:crypto';
+import { openSheet, placesSearch, sheetIdFromUrl } from './google.mjs';
 import { normText } from './geocode/match.mjs';
 
-const TIMEOUT = 15000;
+export { sheetIdFromUrl };
 const NOT_FOUND_RETRY_DAYS = 30;
 const MAX_DISTANCE_M = 500;
 
@@ -50,65 +50,11 @@ export function pickPlace(places, { name, near }) {
   return { reasons, candidates: candidates.slice(0, 3) };
 }
 
-/* ---------- Places API (New): Text Search ---------- */
-async function searchText(apiKey, { query, bbox }) {
-  const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
-    method: 'POST',
-    signal: AbortSignal.timeout(TIMEOUT),
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Goog-Api-Key': apiKey,
-      'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.location',
-    },
-    body: JSON.stringify({
-      textQuery: query, languageCode: 'uk', regionCode: 'UA', pageSize: 5,
-      locationRestriction: { rectangle: { low: { latitude: bbox[0], longitude: bbox[1] }, high: { latitude: bbox[2], longitude: bbox[3] } } },
-    }),
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(`Places API HTTP ${r.status}: ${j.error?.message || ''}`.trim());
-  return j.places || [];
-}
-
-/* ---------- Google Sheets: запись через сервисный аккаунт ---------- */
-const b64url = b => Buffer.from(b).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
-async function sheetsToken(saJson) {
-  const sa = JSON.parse(saJson);
-  const now = Math.floor(Date.now() / 1000);
-  const head = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
-  const claim = b64url(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/spreadsheets', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }));
-  const sig = b64url(createSign('RSA-SHA256').update(`${head}.${claim}`).sign(sa.private_key));
-  const r = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST', signal: AbortSignal.timeout(TIMEOUT),
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${head}.${claim}.${sig}` }),
-  });
-  const j = await r.json();
-  if (!r.ok) throw new Error(`Google auth: ${j.error_description || j.error || r.status}`);
-  return { token: j.access_token, email: sa.client_email };
-}
-
-export const sheetIdFromUrl = url => (String(url).match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]{20,})/) || [])[1] || null;
-
 async function writePlaceIds(saJson, spreadsheetId, rows) {
-  const { token, email } = await sheetsToken(saJson);
-  const auth = { Authorization: `Bearer ${token}` };
-  const meta = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=sheets.properties.title`, { headers: auth, signal: AbortSignal.timeout(TIMEOUT) });
-  const mj = await meta.json();
-  if (!meta.ok) throw new Error(`таблица недоступна для ${email}: ${mj.error?.message || meta.status}. Дай ему доступ «Редактор».`);
-  const tab = mj.sheets[0].properties.title.replace(/'/g, "''");
-  // колонка place_id ищется по заголовку
-  const hr = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(`'${tab}'!1:1`)}`, { headers: auth, signal: AbortSignal.timeout(TIMEOUT) });
-  const header = ((await hr.json()).values || [[]])[0].map(h => String(h).trim().toLowerCase());
-  const col = header.indexOf('place_id');
+  const sheet = await openSheet(saJson, spreadsheetId);
+  const col = (await sheet.readHeader()).indexOf('place_id'); // колонка place_id ищется по заголовку
   if (col < 0) throw new Error('в таблице нет колонки place_id');
-  const letter = String.fromCharCode(65 + col);
-  const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchUpdate`, {
-    method: 'POST', signal: AbortSignal.timeout(TIMEOUT),
-    headers: { ...auth, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ valueInputOption: 'RAW', data: rows.map(x => ({ range: `'${tab}'!${letter}${x.row}`, values: [[x.placeId]] })) }),
-  });
-  if (!r.ok) throw new Error(`запись в таблицу: ${(await r.json().catch(() => ({}))).error?.message || r.status}`);
+  await sheet.update(rows.map(x => ({ row: x.row, col, value: x.placeId })));
 }
 
 /**
@@ -129,7 +75,7 @@ export async function fillPlaceIds({ client, places, located, cities, cache, env
     if (hit?.notFound && (Date.now() - Date.parse(hit.at)) / 864e5 < NOT_FOUND_RETRY_DAYS) { res.notFound.push({ p, reasons: [hit.reason], candidates: hit.candidates || [] }); continue; }
     const loc = located.get(p);
     try {
-      const list = await searchText(apiKey, { query: `${p.name}, ${p.street} ${p.house}, ${p.city}`, bbox: cities[p.city].bbox });
+      const list = await placesSearch(apiKey, { query: `${p.name}, ${p.street} ${p.house}, ${p.city}`, bbox: cities[p.city].bbox, fields: ['id', 'displayName', 'formattedAddress', 'location'] });
       const pick = pickPlace(list, { name: p.name, near: loc && [loc.lat, loc.lng] });
       if (pick.id) {
         p.placeId = pick.id;

@@ -124,7 +124,7 @@ lockView(); map.on('resize', lockView);
 map.fitBounds(COUNTRY_BOUNDS, { ...pad(10), animate: false });
 
 /* ---------- state ---------- */
-let filter = 'all', query = '', me = null, meMarker = null, activeIdx = null;
+let filter = 'all', query = '', me = null, meMarker = null, activeIdx = null, editOn = false;
 // Стартовий переліт до міста скасовується будь-якою дією користувача, інакше він перебиває його переліт
 let introTimer = null;
 const cancelIntro = () => { if (introTimer) { clearTimeout(introTimer); introTimer = null; } };
@@ -158,14 +158,16 @@ function popupHtml(p) {
     <div class="acts">
       <a class="go" href="${esc(routeUrl(p))}" target="_blank" rel="noopener">Прокласти маршрут</a>
       ${p.ig ? `<a class="ig" href="https://instagram.com/${encodeURIComponent(p.ig)}" target="_blank" rel="noopener">Instagram</a>` : ''}
-    </div></div>`;
+    </div>${editOn ? `<button class="rm" data-rm="${PLACES.indexOf(p)}">Прибрати з карти</button>` : ''}</div>`;
 }
 PLACES.forEach((p, i) => {
   const m = L.marker(p.c, { icon: icon(p.type), title: p.name, keyboard: true }).bindPopup(() => popupHtml(p), { maxWidth: 280 });
   m.on('click', () => setActive(i, false));
   markers[i] = m;
 });
+const removed = new Set(); // прибрані власником (до наступної збірки)
 function matches(p) {
+  if (removed.has(p)) return false;
   if (filter !== 'all' && p.type !== filter) return false;
   if (!query) return true;
   const hay = `${p.name} ${p.city} ${p.street} ${p.old}`.toLowerCase();
@@ -330,6 +332,102 @@ if (PLACES.length) map.fitBounds(L.latLngBounds(PLACES.map(p => p.c)), { ...pad(
 // одразу показуємо місто, де найбільше точок (або focusCity з конфігу)
 const focus = PLACES.filter(p => p.city === FOCUS_CITY).map(p => p.c);
 if (focus.length) introTimer = setTimeout(() => { introTimer = null; map.flyToBounds(focus, { ...pad(50), duration: 1.2 }); }, 600);
+
+/* ---------- «Додати точку»: тільки за особистим посиланням власника ?edit=ключ ---------- */
+const EDIT_KEY = new URLSearchParams(location.search).get('edit');
+const dlg = document.getElementById('edDlg'), stepEl = document.getElementById('edStep');
+let editInstant = true, pendingMarker = null;
+async function api(action, body = {}) {
+  try {
+    const r = await fetch(`${cfg.editApi}/api/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ client: cfg.id, key: EDIT_KEY, ...body }) });
+    return await r.json().catch(() => ({ ok: false, error: `Помилка сервера (${r.status}).` }));
+  } catch (e) { return { ok: false, error: 'Немає зв’язку. Перевірте інтернет і спробуйте ще раз.' }; }
+}
+const whenText = () => editInstant ? 'за 2–3 хвилини' : 'після нічного оновлення';
+function showStep(html, onMount) { stepEl.innerHTML = html; onMount && onMount(); }
+function dropPending() { if (pendingMarker) { map.removeLayer(pendingMarker); pendingMarker = null; } }
+function stepUrl(msg = '', val = '') {
+  showStep(`<p class="hint">Відкрийте заклад у Google Maps → «Поділитися» → «Копіювати посилання» і вставте сюди.</p>
+    <input id="edUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://maps.app.goo.gl/…" value="${esc(val)}">
+    ${msg ? `<p class="err">${esc(msg)}</p>` : ''}
+    <div class="acts">${navigator.clipboard && navigator.clipboard.readText ? '<button type="button" id="edPaste">Вставити</button>' : ''}
+      <button type="button" data-close>Скасувати</button><button type="button" class="primary" id="edFind">Знайти</button></div>`, () => {
+    const inp = document.getElementById('edUrl'), find = () => inp.value.trim() && resolve(inp.value.trim());
+    document.getElementById('edFind').onclick = find;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); find(); } });
+    inp.addEventListener('paste', () => setTimeout(find, 0));
+    const paste = document.getElementById('edPaste');
+    if (paste) paste.onclick = async () => { try { inp.value = (await navigator.clipboard.readText()).trim(); find(); } catch (e) { inp.focus(); } };
+    if (!isMobile()) inp.focus();
+  });
+}
+async function resolve(url) {
+  showStep('<p class="hint">Шукаємо заклад у Google…</p>');
+  const r = await api('resolve', { url });
+  if (!r.ok) return stepUrl(r.error, url);
+  if (r.candidates) {
+    showStep(`<p>За посиланням кілька схожих місць. Яке ваше?</p>${r.candidates.map((c, i) => `<button type="button" class="cand" data-c="${i}">${esc(c.name)}<small>${esc(c.address)}</small></button>`).join('')}
+      <div class="acts"><button type="button" id="edBack">Інше посилання</button></div>`, () => {
+      stepEl.querySelectorAll('[data-c]').forEach(b => b.onclick = () => preview(r.candidates[+b.dataset.c], url));
+      document.getElementById('edBack').onclick = () => stepUrl('', url);
+    });
+    return;
+  }
+  preview(r.place, url);
+}
+function preview(pl, url) {
+  dropPending();
+  pendingMarker = L.marker([pl.lat, pl.lng], { icon: L.divIcon({ html: markerSvg(pl.type), className: 'pending', iconSize: [38, 38], iconAnchor: [19, 19] }), zIndexOffset: 900 }).addTo(map);
+  map.flyTo(isMobile() ? map.unproject(map.project([pl.lat, pl.lng], 16).add([0, 120]), 16) : [pl.lat, pl.lng], 16, { duration: .6 });
+  let type = pl.type;
+  const exists = pl.existing === 'active';
+  showStep(`<div class="card"><b>${esc(pl.name)}</b><small>${esc(pl.address)}</small></div>
+    ${exists ? '<p class="warn">Цей заклад уже є на карті.</p>' : ''}
+    ${pl.closed ? '<p class="warn">Google позначає цей заклад як закритий назавжди. Перевірте, чи він працює.</p>' : ''}
+    ${exists ? '' : `<div class="row" role="group" aria-label="Тип">${['shop', 'bar'].map(t => `<button type="button" class="chip" data-t="${t}" aria-pressed="${t === type}">${esc(TYPE_LABEL[t])}</button>`).join(' ')}</div>`}
+    <div class="acts"><button type="button" id="edBack">Інше посилання</button>
+      ${exists ? '<button type="button" class="primary" data-close>Добре</button>' : `<button type="button" class="primary" id="edAdd">${pl.existing === 'inactive' ? 'Повернути на карту' : 'Додати на карту'}</button>`}</div>`, () => {
+    document.getElementById('edBack').onclick = () => { dropPending(); stepUrl('', url); };
+    stepEl.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
+      type = b.dataset.t; stepEl.querySelectorAll('[data-t]').forEach(x => x.setAttribute('aria-pressed', x === b));
+      pendingMarker.setIcon(L.divIcon({ html: markerSvg(type), className: 'pending', iconSize: [38, 38], iconAnchor: [19, 19] }));
+    });
+    const add = document.getElementById('edAdd');
+    if (add) add.onclick = async () => {
+      add.disabled = true; add.textContent = 'Додаємо…';
+      const r = await api('add', { placeId: pl.place_id, type });
+      if (!r.ok) { add.disabled = false; add.textContent = 'Спробувати ще раз'; stepEl.querySelector('.acts').insertAdjacentHTML('beforebegin', `<p class="err">${esc(r.error)}</p>`); return; }
+      editInstant = r.built !== false;
+      pendingMarker.bindTooltip(`${pl.name}: оновлюється`, { direction: 'top', offset: [0, -16] });
+      pendingMarker = null; // лишається на карті до оновлення
+      showStep(`<p><b>Готово!</b> «${esc(pl.name)}» з’явиться на карті для всіх ${whenText()}.</p>
+        <div class="acts"><button type="button" data-close>Закрити</button><button type="button" class="primary" id="edMore">Додати ще</button></div>`,
+      () => { document.getElementById('edMore').onclick = () => stepUrl(); });
+    };
+  });
+}
+function openAdd() { if (isMobile()) panel.dataset.open = 'false'; stepUrl(); dlg.showModal(); }
+dlg.addEventListener('click', e => { if (e.target.closest('[data-close]')) dlg.close(); });
+dlg.addEventListener('close', () => { if (pendingMarker) dropPending(); });
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button.rm'); if (!b) return;
+  const p = PLACES[+b.dataset.rm];
+  if (!confirm(`Прибрати «${p.name}» (${p.city}, ${shortStreet(p.street)}, ${p.house}) з карти?`)) return;
+  b.disabled = true; b.textContent = 'Прибираємо…';
+  const r = await api('remove', { placeId: p.placeId, name: p.name, street: p.street, house: p.house });
+  if (!r.ok) { b.disabled = false; b.textContent = 'Прибрати з карти'; say(r.error, 7000); return; }
+  editInstant = r.built !== false;
+  map.closePopup(); removed.add(p); applyFilterToMarkers(); renderList();
+  say(`«${p.name}» прибрано. Для всіх зникне ${whenText()}.`, 7000);
+});
+if (EDIT_KEY && cfg.editApi) {
+  api('check').then(r => {
+    if (!r.ok) { say(r.error, 9000); return; }
+    editOn = true; editInstant = r.instant !== false;
+    ['addBtn', 'fabAdd'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = openAdd; });
+  });
+} else if (EDIT_KEY) say('Редагування поки недоступне.', 7000);
 
 // для автотестів
 window.__beermap = { map, cluster, markers, places: PLACES, cities, pad };

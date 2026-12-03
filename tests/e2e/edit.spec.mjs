@@ -1,0 +1,90 @@
+// «Додати точку» на карте: владелец по личной ссылке ?edit=ключ. Воркер подменён (page.route).
+import { test, expect } from '@playwright/test';
+import { readFileSync, existsSync } from 'node:fs';
+
+const clients = process.env.CLIENTS
+  ? process.env.CLIENTS.split(',')
+  : existsSync('dist/build-result.json') ? JSON.parse(readFileSync('dist/build-result.json', 'utf8')).ok : [];
+const ID = 'loca-deserta';
+test.skip(!clients.includes(ID), 'нужна собранная loca-deserta');
+
+const PLACE = { name: 'Хмільний Двір', type: 'bar', city: 'Одеса', street: 'вулиця Грецька', house: '10', address: 'Грецька вул., 10, Одеса', lat: 46.4826, lng: 30.7396, place_id: 'ChIJnewplace00001' };
+
+async function openEdit(page, { key = 'k', check = { ok: true, instant: true } } = {}) {
+  const calls = [];
+  const api = await (async () => { await page.goto(`/${ID}/`); return page.evaluate(() => JSON.parse(document.getElementById('map-data').textContent).cfg.editApi); })();
+  test.skip(!api, 'сборка без BEERMAP_EDIT_API');
+  await page.route(`${api}/api/**`, async route => {
+    const action = route.request().url().split('/api/')[1];
+    const body = JSON.parse(route.request().postData() || '{}');
+    calls.push({ action, body });
+    const reply = {
+      check: () => check,
+      resolve: () => body.url.includes('bad') ? { ok: false, error: 'Це не посилання Google Maps.' } : { ok: true, place: PLACE },
+      add: () => ({ ok: true, row: 30, name: PLACE.name, built: true }),
+      remove: () => ({ ok: true, row: 3, built: true }),
+    }[action]();
+    await route.fulfill({ status: reply.ok ? 200 : 422, contentType: 'application/json', body: JSON.stringify(reply), headers: { 'Access-Control-Allow-Origin': '*' } });
+  });
+  await page.goto(`/${ID}/${key ? `?edit=${key}` : ''}`);
+  await page.waitForFunction(() => window.__beermap);
+  await page.waitForTimeout(2000);
+  return calls;
+}
+const addButton = (page, isMobile) => page.locator(isMobile ? '#fabAdd' : '#addBtn');
+
+test('посетитель кнопку не видит', async ({ page, isMobile }) => {
+  await openEdit(page, { key: '' });
+  await expect(addButton(page, isMobile)).toBeHidden();
+});
+
+test('чужой или старый ключ: кнопки нет, понятное сообщение', async ({ page, isMobile }) => {
+  await openEdit(page, { key: 'old', check: { ok: false, error: 'Посилання для редагування застаріло. Попросіть нове.' } });
+  await expect(addButton(page, isMobile)).toBeHidden();
+  await expect(page.locator(isMobile ? '#toast' : '#status')).toContainText('застаріло');
+});
+
+test('владелец: вставил ссылку → превью на карте → выбрал тип → добавил', async ({ page, isMobile }) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const calls = await openEdit(page);
+  await addButton(page, isMobile).click();
+  const dlg = page.locator('#edDlg');
+  await expect(dlg).toBeVisible();
+
+  await dlg.locator('#edUrl').fill('https://bad.example/x');
+  await dlg.locator('#edFind').click();
+  await expect(dlg.locator('.err')).toContainText('не посилання');
+
+  await dlg.locator('#edUrl').fill('https://maps.app.goo.gl/abc');
+  await dlg.locator('#edFind').click();
+  await expect(dlg.locator('.card b')).toHaveText(PLACE.name);
+  await expect(page.locator('.pending')).toHaveCount(1); // точка видна на карте ещё до добавления
+  await dlg.locator('[data-t="shop"]').click();
+  await page.screenshot({ path: `test-results/screenshots/edit-preview-${isMobile ? 'mobile' : 'desktop'}.png` });
+  await dlg.locator('#edAdd').click();
+  await expect(dlg).toContainText('Готово');
+  await expect(dlg).toContainText('2–3 хвилини');
+  expect(calls.find(c => c.action === 'add').body).toMatchObject({ client: ID, key: 'k', placeId: PLACE.place_id, type: 'shop' });
+
+  await dlg.locator('[data-close]').click();
+  await expect(dlg).toBeHidden();
+  await expect(page.locator('.pending')).toHaveCount(1); // остаётся до обновления карты
+  expect(errors).toEqual([]);
+});
+
+test('владелец: «Прибрати з карти» в карточке точки', async ({ page, isMobile }) => {
+  const calls = await openEdit(page);
+  const before = await page.evaluate(() => __beermap.cluster.getLayers().length);
+  page.on('dialog', d => d.accept());
+  const name = await page.evaluate(() => {
+    const { markers, places, map } = __beermap;
+    const i = places.findIndex(p => p.city === 'Одеса');
+    map.setView(places[i].c, 17, { animate: false });
+    markers[i].openPopup();
+    return places[i].name;
+  });
+  await page.locator('.leaflet-popup button.rm').click();
+  await expect.poll(() => page.evaluate(() => __beermap.cluster.getLayers().length)).toBe(before - 1);
+  expect(calls.find(c => c.action === 'remove').body).toMatchObject({ name });
+  await expect(page.locator(isMobile ? '#toast' : '#status')).toContainText('прибрано');
+});

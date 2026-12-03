@@ -1,0 +1,124 @@
+// Cloudflare Worker «beermap-edit»: кнопка «Додати точку» на карте.
+// Владелец пивоварни открывает свою карту по личной ссылке ?edit=<ключ>, вставляет ссылку Google Maps,
+// воркер находит карточку, дописывает строку в таблицу клиента и запускает сборку.
+//
+// POST /api/check   { client, key }                    → { ok }  (ключ верный: показать кнопку)
+// POST /api/resolve { client, key, url }               → { ok, place } | { ok, candidates } | { ok:false, error }
+// POST /api/add     { client, key, placeId, type }     → { ok, row, reactivated? }
+// POST /api/remove  { client, key, placeId?, name, street, house } → { ok, row }
+//
+// Секреты воркера (кладёт CI из секретов GitHub): GOOGLE_PLACES_API_KEY, GOOGLE_SERVICE_ACCOUNT_JSON,
+// DISPATCH_TOKEN (GitHub, Actions: write: запуск сборки сразу; без него точка появится после ночной сборки).
+// Переменные: REPO (owner/name), BRANCH.
+import { resolveLink, placeToRow } from '../build/gmaps-link.mjs';
+import { openSheet, placeDetails, sheetIdFromUrl } from '../build/google.mjs';
+import { normText } from '../build/geocode/match.mjs';
+
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS } });
+const fail = (error, status = 400) => json({ ok: false, error }, status);
+
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+export const hashKey = async key => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(key))));
+
+async function loadClient(id, env) {
+  if (!/^[a-z0-9][a-z0-9-]{0,60}$/.test(id || '')) return null;
+  const repo = env.REPO || 'zhutler/BeerMap', branch = env.BRANCH || 'main';
+  const r = await fetch(`https://raw.githubusercontent.com/${repo}/${branch}/clients/${id}/client.json`, { cf: { cacheTtl: 60 } });
+  return r.ok ? r.json() : null;
+}
+
+// client.json → countries (ISO3, как в Natural Earth) → код страны в карточке Google
+const ISO2 = { UKR: 'UA', POL: 'PL', MDA: 'MD', ROU: 'RO', SVK: 'SK', HUN: 'HU', CZE: 'CZ', DEU: 'DE', LTU: 'LT', LVA: 'LV', EST: 'EE', GEO: 'GE' };
+const COLS = ['name', 'type', 'city', 'street', 'house', 'old_street', 'instagram', 'gmaps_url', 'place_id', 'lat', 'lng', 'note', 'active'];
+const isOff = v => /^(false|ні|нет|no|0|n)$/i.test(String(v ?? '').trim());
+const same = (a, b) => normText(a) === normText(b);
+
+async function triggerBuild(env) {
+  if (!env.DISPATCH_TOKEN) return false;
+  const repo = env.REPO || 'zhutler/BeerMap';
+  const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/build-deploy.yml/dispatches`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.DISPATCH_TOKEN}`, Accept: 'application/vnd.github+json', 'User-Agent': 'beermap-edit', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: env.BRANCH || 'main' }),
+  });
+  return r.status === 204;
+}
+
+export async function handle(request, env) {
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  const path = new URL(request.url).pathname;
+  if (request.method === 'GET' && path === '/') return json({ ok: true, service: 'beermap-edit' });
+  if (request.method !== 'POST' || !path.startsWith('/api/')) return fail('not found', 404);
+
+  let body;
+  try { body = await request.json(); } catch { return fail('bad json'); }
+  const client = await loadClient(body.client, env);
+  if (!client) return fail('Карту не знайдено', 404);
+  if (!client.editKeyHash || !body.key || await hashKey(body.key) !== client.editKeyHash) return fail('Посилання для редагування застаріло. Попросіть нове.', 403);
+  const sid = sheetIdFromUrl(client.sheetCsvUrl);
+
+  try {
+    switch (path) {
+      case '/api/check': return json({ ok: true, name: client.name, instant: !!env.DISPATCH_TOKEN });
+
+      case '/api/resolve': {
+        const r = await resolveLink(body.url, { apiKey: env.GOOGLE_PLACES_API_KEY });
+        if (r.error) return fail(r.error, 422);
+        const countries = (client.countries || ['UKR']).map(c => ISO2[c]);
+        const bad = countries.every(Boolean) && (r.place ? [r.place] : r.candidates).every(p => p.country && !countries.includes(p.country));
+        if (bad) return fail('Цей заклад за межами країни, яку показує карта.', 422);
+        if (r.place) {
+          const sheet = await openSheet(env.GOOGLE_SERVICE_ACCOUNT_JSON, sid);
+          const { header, rows } = await sheet.read();
+          const pc = header.indexOf('place_id'), ac = header.indexOf('active');
+          const dup = rows.find(x => x.values[pc] === r.place.place_id);
+          if (dup) r.place.existing = isOff(dup.values[ac]) ? 'inactive' : 'active';
+        }
+        return json({ ok: true, ...r });
+      }
+
+      case '/api/add': {
+        if (!/^[A-Za-z0-9_-]{10,}$/.test(body.placeId || '')) return fail('Немає закладу');
+        const type = body.type === 'bar' ? 'bar' : 'shop';
+        const row = placeToRow(await placeDetails(env.GOOGLE_PLACES_API_KEY, body.placeId));
+        row.type = type; row.active = 'так';
+        const sheet = await openSheet(env.GOOGLE_SERVICE_ACCOUNT_JSON, sid);
+        const { header, rows } = await sheet.read();
+        const missing = COLS.filter(c => !['old_street', 'note', 'gmaps_url', 'instagram'].includes(c) && !header.includes(c));
+        if (missing.length) return fail(`У таблиці немає колонок: ${missing.join(', ')}`, 500);
+        const pc = header.indexOf('place_id'), ac = header.indexOf('active');
+        const dup = rows.find(x => x.values[pc] === row.place_id);
+        if (dup) {
+          if (!isOff(dup.values[ac])) return fail(`«${row.name}» вже є на карті.`, 409);
+          await sheet.update([{ row: dup.row, col: ac, value: 'так' }]);
+          const built = await triggerBuild(env);
+          return json({ ok: true, row: dup.row, reactivated: true, name: row.name, built });
+        }
+        const n = await sheet.append(header.map(h => row[h] ?? ''));
+        const built = await triggerBuild(env);
+        return json({ ok: true, row: n, name: row.name, place: row, built });
+      }
+
+      case '/api/remove': {
+        const sheet = await openSheet(env.GOOGLE_SERVICE_ACCOUNT_JSON, sid);
+        const { header, rows } = await sheet.read();
+        const c = h => header.indexOf(h), ac = c('active');
+        if (ac < 0) return fail('У таблиці немає колонки active', 500);
+        const live = rows.filter(x => !isOff(x.values[ac]));
+        const hit = (body.placeId && live.find(x => x.values[c('place_id')] === body.placeId))
+          || live.find(x => same(x.values[c('name')], body.name) && same(x.values[c('street')], body.street) && same(x.values[c('house')], body.house));
+        if (!hit) return fail('Цієї точки вже немає в таблиці.', 404);
+        await sheet.update([{ row: hit.row, col: ac, value: 'ні' }]);
+        const built = await triggerBuild(env);
+        return json({ ok: true, row: hit.row, built });
+      }
+      default: return fail('not found', 404);
+    }
+  } catch (e) {
+    console.error(e);
+    return fail(`Технічна помилка: ${e.message}`, 502);
+  }
+}
+
+export default { fetch: (request, env) => handle(request, env) };
