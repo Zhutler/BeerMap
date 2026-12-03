@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
-import { parseMapsUrl, resolveLink, placeToRow, guessType } from '../../build/gmaps-link.mjs';
+import { parseMapsUrl, resolveLink, placeToRow, guessType, parseBulk, resolveLine } from '../../build/gmaps-link.mjs';
 import { handle, hashKey } from '../../worker/index.mjs';
 import { resolveCities } from '../../build/geocode/chain.mjs';
 
@@ -41,7 +41,7 @@ function mockNet({ sheetRows = [], places = {} } = {}) {
     if (url.includes('places.googleapis.com/v1/places/')) return res([HOPPY, SHANSON].find(p => url.includes(p.id)) || {}, 200);
     if (url.includes('oauth2')) return res({ access_token: 't' });
     if (url.includes('fields=sheets')) return res({ sheets: [{ properties: { title: 'Точки' } }] });
-    if (url.includes(':append')) { sheet.rows.push(JSON.parse(opts.body).values[0]); return res({ updates: { updatedRange: `'Точки'!A${sheet.rows.length + 1}:M${sheet.rows.length + 1}` } }); }
+    if (url.includes(':append')) { sheet.rows.push(...JSON.parse(opts.body).values); return res({ updates: { updatedRange: `'Точки'!A${sheet.rows.length + 1}:M${sheet.rows.length + 1}` } }); }
     if (url.includes('values:batchUpdate')) return res({});
     if (url.includes('/values/')) return res({ values: [sheet.header, ...sheet.rows] });
     if (url.includes('api.github.com')) return res('', 204);
@@ -162,4 +162,43 @@ test('город, которого нет в справочнике: рамка 
   assert.deepEqual(cities['Обухів'].bbox, [50.06, 30.57, 50.16, 30.67]);
   // без координат по-прежнему ошибка
   assert.equal((await resolveCities([{ city: 'Ірпінь', lat: null }], { cities, country: 'UKR', providers: [], offline: true })).length, 1);
+});
+
+test('список: вставка из Excel (табуляции), заголовок, пустые и повторы', () => {
+  const text = 'Назва\tМісто\tАдреса\nHoppy Hog\tОдеса\tДерибасівська 5\n\n  hoppy hog\tодеса\tдерибасівська 5 \nhttps://maps.app.goo.gl/hoppy\nShanson Bar, Одеса, Фонтанська дорога 153';
+  assert.deepEqual(parseBulk(text), ['Hoppy Hog, Одеса, Дерибасівська 5', 'https://maps.app.goo.gl/hoppy', 'Shanson Bar, Одеса, Фонтанська дорога 153']);
+  assert.equal(parseBulk(Array.from({ length: 300 }, (_, i) => `Точка ${i}`).join('\n')).length, 200);
+  assert.deepEqual(parseBulk('Магазин Пиво, Одеса, Дерибасівська 5'), ['Магазин Пиво, Одеса, Дерибасівська 5']); // название, а не заголовок
+});
+
+test('список: строка «Назва, місто, адреса» без ссылки', async () => {
+  const { fetchImpl } = mockNet({ places: { 'Shanson Bar, Одеса, Фонтанська дорога 153': [SHANSON], 'Нема Такого, Одеса': [], 'Кабан, Одеса': [HOPPY] } });
+  const real = globalThis.fetch; globalThis.fetch = fetchImpl;
+  try {
+    assert.equal((await resolveLine('Shanson Bar, Одеса, Фонтанська дорога 153', { apiKey: 'k' })).place.place_id, SHANSON.id);
+    assert.match((await resolveLine('Нема Такого, Одеса', { apiKey: 'k' })).error, /нічого не знайшов/);
+    // Google нашёл другое название: не добавляем молча, а даём подтвердить
+    assert.equal((await resolveLine('Кабан, Одеса', { apiKey: 'k' })).candidates.length, 1);
+    assert.equal((await resolveLine('https://maps.app.goo.gl/hoppy', { apiKey: 'k' })).place?.place_id ?? null, null); // без places-ответа на «Hoppy Hog»
+  } finally { globalThis.fetch = real; }
+});
+
+test('воркер: список ищется пачкой, добавляется одной записью в таблицу и одной сборкой; дубли пропускаются', async () => {
+  const row = ['Shanson Bar', 'bar', 'Одеса', 'Фонтанська дорога', '153', '', '', '', SHANSON.id, '', '', '', 'так'];
+  const net = mockNet({ sheetRows: [row], places: { 'Hoppy Hog, Одеса': [HOPPY], 'Shanson Bar, Одеса': [SHANSON] } });
+  await withWorker(net, async call => {
+    const r = await (await call('bulk-resolve', { lines: ['Hoppy Hog, Одеса', 'Shanson Bar, Одеса', 'Нема, Одеса'] })).json();
+    assert.equal(r.results[0].place.place_id, HOPPY.id);
+    assert.equal(r.results[1].place.existing, 'active');
+    assert.ok(r.results[2].error);
+    const add = await (await call('bulk-add', { items: [{ placeId: HOPPY.id, type: 'bar' }, { placeId: SHANSON.id, type: 'bar' }, { placeId: HOPPY.id, type: 'bar' }] })).json();
+    assert.deepEqual(add.added, ['Hoppy Hog']);
+    assert.deepEqual(add.skipped, ['Shanson Bar']);
+    assert.equal(net.sheet.rows.length, 2); // одна новая строка, без повтора
+    assert.equal(net.log.filter(l => l.url.includes(':append')).length, 1);
+    assert.equal(net.log.filter(l => l.url.includes('/dispatches')).length, 1);
+    // промежуточная пачка без сборки
+    await call('bulk-add', { items: [], build: false });
+    assert.equal(net.log.filter(l => l.url.includes('/dispatches')).length, 1);
+  });
 });

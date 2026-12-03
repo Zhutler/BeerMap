@@ -391,7 +391,9 @@ function stepUrl(msg = '', val = '') {
     <input id="edUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://maps.app.goo.gl/…" value="${esc(val)}">
     ${msg ? `<p class="err">${esc(msg)}</p>` : ''}
     <div class="acts">${navigator.clipboard && navigator.clipboard.readText ? '<button type="button" id="edPaste">Вставити</button>' : ''}
-      <button type="button" data-close>Скасувати</button><button type="button" class="primary" id="edFind">Знайти</button></div>`, () => {
+      <button type="button" data-close>Скасувати</button><button type="button" class="primary" id="edFind">Знайти</button></div>
+    <p class="more"><button type="button" class="link" id="edBulk">Багато точок? Додати списком</button></p>`, () => {
+    document.getElementById('edBulk').onclick = () => stepBulk();
     const inp = document.getElementById('edUrl'), find = () => inp.value.trim() && resolve(inp.value.trim());
     document.getElementById('edFind').onclick = find;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); find(); } });
@@ -443,6 +445,84 @@ function preview(pl, url) {
       showStep(`<p><b>Готово!</b> «${esc(pl.name)}» з’явиться на карті для всіх ${whenText()}.</p>
         <div class="acts"><button type="button" data-close>Закрити</button><button type="button" class="primary" id="edMore">Додати ще</button></div>`,
       () => { document.getElementById('edMore').onclick = () => stepUrl(); });
+    };
+  });
+}
+/* ---------- «Додати списком»: десятки точок з Excel або посилань ---------- */
+const chunks = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
+function bulkLines(text) {
+  const seen = new Set(), out = [];
+  for (let line of String(text).split(/\r?\n/)) {
+    line = line.replace(/\t+/g, ', ').replace(/\s+/g, ' ').replace(/^[,;\s]+|[,;\s]+$/g, '');
+    if (!line || seen.has(line.toLowerCase())) continue;
+    if (!out.length && !seen.size && /^(назва|название|name|заклад|магазин|точка)(?!\p{L})/iu.test(line) && !/\d/.test(line)) { seen.add('#'); continue; }
+    seen.add(line.toLowerCase()); out.push(line);
+  }
+  return out.slice(0, 200);
+}
+function stepBulk(msg = '', val = '') {
+  document.getElementById('edTitle').textContent = 'Додати списком';
+  showStep(`<p class="hint">Кожна точка з нового рядка: посилання Google Maps або «Назва, місто, адреса». Можна скопіювати стовпці з Excel. До 200 точок.</p>
+    <textarea id="edList" rows="8" placeholder="Hoppy Hog, Одеса, Дерибасівська 5&#10;https://maps.app.goo.gl/…">${esc(val)}</textarea>
+    ${msg ? `<p class="err">${esc(msg)}</p>` : ''}
+    <div class="acts"><button type="button" id="edOne">Одна точка</button><button type="button" class="primary" id="edBulkFind">Знайти</button></div>`, () => {
+    document.getElementById('edOne').onclick = () => { document.getElementById('edTitle').textContent = 'Додати точку'; stepUrl(); };
+    document.getElementById('edBulkFind').onclick = () => {
+      const text = document.getElementById('edList').value, lines = bulkLines(text);
+      if (!lines.length) return stepBulk('Список порожній.', text);
+      bulkResolve(lines, text);
+    };
+  });
+}
+async function bulkResolve(lines, text) {
+  const results = [];
+  for (const part of chunks(lines, 8)) { // воркер шукає пачками: ліміт безкоштовного Cloudflare
+    showStep(`<p class="hint">Шукаємо в Google: ${results.length} з ${lines.length}…</p><div class="progress"><i style="width:${Math.round(results.length / lines.length * 100)}%"></i></div>`);
+    const r = await api('bulk-resolve', { lines: part });
+    if (!r.ok) return stepBulk(r.error, text);
+    results.push(...r.results);
+  }
+  bulkReview(results, text);
+}
+function bulkReview(results, text) {
+  const ok = results.filter(r => r.place && r.place.existing !== 'active').length;
+  const opt = (t, sel) => `<option value="${t}"${t === sel ? ' selected' : ''}>${esc(TYPE_LABEL[t])}</option>`;
+  const rowHtml = (r, i) => {
+    if (r.error) return `<li class="bad"><span>✕</span><div><b>${esc(r.line)}</b><small>${esc(r.error)}</small></div></li>`;
+    if (r.place && r.place.existing === 'active') return `<li class="dup"><span>↺</span><div><b>${esc(r.place.name)}</b><small>Уже на карті · ${esc(r.place.address)}</small></div></li>`;
+    if (r.place) return `<li><input type="checkbox" data-i="${i}" checked aria-label="Додати ${esc(r.place.name)}"><div><b>${esc(r.place.name)}</b><small>${r.place.existing === 'inactive' ? 'Повернемо на карту · ' : ''}${esc(r.place.address)}</small>
+      ${r.place.closed ? '<small class="warn">Google: закрито назавжди</small>' : ''}</div><select data-t="${i}" aria-label="Тип">${opt('shop', r.place.type)}${opt('bar', r.place.type)}</select></li>`;
+    return `<li class="many"><span>?</span><div><b>${esc(r.line)}</b><select data-c="${i}" aria-label="Оберіть заклад"><option value="">Оберіть, який саме (або пропустити)</option>
+      ${r.candidates.map((c, k) => `<option value="${k}">${esc(c.name)}: ${esc(c.address)}</option>`).join('')}</select></div><select data-t="${i}" aria-label="Тип">${opt('shop', r.candidates[0].type)}${opt('bar', r.candidates[0].type)}</select></li>`;
+  };
+  showStep(`<p>Знайшли ${ok} з ${results.length}. Перевірте список і натисніть «Додати».</p>
+    <ol class="bulk">${results.map(rowHtml).join('')}</ol>
+    <div class="acts"><button type="button" id="edBack">Змінити список</button><button type="button" class="primary" id="edBulkAdd"></button></div>`, () => {
+    const picked = () => results.map((r, i) => {
+      const t = stepEl.querySelector(`[data-t="${i}"]`)?.value;
+      if (r.place && r.place.existing !== 'active') return stepEl.querySelector(`[data-i="${i}"]`).checked ? { place: r.place, type: t } : null;
+      if (r.candidates) { const v = stepEl.querySelector(`[data-c="${i}"]`).value; return v === '' ? null : { place: r.candidates[+v], type: t }; }
+      return null;
+    }).filter(Boolean);
+    const btn = document.getElementById('edBulkAdd');
+    const upd = () => { const n = picked().length; btn.textContent = n ? `Додати ${n}` : 'Нічого не вибрано'; btn.disabled = !n; };
+    stepEl.addEventListener('change', upd); upd();
+    document.getElementById('edBack').onclick = () => stepBulk('', text);
+    btn.onclick = async () => {
+      const items = picked(), parts = chunks(items, 20), added = [], skipped = [];
+      btn.disabled = true;
+      for (let k = 0; k < parts.length; k++) {
+        btn.textContent = `Додаємо ${added.length + skipped.length} з ${items.length}…`;
+        const r = await api('bulk-add', { items: parts[k].map(x => ({ placeId: x.place.place_id, type: x.type })), build: k === parts.length - 1 });
+        if (!r.ok) { btn.disabled = false; upd(); stepEl.querySelector('.acts').insertAdjacentHTML('beforebegin', `<p class="err">${esc(r.error)} Додано вже: ${added.length}.</p>`); return; }
+        added.push(...r.added); skipped.push(...r.skipped);
+        if (k === parts.length - 1) editInstant = r.built !== false;
+      }
+      for (const x of items) L.marker([x.place.lat, x.place.lng], { icon: L.divIcon({ html: markerSvg(x.type), className: 'pending', iconSize: [38, 38], iconAnchor: [19, 19] }) })
+        .addTo(map).bindTooltip(`${x.place.name}: оновлюється`, { direction: 'top', offset: [0, -16] });
+      showStep(`<p><b>Готово!</b> Додано ${added.length} ${plural(added.length, 'точку', 'точки', 'точок')}. На карті для всіх з’являться ${whenText()}.</p>
+        ${skipped.length ? `<p class="hint">Пропустили, бо вже є на карті: ${skipped.map(esc).join(', ')}.</p>` : ''}
+        <div class="acts"><button type="button" class="primary" data-close>Закрити</button></div>`);
     };
   });
 }
