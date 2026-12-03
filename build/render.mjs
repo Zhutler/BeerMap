@@ -50,7 +50,7 @@ export function toClientPlace(p, loc) {
   return o;
 }
 
-export function renderClient({ client: c, places, cities, mask, outDir }) {
+export function renderClient({ client: c, places, cities, mask, outDir, sheetHash = '' }) {
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
 
@@ -73,6 +73,8 @@ export function renderClient({ client: c, places, cities, mask, outDir }) {
     cfg: {
       typeLabels: c.typeLabels, cityOrder: c.cityOrder, focusCity, colors: c.colors, basemap: c.basemap,
       marker: c.marker, fontFamily: c.font.family, nearIcon: c.images.near || NEAR_FALLBACK, meIcon: c.images.me || '',
+      // кнопка «Додати точку» (личная ссылка ?edit=): адрес воркера, если он опубликован
+      id: c.id, editApi: c.editKeyHash ? (process.env.BEERMAP_EDIT_API || '') : '',
     },
     cities: Object.fromEntries(usedCities.map(n => [n, cities[n].bbox])),
     mask,
@@ -102,6 +104,6 @@ export function renderClient({ client: c, places, cities, mask, outDir }) {
 /vendor/*
   Cache-Control: public, max-age=86400
 `);
-  writeFileSync(join(outDir, 'build.json'), JSON.stringify({ client: c.id, places: places.length, cities: usedCities, vendor: vendorVersions }, null, 2));
+  writeFileSync(join(outDir, 'build.json'), JSON.stringify({ client: c.id, sheetHash, places: places.length, cities: usedCities, vendor: vendorVersions }, null, 2));
   return { html, data };
 }

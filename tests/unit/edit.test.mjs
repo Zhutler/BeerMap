@@ -1,0 +1,148 @@
+// «Додати точку»: ссылка Google Maps → карточка → строка таблицы; воркер с ключом владельца.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { generateKeyPairSync } from 'node:crypto';
+import { parseMapsUrl, resolveLink, placeToRow, guessType } from '../../build/gmaps-link.mjs';
+import { handle, hashKey } from '../../worker/index.mjs';
+import { resolveCities } from '../../build/geocode/chain.mjs';
+
+const HOPPY = {
+  id: 'ChIJhoppyhog000001', displayName: { text: 'Hoppy Hog' }, formattedAddress: 'Дерибасівська вул., 5, Одеса, Одеська область, Україна, 65000',
+  location: { latitude: 46.4843211, longitude: 30.7384567 }, types: ['bar', 'point_of_interest'], googleMapsUri: 'https://maps.google.com/?cid=1',
+  websiteUri: 'https://www.instagram.com/hoppyhog.odesa/',
+  addressComponents: [
+    { longText: '5', types: ['street_number'] }, { longText: 'Дерибасівська вулиця', types: ['route'] },
+    { longText: 'Одеса', types: ['locality', 'political'] }, { longText: 'Україна', shortText: 'UA', types: ['country'] }],
+};
+const OTHER_HOG = { ...HOPPY, id: 'ChIJotherhog000002', location: { latitude: 46.47, longitude: 30.73 } };
+const SHANSON = {
+  id: 'ChIJshanson0000003', displayName: { text: 'Shanson Bar' }, formattedAddress: 'Фонтанська дорога, 153, Одеса',
+  location: { latitude: 46.401516, longitude: 30.75486 }, types: ['bar'],
+  addressComponents: [{ longText: '153', types: ['street_number'] }, { longText: 'Фонтанська дорога', types: ['route'] }, { longText: 'Одеса', types: ['locality'] }, { shortText: 'UA', types: ['country'] }],
+};
+const FULL = 'https://www.google.com/maps/place/Hoppy+Hog/@46.4843,30.7384,17z/data=!3m1!4b1!4m6!3m5!1s0x40c631:0x1!8m2!3d46.4843211!4d30.7384567!16s';
+
+/** Подмена fetch: Google-редиректы, Places, Sheets, GitHub. */
+function mockNet({ sheetRows = [], places = {} } = {}) {
+  const log = [];
+  const sheet = { header: ['name', 'type', 'city', 'street', 'house', 'old_street', 'instagram', 'gmaps_url', 'place_id', 'lat', 'lng', 'note', 'active'], rows: sheetRows };
+  const res = (body, status = 200, headers = {}) => new Response(status === 204 ? null : typeof body === 'string' ? body : JSON.stringify(body), { status, headers });
+  const fetchImpl = async (url, opts = {}) => {
+    url = String(url); log.push({ url, method: opts.method || 'GET', body: opts.body });
+    if (url === 'https://maps.app.goo.gl/hoppy') return res('', 302, { location: FULL });
+    if (url === 'https://share.google/shanson') return res('', 302, { location: 'https://www.google.com/search?q=Shanson+Bar&kgmid=/g/11' });
+    if (url.includes('raw.githubusercontent.com')) return url.includes('/loca-deserta/') ? res({ name: 'Loca Deserta', sheetCsvUrl: 'https://docs.google.com/spreadsheets/d/1jLWLh9hizyTO1xpQiyxV-J6WmY_bJn9fTRbx97szLe8/export?format=csv', countries: ['UKR'], editKeyHash: await hashKey('secret-key') }) : res('404', 404);
+    if (url.includes('places:searchText')) {
+      const q = JSON.parse(opts.body).textQuery;
+      return res({ places: places[q] || [] });
+    }
+    if (url.includes('places.googleapis.com/v1/places/')) return res([HOPPY, SHANSON].find(p => url.includes(p.id)) || {}, 200);
+    if (url.includes('oauth2')) return res({ access_token: 't' });
+    if (url.includes('fields=sheets')) return res({ sheets: [{ properties: { title: 'Точки' } }] });
+    if (url.includes(':append')) { sheet.rows.push(JSON.parse(opts.body).values[0]); return res({ updates: { updatedRange: `'Точки'!A${sheet.rows.length + 1}:M${sheet.rows.length + 1}` } }); }
+    if (url.includes('values:batchUpdate')) return res({});
+    if (url.includes('/values/')) return res({ values: [sheet.header, ...sheet.rows] });
+    if (url.includes('api.github.com')) return res('', 204);
+    throw new Error('unexpected ' + url);
+  };
+  return { log, sheet, fetchImpl };
+}
+
+test('ссылки Google Maps разбираются: название, точка карточки, place_id, поиск', () => {
+  assert.deepEqual(parseMapsUrl(FULL), { name: 'Hoppy Hog', near: [46.4843211, 30.7384567] });
+  assert.deepEqual(parseMapsUrl('https://www.google.com/maps/place/?q=place_id:ChIJabc123'), { placeId: 'ChIJabc123' });
+  assert.deepEqual(parseMapsUrl('https://www.google.com/maps/search/?api=1&query=Punkraft&query_place_id=ChIJxyz'), { placeId: 'ChIJxyz', name: 'Punkraft' });
+  assert.deepEqual(parseMapsUrl('https://www.google.com/search?q=Shanson+Bar&kgmid=/g/11'), { name: 'Shanson Bar' });
+  assert.equal(parseMapsUrl('не ссылка'), null);
+});
+
+test('карточка → строка таблицы: улица с типом впереди, дом, город, instagram, тип', () => {
+  const r = placeToRow(HOPPY);
+  assert.equal(r.street, 'вулиця Дерибасівська');
+  assert.equal(r.house, '5');
+  assert.equal(r.city, 'Одеса');
+  assert.equal(r.instagram, 'hoppyhog.odesa');
+  assert.equal(r.type, 'bar');
+  assert.equal(r.lat, 46.484321);
+  assert.equal(guessType(['liquor_store', 'store']), 'shop');
+  assert.equal(placeToRow({ ...SHANSON, addressComponents: [] }).house, 'б/н');
+});
+
+test('короткая ссылка: раскрываем и берём карточку в точке из ссылки, а не одноимённую рядом', async () => {
+  const { fetchImpl } = mockNet({ places: { 'Hoppy Hog': [OTHER_HOG, HOPPY] } });
+  const real = globalThis.fetch; globalThis.fetch = fetchImpl;
+  try {
+    const r = await resolveLink('https://maps.app.goo.gl/hoppy', { apiKey: 'k', fetchImpl });
+    assert.equal(r.place.place_id, 'ChIJhoppyhog000001');
+  } finally { globalThis.fetch = real; }
+});
+
+test('share.google (как в чате про Шансон бар) и не-Google ссылка', async () => {
+  const { fetchImpl } = mockNet({ places: { 'Shanson Bar': [SHANSON] } });
+  const real = globalThis.fetch; globalThis.fetch = fetchImpl;
+  try {
+    const r = await resolveLink('https://share.google/shanson', { apiKey: 'k', fetchImpl });
+    assert.equal(r.place.name, 'Shanson Bar');
+    assert.equal(r.place.street, 'Фонтанська дорога');
+    assert.match((await resolveLink('https://instagram.com/x', { apiKey: 'k', fetchImpl })).error, /не посилання Google Maps/);
+  } finally { globalThis.fetch = real; }
+});
+
+async function withWorker(net, fn) {
+  const real = globalThis.fetch; globalThis.fetch = net.fetchImpl;
+  const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const env = { GOOGLE_PLACES_API_KEY: 'k', DISPATCH_TOKEN: 'gh', GOOGLE_SERVICE_ACCOUNT_JSON: JSON.stringify({ client_email: 'bot@x', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }) }) };
+  const call = async (action, body) => (await handle(new Request(`https://w.test/api/${action}`, { method: 'POST', body: JSON.stringify({ client: 'loca-deserta', key: 'secret-key', ...body }) }), env));
+  try { await fn(call); } finally { globalThis.fetch = real; }
+}
+
+test('воркер: чужой ключ не пускает', async () => {
+  await withWorker(mockNet(), async call => {
+    const r = await call('check', { key: 'wrong' });
+    assert.equal(r.status, 403);
+    assert.equal((await call('check', { client: 'nope' })).status, 404);
+    assert.equal((await call('check')).status, 200);
+  });
+});
+
+test('воркер: добавляет строку в таблицу по колонкам и сразу запускает сборку', async () => {
+  const net = mockNet({ places: { 'Hoppy Hog': [HOPPY] } });
+  await withWorker(net, async call => {
+    const res = await (await call('resolve', { url: 'https://maps.app.goo.gl/hoppy' })).json();
+    assert.equal(res.place.name, 'Hoppy Hog');
+    assert.equal(res.place.existing, undefined);
+    const add = await call('add', { placeId: res.place.place_id, type: 'shop' });
+    const j = await add.json();
+    assert.equal(add.status, 200, j.error);
+    assert.equal(j.built, true);
+    assert.deepEqual(net.sheet.rows[0], ['Hoppy Hog', 'shop', 'Одеса', 'вулиця Дерибасівська', '5', '', 'hoppyhog.odesa', 'https://maps.google.com/?cid=1', 'ChIJhoppyhog000001', 46.484321, 30.738457, '', 'так']);
+    assert.ok(net.log.some(l => l.url.includes('/actions/workflows/build-deploy.yml/dispatches')));
+    // второй раз: уже есть на карте
+    assert.equal((await call('add', { placeId: 'ChIJhoppyhog000001', type: 'bar' })).status, 409);
+    assert.equal((await (await call('resolve', { url: 'https://maps.app.goo.gl/hoppy' })).json()).place.existing, 'active');
+  });
+});
+
+test('воркер: «Прибрати» ставит active = ні, повторное добавление возвращает', async () => {
+  const row = ['VASCO craft beer', 'shop', 'Харків', 'вулиця Сумська', '25', '', '', '', 'ChIJhoppyhog000001', '', '', '', ''];
+  const net = mockNet({ sheetRows: [row] });
+  await withWorker(net, async call => {
+    const r = await call('remove', { name: 'VASCO craft beer', street: 'вулиця Сумська', house: '25' });
+    assert.equal(r.status, 200);
+    const upd = net.log.find(l => l.url.includes('values:batchUpdate'));
+    assert.deepEqual(JSON.parse(upd.body).data, [{ range: "'Точки'!M2", values: [['ні']] }]);
+    row[12] = 'ні';
+    assert.equal((await call('remove', { name: 'VASCO craft beer', street: 'вулиця Сумська', house: '25' })).status, 404);
+    const back = await (await call('add', { placeId: 'ChIJhoppyhog000001', type: 'shop' })).json();
+    assert.equal(back.reactivated, true);
+  });
+});
+
+test('город, которого нет в справочнике: рамка по координатам точек (добавлены ссылкой)', async () => {
+  const cities = {};
+  const fails = await resolveCities([{ city: 'Обухів', lat: 50.11, lng: 30.62 }], { cities, country: 'UKR', providers: [], offline: true });
+  assert.deepEqual(fails, []);
+  assert.deepEqual(cities['Обухів'].bbox, [50.06, 30.57, 50.16, 30.67]);
+  // без координат по-прежнему ошибка
+  assert.equal((await resolveCities([{ city: 'Ірпінь', lat: null }], { cities, country: 'UKR', providers: [], offline: true })).length, 1);
+});

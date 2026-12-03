@@ -1,0 +1,115 @@
+// Ссылка Google Maps → карточка заведения → строка таблицы.
+// Работает и в Node, и в Cloudflare Worker (только fetch). Используется кнопкой «Додати точку».
+import { placesSearch, placeDetails } from './google.mjs';
+import { placeNameMatches, distanceM } from './places.mjs';
+
+const GOOGLE_HOST = /(^|\.)(google\.[a-z.]+|goo\.gl|share\.google|g\.co|app\.goo\.gl)$/i;
+
+/** Достаёт из (уже раскрытой) ссылки всё полезное: place_id, название, координаты, поисковую строку. */
+export function parseMapsUrl(raw) {
+  let u;
+  try { u = new URL(String(raw).trim()); } catch { return null; }
+  const out = {};
+  const q = u.searchParams;
+  const pid = q.get('query_place_id') || q.get('destination_place_id') || (q.get('q') || '').match(/^place_id:(\S+)/)?.[1];
+  if (pid) out.placeId = pid;
+  const path = decodeURIComponent(u.pathname.replace(/\+/g, ' '));
+  const name = path.match(/\/maps\/place\/([^/@]+)/)?.[1] || path.match(/\/maps\/search\/([^/@]+)/)?.[1];
+  if (name && !/^place_id:/.test(name)) out.name = name.trim();
+  // !3d!4d = точка самой карточки, @lat,lng = центр экрана (запасной вариант)
+  const d = u.href.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || path.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+  if (d) out.near = [+d[1], +d[2]];
+  const text = q.get('q') || q.get('query') || q.get('destination');
+  if (!out.name && text && !/^place_id:/.test(text)) {
+    const ll = text.match(/^\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*$/);
+    if (ll) out.near ??= [+ll[1], +ll[2]]; else out.name = text.trim();
+  }
+  if (q.get('cid')) out.cid = q.get('cid');
+  return out;
+}
+
+export const isGoogleUrl = raw => { try { return GOOGLE_HOST.test(new URL(String(raw).trim()).hostname); } catch { return false; } };
+
+/** Раскрывает короткие ссылки (maps.app.goo.gl, share.google, g.co) до полной, проходя страницу согласия. */
+export async function expandUrl(raw, { fetchImpl = fetch, maxHops = 8 } = {}) {
+  let url = String(raw).trim();
+  for (let i = 0; i < maxHops; i++) {
+    const u = new URL(url);
+    if (/^consent\.google\./.test(u.hostname) && u.searchParams.get('continue')) { url = u.searchParams.get('continue'); continue; }
+    const p = parseMapsUrl(url);
+    if (p && (p.placeId || p.name) && !/goo\.gl$|share\.google$|^g\.co$/.test(u.hostname)) return url;
+    const r = await fetchImpl(url, { redirect: 'manual', headers: { 'User-Agent': 'Mozilla/5.0 (BeerMap link resolver)', 'Accept-Language': 'uk' } });
+    const loc = r.headers.get('location');
+    if (r.status >= 300 && r.status < 400 && loc) { url = new URL(loc, url).href; continue; }
+    // некоторые короткие ссылки отдают страницу с адресом внутри
+    const html = r.status === 200 ? await r.text().catch(() => '') : '';
+    const m = html.match(/https:\/\/www\.google\.[a-z.]+\/maps\/(?:place|search)\/[^"'\s<>\\]+/);
+    return m ? m[0].replace(/&amp;/g, '&') : url;
+  }
+  return url;
+}
+
+const comp = (place, type) => (place.addressComponents || []).find(c => c.types?.includes(type));
+const BAR_TYPES = /^(bar|pub|night_club|wine_bar|cocktail_bar|beer_garden|brewpub|brewery|restaurant|cafe|meal_takeaway|food)$/;
+const SHOP_TYPES = /^(liquor_store|store|supermarket|grocery_store|convenience_store|market|food_store|shopping_mall|wholesaler)$/;
+
+export function guessType(types = []) {
+  if (types.some(t => SHOP_TYPES.test(t))) return types.some(t => /^(bar|pub|brewpub|beer_garden)$/.test(t)) ? 'bar' : 'shop';
+  return types.some(t => BAR_TYPES.test(t)) ? 'bar' : 'shop';
+}
+
+// «Дерибасівська вул.» → «вулиця Дерибасівська»: в таблице улица с типом впереди
+function normStreet(s) {
+  const m = String(s || '').match(/^(.+?)\s+(вул|вулиця|пров|провулок|просп|проспект|бульв|бульвар|пл|площа)\.?$/i);
+  if (!m) return String(s || '').trim();
+  const full = { 'вул': 'вулиця', 'пров': 'провулок', 'просп': 'проспект', 'бульв': 'бульвар', 'пл': 'площа' }[m[2].toLowerCase()] || m[2].toLowerCase();
+  return `${full} ${m[1]}`;
+}
+
+/** Карточка Places → поля строки таблицы (координаты из карточки: точка добавлена по ссылке Google). */
+export function placeToRow(place) {
+  const route = comp(place, 'route')?.longText;
+  const num = comp(place, 'street_number')?.longText;
+  const city = (comp(place, 'locality') || comp(place, 'postal_town') || comp(place, 'administrative_area_level_2') || comp(place, 'administrative_area_level_1'))?.longText || '';
+  const firstPart = String(place.formattedAddress || '').split(',')[0].trim();
+  const ig = /instagram\.com\/([A-Za-z0-9_.]+)/.exec(place.websiteUri || '')?.[1] || '';
+  return {
+    name: place.displayName?.text || '',
+    type: guessType(place.types),
+    city: city.replace(/^(місто|м\.)\s*/i, ''),
+    street: route ? normStreet(route) : firstPart || 'без адреси',
+    house: num || 'б/н',
+    instagram: ig,
+    gmaps_url: place.googleMapsUri || '',
+    place_id: place.id,
+    lat: +place.location.latitude.toFixed(6),
+    lng: +place.location.longitude.toFixed(6),
+    address: place.formattedAddress || '',
+    closed: place.businessStatus === 'CLOSED_PERMANENTLY',
+    country: comp(place, 'country')?.shortText || '',
+  };
+}
+
+/**
+ * Ссылка → { place: row } или { candidates: [row, ...] } (если по ссылке несколько похожих мест) или { error }.
+ * Ошибки на украинском: их видит владелец пивоварни.
+ */
+export async function resolveLink(raw, { apiKey, fetchImpl = fetch }) {
+  if (!isGoogleUrl(raw)) return { error: 'Це не посилання Google Maps. Відкрийте заклад у Google Maps, натисніть «Поділитися» і скопіюйте посилання.' };
+  let full;
+  try { full = await expandUrl(raw, { fetchImpl }); } catch { return { error: 'Не вдалося відкрити посилання. Перевірте, що воно скопійоване повністю.' }; }
+  const p = parseMapsUrl(full) || {};
+  if (p.placeId) return { place: placeToRow(await placeDetails(apiKey, p.placeId)) };
+  if (!p.name) return { error: 'У посиланні немає закладу. Відкрийте саме картку закладу в Google Maps і поділіться нею.' };
+  const list = (await placesSearch(apiKey, { query: p.name, near: p.near, radius: 300 })).filter(x => x.location);
+  if (!list.length) return { error: `Google не знайшов «${p.name}». Спробуйте інше посилання.` };
+  if (p.near) {
+    // точка из ссылки известна: берём ближайшую карточку с тем же названием
+    const ranked = list.map(x => ({ x, d: distanceM(p.near, [x.location.latitude, x.location.longitude]) })).sort((a, b) => a.d - b.d);
+    const best = ranked.find(r => r.d <= 150 && placeNameMatches(r.x.displayName?.text || '', p.name)) || ranked.find(r => r.d <= 40);
+    if (best) return { place: placeToRow(best.x) };
+  } else if (list.length === 1 || !placeNameMatches(list[1].displayName?.text || '', p.name)) {
+    return { place: placeToRow(list[0]) };
+  }
+  return { candidates: list.slice(0, 4).map(placeToRow) };
+}
