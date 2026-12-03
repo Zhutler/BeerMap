@@ -473,9 +473,17 @@ document.addEventListener('click', async e => {
   const p = PLACES.find(x => x.id === b.dataset.share); if (!p) return;
   const url = `${cfg.pageUrl || location.origin + location.pathname}?place=${encodeURIComponent(p.id)}`;
   const title = `${p.name}: ${p.city}, ${shortStreet(p.street)}, ${p.house}`;
-  if (navigator.share) { try { await navigator.share({ title, url }); return; } catch (err) { if (err.name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(url); say('Посилання скопійовано.', 4000); }
-  catch (err) { prompt('Скопіюйте посилання:', url); }
+  // системне меню «Поділитися» тільки на телефоні; на комп'ютері (і якщо меню немає) копіюємо
+  if (navigator.share && isMobile()) { try { await navigator.share({ title, url }); return; } catch (err) { if (err.name === 'AbortError') return; } }
+  try {
+    await navigator.clipboard.writeText(url);
+    b.textContent = 'Скопійовано ✓'; setTimeout(() => { b.textContent = 'Поділитися'; }, 2500); // видно на самій кнопці
+  } catch (err) {
+    // вбудовані браузери Telegram/Instagram: буфер заборонений, prompt() не показується. Даємо поле з посиланням
+    const inp = document.createElement('input');
+    inp.className = 'share-url'; inp.readOnly = true; inp.value = url; inp.setAttribute('aria-label', 'Посилання на точку');
+    b.replaceWith(inp); inp.focus(); inp.select();
+  }
 });
 const URL_PLACE = new URLSearchParams(location.search).get('place');
 const placeIdx = URL_PLACE ? PLACES.findIndex(p => p.id === URL_PLACE) : -1;
