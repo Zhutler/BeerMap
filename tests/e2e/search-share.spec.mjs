@@ -78,7 +78,7 @@ test('«Поділитися» видно, что сработало; без д�
 
   // встроенный браузер Telegram/Instagram: буфер запрещён, prompt() не показывается
   await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('denied')); window.prompt = () => null; });
-  await page.locator('#list .place').first().click();
+  // та же открытая карточка (на телефоне список уже закрыт шторкой, повторный клик по нему уходил мимо)
   await page.locator('.leaflet-popup .share').click();
   const field = page.locator('.leaflet-popup input.share-url');
   await expect(field).toBeVisible();
