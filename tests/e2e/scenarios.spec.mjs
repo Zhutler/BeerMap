@@ -62,7 +62,7 @@ test('нашёл на Untappd, дома в Полтаве: видно себя �
   const home = [49.5883, 34.5514];
   await open(page, context, { geo: home });
   const msg = await nearMe(page, isMobile);
-  await expect(msg).toContainText(/Найближче: VASCO craft beer, \d+ км/);
+  await expect(msg).toContainText(/У вашому місті поки немає\. Найближче: VASCO craft beer, Харків, \d+ км/);
   const v = await view(page);
   expect(inBox(v.b, home), 'человек в кадре').toBe(true);
   expect(inBox(v.b, [49.9915, 36.23]), 'ближайшая точка в кадре').toBe(true);

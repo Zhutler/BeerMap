@@ -1,6 +1,10 @@
 // Шаблон + конфиг + данные → dist/<client>/
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { translit } from './places.mjs';
+
+// Основной адрес сайта: полные ссылки для превью (og:image) и «Поділитися»
+export const SITE_URL = 'https://dekupyty.com';
 
 const TEMPLATE = 'template';
 const VENDOR = {
@@ -40,8 +44,12 @@ function rootVars(c) {
 }
 
 /** Компактный вид точки для браузера */
+/** Короткий постоянный id точки для ссылки ?place=: латиница из названия, улицы и дома. */
+export const placeSlug = p => translit(`${p.name} ${String(p.street).replace(/^(вулиця|провулок|проспект|бульвар|площа|узвіз)\s+/i, '')} ${p.house}`)
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+
 export function toClientPlace(p, loc) {
-  const o = { name: p.name, type: p.type, city: p.city, street: p.street, house: p.house, c: [loc.lat, loc.lng] };
+  const o = { id: placeSlug(p), name: p.name, type: p.type, city: p.city, street: p.street, house: p.house, c: [loc.lat, loc.lng] };
   if (p.oldStreet) o.old = p.oldStreet;
   if (p.instagram) o.ig = p.instagram;
   if (p.gmapsUrl) o.gmaps = p.gmapsUrl;
@@ -51,6 +59,9 @@ export function toClientPlace(p, loc) {
 }
 
 export function renderClient({ client: c, places, cities, mask, outDir }) {
+  // id точек уникальны внутри карты (одинаковые названия по одному адресу: -2, -3)
+  const seenIds = new Map();
+  for (const p of places) { const n = (seenIds.get(p.id) || 0) + 1; seenIds.set(p.id, n); if (n > 1) p.id = `${p.id}-${n}`; }
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
 
@@ -74,7 +85,8 @@ export function renderClient({ client: c, places, cities, mask, outDir }) {
       typeLabels: c.typeLabels, cityOrder: c.cityOrder, focusCity, colors: c.colors, basemap: c.basemap,
       marker: c.marker, fontFamily: c.font.family, nearIcon: c.images.near || NEAR_FALLBACK, meIcon: c.images.me || '',
       // кнопка «Додати точку» (личная ссылка ?edit=): адрес воркера, если он опубликован
-      id: c.id, editApi: c.editKeyHash ? (process.env.BEERMAP_EDIT_API || '') : '',
+      filterShop: c.texts.filterShop, filterBar: c.texts.filterBar,
+      id: c.id, pageUrl: `${SITE_URL}/${c.id}/`, editApi: c.editKeyHash ? (process.env.BEERMAP_EDIT_API || '') : '',
     },
     cities: Object.fromEntries(usedCities.map(n => [n, cities[n].bbox])),
     mask,
@@ -86,6 +98,7 @@ export function renderClient({ client: c, places, cities, mask, outDir }) {
   const html = fill(readFileSync(join(TEMPLATE, 'index.html'), 'utf8'), {
     ...c.texts, name: c.name,
     logo: c.images.logo, near: c.images.near || NEAR_FALLBACK,
+    pageUrl: `${SITE_URL}/${c.id}/`, ogImage: `${SITE_URL}/${c.id}/${c.images.logo}`,
     themeColor: c.colors.navy,
     vendor: vendorDir,
     fontLinks: fontLinks(c.font),

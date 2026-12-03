@@ -159,6 +159,7 @@ function popupHtml(p) {
     <div class="acts">
       <a class="go" href="${esc(routeUrl(p))}" target="_blank" rel="noopener">Прокласти маршрут</a>
       ${p.ig ? `<a class="ig" href="https://instagram.com/${encodeURIComponent(p.ig)}" target="_blank" rel="noopener">Instagram</a>` : ''}
+      <button class="share" data-share="${esc(p.id)}" aria-label="Поділитися посиланням на ${esc(p.name)}">Поділитися</button>
     </div>${editOn ? `<button class="rm" data-rm="${PLACES.indexOf(p)}">Прибрати з карти</button>` : ''}</div>`;
 }
 PLACES.forEach((p, i) => {
@@ -167,12 +168,36 @@ PLACES.forEach((p, i) => {
   markers[i] = m;
 });
 const removed = new Set(); // прибрані власником (до наступної збірки)
+/* Пошук «як пишуть люди»: українською й російською, латиницею, з «вул./ул.», номером будинку й типом закладу.
+   Усе зводимо до латиниці (г/ґ/х → h, и/і/ї/й/ы → i, е/є/э → e), а для слів від 4 літер ще й до кістяка
+   приголосних: «головковская» і «Головківська» → hlvkvsk. */
+const TR = { а: 'a', б: 'b', в: 'v', г: 'h', ґ: 'h', д: 'd', е: 'e', є: 'e', ж: 'zh', з: 'z', и: 'i', і: 'i', ї: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh', ь: '', ю: 'iu', я: 'ia', ы: 'i', э: 'e', ъ: '', ё: 'e' };
+const fold = s => [...String(s || '').toLowerCase().replace(/[’'`ʼ]/g, '')].map(ch => TR[ch] ?? ch).join('')
+  .replace(/kh/g, 'h').replace(/g/g, 'h').replace(/[yj]/g, 'i').replace(/w/g, 'v');
+const skel = w => w.replace(/[aeiou]/g, '');
+// типи вулиць у запиті нічого не значать: «вул. Болгарська» = «Болгарська»
+const STREET_WORDS = new Set(['vul', 'vulitsia', 'ul', 'ulitsa', 'prosp', 'prospekt', 'pr', 'prov', 'provulok', 'per', 'pereulok', 'bul', 'bulvar', 'bulv', 'pl', 'plosha', 'ploshad', 'uzviz', 'spusk']);
+const qWords = q => fold(q).replace(/(\d+)\s*-?\s*([a-z]{1,2})\b/g, '$1$2').split(/[^a-z0-9]+/).filter(w => w && !STREET_WORDS.has(w));
+const hayOf = new Map();
+function hay(p) {
+  if (!hayOf.has(p)) {
+    const words = fold(`${p.name} ${p.city} ${p.street} ${p.old || ''} ${String(p.house).replace(/[\s-]/g, '')} ${TYPE_LABEL[p.type]} ${p.type === 'bar' ? cfg.filterBar || '' : cfg.filterShop || ''}`)
+      .split(/[^a-z0-9]+/).filter(Boolean);
+    hayOf.set(p, { text: words.join(' '), words, skels: words.filter(w => w.length >= 4).map(skel) });
+  }
+  return hayOf.get(p);
+}
+function wordMatches(h, w) {
+  if (h.text.includes(w)) return true;
+  if (/^\d/.test(w)) return h.words.includes(w); // номер будинку: точно
+  return w.length >= 4 && skel(w).length >= 3 && h.skels.some(s => s.startsWith(skel(w)));
+}
 function matches(p) {
   if (removed.has(p)) return false;
   if (filter !== 'all' && p.type !== filter) return false;
   if (!query) return true;
-  const hay = `${p.name} ${p.city} ${p.street} ${p.old}`.toLowerCase();
-  return query.split(/\s+/).every(w => hay.includes(w));
+  const h = hay(p);
+  return qWords(query).every(w => wordMatches(h, w));
 }
 function applyFilterToMarkers() {
   cluster.clearLayers();
@@ -306,7 +331,9 @@ function setMe(ll, acc = 0) {
   }
   renderList();
   const accText = acc > 800 ? ` Місце визначено приблизно (±${fmtKm(acc / 1000)}).` : '';
-  if (n) say(`Найближче: ${n.p.name}, ${fmtKm(n.d)}.${isMobile() ? ' Потягніть список угору, щоб побачити всі.' : ''}${accText}`, 7000);
+  const FAR_KM = 50; // далі: у місті людини точок немає, кажемо це прямо
+  if (n && n.d > FAR_KM) say(`У вашому місті поки немає. Найближче: ${n.p.name}, ${n.p.city}, ${fmtKm(n.d)}.${accText}`, 9000);
+  else if (n) say(`Найближче: ${n.p.name}, ${fmtKm(n.d)}.${isMobile() ? ' Потягніть список угору, щоб побачити всі.' : ''}${accText}`, 7000);
   else say(`Поруч нічого не знайшли.${accText}`, 7000);
 }
 
@@ -439,6 +466,20 @@ if (EDIT_KEY && cfg.editApi) {
     ['addBtn', 'fabAdd'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = openAdd; });
   });
 } else if (EDIT_KEY) say('Редагування поки недоступне.', 7000);
+
+/* ---------- поділитися точкою: посилання ?place=<id> відкриває саме її ---------- */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button.share'); if (!b) return;
+  const p = PLACES.find(x => x.id === b.dataset.share); if (!p) return;
+  const url = `${cfg.pageUrl || location.origin + location.pathname}?place=${encodeURIComponent(p.id)}`;
+  const title = `${p.name}: ${p.city}, ${shortStreet(p.street)}, ${p.house}`;
+  if (navigator.share) { try { await navigator.share({ title, url }); return; } catch (err) { if (err.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); say('Посилання скопійовано.', 4000); }
+  catch (err) { prompt('Скопіюйте посилання:', url); }
+});
+const URL_PLACE = new URLSearchParams(location.search).get('place');
+const placeIdx = URL_PLACE ? PLACES.findIndex(p => p.id === URL_PLACE) : -1;
+if (placeIdx >= 0) { cancelIntro(); setActive(placeIdx, true); }
 
 // для автотестів
 window.__beermap = { map, cluster, markers, places: PLACES, cities, pad };
