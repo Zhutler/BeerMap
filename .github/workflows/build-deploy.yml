@@ -24,7 +24,7 @@ concurrency:
 jobs:
   # Воркер кнопки «Додати точку» (Cloudflare Workers). Его адрес вшивается в карты.
   worker:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # Playwright 1.56 не поддерживает ubuntu-latest (26.04)
     timeout-minutes: 10
     outputs:
       url: ${{ steps.deploy.outputs.url }}
@@ -54,7 +54,7 @@ jobs:
   build-deploy:
     needs: worker
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # Playwright 1.56 не поддерживает ubuntu-latest (26.04)
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
