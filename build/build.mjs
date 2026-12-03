@@ -17,7 +17,6 @@ import { buildMask } from './mask.mjs';
 import { renderClient, toClientPlace } from './render.mjs';
 import { fillPlaceIds, placeUrl } from './places.mjs';
 import { existsSync } from 'node:fs';
-import { sheetHash } from './changed.mjs';
 
 const args = process.argv.slice(2);
 const opt = name => { const i = args.indexOf(name); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v; };
@@ -88,7 +87,7 @@ for (const id of ids) {
     const clientPlaces = places.map(p => toClientPlace(p, located.get(p)));
     const mask = buildMask(client.countries);
     const outDir = join(outRoot, id);
-    renderClient({ client, places: clientPlaces, cities, mask, outDir, sheetHash: sheetHash(text) });
+    renderClient({ client, places: clientPlaces, cities, mask, outDir });
     const bySource = {};
     for (const v of located.values()) { const s = v.source.split(':')[0]; bySource[s] = (bySource[s] || 0) + 1; }
     console.log(`Готово: ${outDir} (${clientPlaces.length} точек; ${Object.entries(bySource).map(([k, v]) => `${k}: ${v}`).join(', ')})`);

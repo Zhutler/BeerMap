@@ -50,7 +50,7 @@ export function toClientPlace(p, loc) {
   return o;
 }
 
-export function renderClient({ client: c, places, cities, mask, outDir, sheetHash = '' }) {
+export function renderClient({ client: c, places, cities, mask, outDir }) {
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
 
@@ -104,6 +104,6 @@ export function renderClient({ client: c, places, cities, mask, outDir, sheetHas
 /vendor/*
   Cache-Control: public, max-age=86400
 `);
-  writeFileSync(join(outDir, 'build.json'), JSON.stringify({ client: c.id, sheetHash, places: places.length, cities: usedCities, vendor: vendorVersions }, null, 2));
+  writeFileSync(join(outDir, 'build.json'), JSON.stringify({ client: c.id, places: places.length, cities: usedCities, vendor: vendorVersions }, null, 2));
   return { html, data };
 }

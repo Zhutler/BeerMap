@@ -97,7 +97,8 @@ function markerSvg(type, size) {
 const icon = type => L.divIcon({ html: markerSvg(type), className: '', iconSize: [38, 38], iconAnchor: [19, 19], popupAnchor: [0, -18] });
 
 const cluster = L.markerClusterGroup({
-  showCoverageOnHover: false, maxClusterRadius: 45, disableClusteringAtZoom: 15, spiderfyOnMaxZoom: true,
+  // maxClusterRadius 60: значок 46px, при 45 соседние кластеры налезали друг на друга (Одеса, зум 11)
+  showCoverageOnHover: false, maxClusterRadius: 60, disableClusteringAtZoom: 15, spiderfyOnMaxZoom: true,
   iconCreateFunction: c => L.divIcon({ html: `<div class="cluster">${c.getChildCount()}</div>`, className: '', iconSize: [46, 46] }),
 });
 map.addLayer(cluster);
@@ -334,7 +335,17 @@ const focus = PLACES.filter(p => p.city === FOCUS_CITY).map(p => p.c);
 if (focus.length) introTimer = setTimeout(() => { introTimer = null; map.flyToBounds(focus, { ...pad(50), duration: 1.2 }); }, 600);
 
 /* ---------- «Додати точку»: тільки за особистим посиланням власника ?edit=ключ ---------- */
-const EDIT_KEY = new URLSearchParams(location.search).get('edit');
+// Ключ запам'ятовуємо в браузері й одразу прибираємо з адреси: переслана з відкритої карти ссилка його не віддасть
+const EDIT_STORE = `beermap-edit:${cfg.id}`;
+const EDIT_KEY = (() => {
+  const u = new URL(location.href), k = u.searchParams.get('edit');
+  if (k) {
+    try { localStorage.setItem(EDIT_STORE, k); } catch (e) { /* приватний режим: ключ тільки на цю сесію */ }
+    u.searchParams.delete('edit'); history.replaceState(null, '', u.pathname + u.search + u.hash);
+    return k;
+  }
+  try { return localStorage.getItem(EDIT_STORE); } catch (e) { return null; }
+})();
 const dlg = document.getElementById('edDlg'), stepEl = document.getElementById('edStep');
 let editInstant = true, pendingMarker = null;
 async function api(action, body = {}) {
@@ -344,7 +355,7 @@ async function api(action, body = {}) {
     return await r.json().catch(() => ({ ok: false, error: `Помилка сервера (${r.status}).` }));
   } catch (e) { return { ok: false, error: 'Немає зв’язку. Перевірте інтернет і спробуйте ще раз.' }; }
 }
-const whenText = () => editInstant ? 'за 2–3 хвилини' : 'протягом 15–20 хвилин';
+const whenText = () => editInstant ? 'за 2–3 хвилини' : 'після нічного оновлення';
 function showStep(html, onMount) { stepEl.innerHTML = html; onMount && onMount(); }
 function dropPending() { if (pendingMarker) { map.removeLayer(pendingMarker); pendingMarker = null; } }
 function stepUrl(msg = '', val = '') {
@@ -423,7 +434,7 @@ document.addEventListener('click', async e => {
 });
 if (EDIT_KEY && cfg.editApi) {
   api('check').then(r => {
-    if (!r.ok) { say(r.error, 9000); return; }
+    if (!r.ok) { say(r.error, 9000); try { localStorage.removeItem(EDIT_STORE); } catch (e) { /* */ } return; }
     editOn = true; editInstant = r.instant !== false;
     ['addBtn', 'fabAdd'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = openAdd; });
   });

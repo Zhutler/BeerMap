@@ -8,7 +8,7 @@
 // POST /api/remove  { client, key, placeId?, name, street, house } → { ok, row }
 //
 // Секреты воркера (кладёт CI из секретов GitHub): GOOGLE_PLACES_API_KEY, GOOGLE_SERVICE_ACCOUNT_JSON,
-// DISPATCH_TOKEN (необязателен, GitHub Actions: write: сборка сразу; без него таблицу подхватит проверка раз в 10 минут).
+// DISPATCH_TOKEN (GitHub Actions: write: сборка сразу; без него точка появится после ночной сборки).
 // Переменные: REPO (owner/name), BRANCH.
 import { resolveLink, placeToRow } from '../build/gmaps-link.mjs';
 import { openSheet, placeDetails, sheetIdFromUrl } from '../build/google.mjs';
@@ -117,7 +117,7 @@ export async function handle(request, env) {
     }
   } catch (e) {
     console.error(e);
-    return fail(`Технічна помилка: ${e.message}`, 502);
+    return fail('Технічна помилка. Спробуйте ще раз за хвилину; якщо не минає, напишіть нам.', 502); // подробности только в логах воркера
   }
 }
 

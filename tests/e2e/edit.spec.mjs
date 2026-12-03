@@ -72,6 +72,14 @@ test('владелец: вставил ссылку → превью на кар
   expect(errors).toEqual([]);
 });
 
+test('ключ не остаётся в адресе, но кнопка есть и после перезагрузки', async ({ page, isMobile }) => {
+  await openEdit(page);
+  await expect(addButton(page, isMobile)).toBeVisible();
+  expect(page.url()).not.toContain('edit=');
+  await page.reload(); await page.waitForFunction(() => window.__beermap);
+  await expect(addButton(page, isMobile)).toBeVisible();
+});
+
 test('владелец: «Прибрати з карти» в карточке точки', async ({ page, isMobile }) => {
   const calls = await openEdit(page);
   const before = await page.evaluate(() => __beermap.cluster.getLayers().length);

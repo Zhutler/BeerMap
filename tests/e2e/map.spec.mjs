@@ -84,6 +84,28 @@ for (const id of clients) {
       expect(stuck).toEqual([]);
     });
 
+    test('значки и кластеры не налезают друг на друга (зумы 5–14 по каждому городу)', async ({ page }) => {
+      const bad = [];
+      for (const city of await page.evaluate(() => [...new Set(__beermap.places.map(p => p.city))])) {
+        for (let z = 5; z <= 14; z++) {
+          await page.evaluate(([c, z]) => { const { map, places } = __beermap; const pts = places.filter(p => p.city === c).map(p => p.c);
+            map.setView([pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length], z, { animate: false }); }, [city, z]);
+          await page.waitForTimeout(400);
+          const n = await page.evaluate(() => {
+            const r = [...document.querySelectorAll('#map .cluster, #map .cap')].map(e => e.getBoundingClientRect()).filter(r => r.width && r.bottom > 0 && r.top < innerHeight);
+            let n = 0;
+            for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) {
+              const a = r[i], c = r[j];
+              if (Math.min(a.right, c.right) - Math.max(a.left, c.left) > 6 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 6) n++;
+            }
+            return n;
+          });
+          if (n) bad.push(`${city}, зум ${z}: ${n}`);
+        }
+      }
+      expect(bad).toEqual([]);
+    });
+
     test('попап и кнопка маршрута ведут в Google Maps', async ({ page, isMobile }) => {
       if (isMobile) await page.locator('#handle').click();
       await page.locator('#list .place').first().click();

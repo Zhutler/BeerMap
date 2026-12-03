@@ -2,8 +2,7 @@ name: Сборка и публикация карт
 
 on:
   schedule:
-    - cron: '17 3 * * *'   # каждый день в 03:17 UTC (06:17 по Киеву летом, 05:17 зимой): полная сборка
-    - cron: '*/10 * * * *' # каждые 10 минут: собрать, только если таблица клиента изменилась (кнопка «Додати точку»)
+    - cron: '17 3 * * *'   # каждый день в 03:17 UTC (06:17 по Киеву летом, 05:17 зимой): полная сборка, подхватит и ручные правки таблиц
   workflow_dispatch:
     inputs:
       client:
@@ -23,34 +22,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Раз в 10 минут: изменилась ли хоть одна таблица. Остальные запуски (ночь, ручной, push) собирают всегда.
+  # Кнопка «Додати точку» запускает сборку с client=<id>: только этот клиент и короткая проверка карты.
+  # Остальные запуски (ночь, push в main, ручной без клиента) собирают всех с полной проверкой.
   changes:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 2
     outputs:
-      # правка данных (кнопка «Додати точку» или изменившаяся таблица): только эти клиенты и короткая проверка
-      clients: ${{ github.event.inputs.client || steps.check.outputs.clients }}
-      quick: ${{ github.event.inputs.client != '' || github.event.schedule == '*/10 * * * *' }}
-      run: ${{ github.event.schedule != '*/10 * * * *' || (steps.check.outputs.changed == 'true' && steps.tried.outputs.cache-hit != 'true') }}
+      clients: ${{ github.event.inputs.client }}
+      quick: ${{ github.event.inputs.client != '' }}
+      run: 'true'
     steps:
-      - uses: actions/checkout@v5
-        if: github.event.schedule == '*/10 * * * *'
-      - uses: actions/setup-node@v5
-        if: github.event.schedule == '*/10 * * * *'
-        with:
-          node-version: 22
-          cache: npm
-      - if: github.event.schedule == '*/10 * * * *'
-        run: npm ci
-      - id: check
-        if: github.event.schedule == '*/10 * * * *'
-        run: node build/changed.mjs && touch .sheets-tried
-      - id: tried   # это состояние таблиц уже собирали: не повторяем
-        if: steps.check.outputs.changed == 'true'
-        uses: actions/cache@v4
-        with:
-          path: .sheets-tried
-          key: sheets-tried-${{ steps.check.outputs.state }}
+      - run: echo "клиенты ${{ github.event.inputs.client || 'все' }}"
 
   # Воркер кнопки «Додати точку» (Cloudflare Workers). Его адрес вшивается в карты.
   worker:
@@ -178,7 +160,7 @@ jobs:
       # GitHub отключает расписание в публичном репозитории после 60 дней без коммитов.
       # Повторное включение workflow через API сбрасывает этот счётчик, коммиты не нужны.
       - name: Продлить расписание
-        if: always() && github.event.schedule == '17 3 * * *'
+        if: always() && github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/build-deploy.yml/enable" && echo "Расписание продлено"
