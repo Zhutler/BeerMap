@@ -135,10 +135,13 @@ const cancelIntro = () => { if (introTimer) { clearTimeout(introTimer); introTim
 ['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, cancelIntro, { capture: true, passive: true }));
 const statusEl = document.getElementById('status');
 const toastEl = document.getElementById('toast'); let toastT;
-function say(msg, ms = 6000) {
-  statusEl.textContent = msg; if (!isMobile()) return;
+// action: { text, href } – кнопка в підказці (напр. «Замовити з доставкою»)
+function say(msg, ms = 6000, action) {
+  const link = action ? ` <a class="act" href="${esc(action.href)}" target="_blank" rel="noopener">${esc(action.text)}</a>` : '';
+  statusEl.innerHTML = esc(msg) + link; if (!isMobile()) return;
   clearTimeout(toastT); if (!msg) { toastEl.classList.remove('show'); return; }
-  toastEl.textContent = msg; toastEl.classList.add('show'); toastT = setTimeout(() => toastEl.classList.remove('show'), ms);
+  toastEl.innerHTML = esc(msg) + link; toastEl.classList.toggle('has-act', !!action); toastEl.classList.add('show');
+  toastT = setTimeout(() => toastEl.classList.remove('show'), action ? ms + 4000 : ms);
 }
 
 /* ---------- години роботи (з карток Google, за київським часом) ---------- */
@@ -374,7 +377,8 @@ function setMe(ll, acc = 0) {
   renderList();
   const accText = acc > 800 ? ` Місце визначено приблизно (±${fmtKm(acc / 1000)}).` : '';
   const FAR_KM = 50; // далі: у місті людини точок немає, кажемо це прямо
-  if (n && n.d > FAR_KM) say(`У вашому місті поки немає. Найближче: ${n.p.name}, ${n.p.city}, ${fmtKm(n.d)}.${accText}`, 9000);
+  // далеко й є доставка: одразу пропонуємо замовити (cfg.order: магазин або застосунок клієнта)
+  if (n && n.d > FAR_KM) say(`У вашому місті поки немає. Найближче: ${n.p.name}, ${n.p.city}, ${fmtKm(n.d)}.${accText}`, 9000, cfg.order && { text: cfg.order.label, href: cfg.order.url });
   else if (n) say(`Найближче: ${n.p.name}, ${fmtKm(n.d)}.${isMobile() ? ' Потягніть список угору, щоб побачити всі.' : ''}${accText}`, 7000);
   else say(`Поруч нічого не знайшли.${accText}`, 7000);
 }
@@ -605,7 +609,7 @@ async function openStats() {
   const card = (n, label) => `<div class="stat"><b>${n}</b><small>${label}</small></div>`;
   showStep(`<p class="hint">За останні 30 днів. Без cookies: лише лічильники, хто саме відкривав, не знаємо.</p>
     <div class="stats">${card(T.open, plural(T.open, 'відкриття', 'відкриття', 'відкриттів') + ' карти')}${card(T.route, plural(T.route, 'маршрут', 'маршрути', 'маршрутів'))}
-      ${card(T.share, 'поділилися')}${card(T.near, '«Що поруч»')}</div>
+      ${card(T.share, 'поділилися')}${card(T.near, '«Що поруч»')}${cfg.order ? card(T.order || 0, 'перейшли замовити') : ''}</div>
     ${r.byDay.length ? `<div class="bars" aria-label="Відкриття по днях">${r.byDay.map(d => `<i style="height:${Math.max(4, Math.round(d.n / max * 100))}%" title="${esc(d.day)}: ${d.n}"></i>`).join('')}</div>` : ''}
     ${r.topRoutes.length ? `<h3 class="sh">Куди найчастіше будують маршрут</h3><ol class="top">${r.topRoutes.map(x => { const p = byId[x.place];
       return `<li><span>${esc(p ? p.name : x.place)}${p ? `<small>${esc(p.city)}, ${esc(shortStreet(p.street))}, ${esc(p.house)}</small>` : ''}</span><b>${x.n}</b></li>`; }).join('')}</ol>` : ''}
@@ -635,6 +639,11 @@ function openEmbed() {
   });
   dlg.showModal();
 }
+
+/* ---------- доставка: кнопка в панелі, якщо в клієнта є магазин або застосунок ---------- */
+const orderEl = document.getElementById('order');
+if (cfg.order) { orderEl.href = cfg.order.url; orderEl.textContent = cfg.order.label; orderEl.hidden = false; }
+document.addEventListener('click', e => { if (e.target.closest('a.order, a.act')) count('order'); }, true);
 
 /* ---------- лічильники відвідувань: тільки на справжньому сайті, без власника й автотестів ---------- */
 const COUNT = (() => {

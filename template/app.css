@@ -31,6 +31,11 @@ button,input{font:inherit;color:inherit}
 .near:active{transform:translateY(2px);box-shadow:0 1px 0 var(--navy)}
 .near img{width:26px;height:26px;border-radius:50%;background:#fff}
 .near[aria-busy="true"]{opacity:.7;cursor:progress}
+.order{display:flex;align-items:center;justify-content:center;border:2px solid var(--navy);border-radius:999px;padding:10px 16px;font-weight:800;font-size:14px;color:var(--navy);text-decoration:none;background:var(--paper)}
+.order[hidden]{display:none}
+.status a.act,.toast a.act{color:inherit;font-weight:800;text-decoration:underline}
+.toast.has-act{pointer-events:auto}
+.toast a.act{display:inline-block;margin-top:6px;background:var(--orange);color:#fff;text-decoration:none;border-radius:999px;padding:6px 12px}
 
 .list{overflow-y:auto;flex:1;padding:6px 0 calc(20px + env(safe-area-inset-bottom,0px))}
 .city{border-bottom:1px solid var(--line)}
