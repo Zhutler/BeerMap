@@ -80,7 +80,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   git('worktree', 'remove', '--force', site);
   git('worktree', 'remove', '--force', gh);
 
-  // GitHub собирает Pages ~1 минуту: ждём, пока старый адрес отдаёт переадресацию
+  // GitHub собирает Pages ~1 минуту. Там только переадресации: ждём их проверку только ночью, днём не задерживаем публикацию
+  if (process.env.GITHUB_EVENT_NAME !== 'schedule') { console.log('gh-pages: проверка переадресаций ночью'); process.exit(0); }
   let failed = 0;
   for (const id of ids) {
     const url = `${oldBase}${id}/`, want = `${SITE_URL}/${id}/`;

@@ -5,6 +5,7 @@ export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 60_000,
   retries: 0,
+  workers: process.env.CI ? 3 : undefined, // у машины GitHub 4 ядра; 3 потока, чтобы WebGL не душил процессор
   reporter: [['list'], ['html', { open: 'never' }]],
   use: { baseURL: 'http://localhost:4173', trace: 'retain-on-failure',
     // локально можно указать свой Chromium: PW_CHROMIUM=/opt/pw-browsers/chromium

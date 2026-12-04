@@ -108,13 +108,20 @@ jobs:
             echo "Кеш не изменился"
           fi
 
+      - name: Кеш браузера Playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Браузер для Playwright
         run: npx playwright install --with-deps chromium
 
       - name: Playwright по каждому собранному клиенту
         id: e2e
         env:
-          QUICK: ${{ needs.changes.outputs.quick }}
+          # полный набор уже прошёл в «Проверках» PR; после влития и «Додати точку» достаточно map.spec на живых данных.
+          # Полный набор на живых данных: ночью и при ручном запуске
+          QUICK: ${{ needs.changes.outputs.quick == 'true' || github.event_name == 'push' }}
         run: |
           passed=""
           for id in $(node -p "require('./dist/build-result.json').ok.join(' ')"); do
