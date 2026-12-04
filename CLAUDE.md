@@ -60,6 +60,7 @@
 ## Процесс
 
 - Изменения через ветку и PR в `main`; влить после зелёных «Проверок». Push в `main` запускает публикацию.
+- Видимые изменения лендинга и карт (оформление, тексты): сначала показать владельцу скриншоты и дождаться «ок», только потом вливать.
 - Перед PR: `npm test` и Playwright по всем фикстурам:
   `for c in $(ls tests/fixtures/*.csv | xargs -n1 basename | sed 's/.csv$//'); do node build/build.mjs $c --offline --csv tests/fixtures/$c.csv --cache tests/fixtures/geocache.json --cities tests/fixtures/cities.json --hours tests/fixtures/hours.json; done; FIXTURE_HOURS=1 npx playwright test`
 - Баг из жизни → сначала тест, который его ловит (убедиться, что на старом коде падает), потом фикс.
