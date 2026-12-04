@@ -7,6 +7,8 @@ const clients = process.env.CLIENTS
   : existsSync('dist/build-result.json') ? JSON.parse(readFileSync('dist/build-result.json', 'utf8')).ok : [];
 const ID = 'nizashcho-myla';
 test.skip(!clients.includes(ID), 'нужна собранная nizashcho-myla');
+// Только на тестовых часах (tests/fixtures/hours.json): в живой сборке у точек настоящие часы из Google
+test.skip(!process.env.FIXTURE_HOURS, 'живая сборка: часы настоящие, проверяем только на тестовых (FIXTURE_HOURS=1)');
 
 // Пятница 4 декабря 2026, Киев = UTC+2. Время задаём через window.__beermapNow: page.clock замораживает и анимации Leaflet
 async function at(page, isoUtc) {

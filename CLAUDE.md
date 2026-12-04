@@ -60,7 +60,7 @@
 
 - Изменения через ветку и PR в `main`; влить после зелёных «Проверок». Push в `main` запускает публикацию.
 - Перед PR: `npm test` и Playwright по всем фикстурам:
-  `for c in $(ls tests/fixtures/*.csv | xargs -n1 basename | sed 's/.csv$//'); do node build/build.mjs $c --offline --csv tests/fixtures/$c.csv --cache tests/fixtures/geocache.json --cities tests/fixtures/cities.json --hours tests/fixtures/hours.json; done; npx playwright test`
+  `for c in $(ls tests/fixtures/*.csv | xargs -n1 basename | sed 's/.csv$//'); do node build/build.mjs $c --offline --csv tests/fixtures/$c.csv --cache tests/fixtures/geocache.json --cities tests/fixtures/cities.json --hours tests/fixtures/hours.json; done; FIXTURE_HOURS=1 npx playwright test`
 - Баг из жизни → сначала тест, который его ловит (убедиться, что на старом коде падает), потом фикс.
 - Сценарии людей: `tests/e2e/scenarios.spec.mjs` (фестиваль во Львове/Одессе, дома далеко от точек, отказ в геолокации, QR `?city=`).
 - Из песочницы закрыты Google, Nominatim, Visicom, тайлы и сами сайты: живые проверки делает CI
