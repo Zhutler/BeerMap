@@ -68,6 +68,12 @@ test('карточка → строка таблицы: улица с типом
   assert.equal(r.lat, 46.484321);
   assert.equal(guessType(['liquor_store', 'store']), 'shop');
   assert.equal(placeToRow({ ...SHANSON, addressComponents: [] }).house, 'б/н');
+  // как у NeResto в жизни: Google отдал номер дома словом «будинок»
+  const withHouse = n => placeToRow({ ...SHANSON, addressComponents: [{ longText: n, types: ['street_number'] }, { longText: 'провулок Івана Луценка', types: ['route'] }, { longText: 'Одеса', types: ['locality'] }] }).house;
+  assert.equal(withHouse('будинок 3-7'), '3-7');
+  assert.equal(withHouse('буд. 5А'), '5А');
+  assert.equal(withHouse('д. 12'), '12');
+  assert.equal(withHouse('14/2'), '14/2');
 });
 
 test('короткая ссылка: раскрываем и берём карточку в точке из ссылки, а не одноимённую рядом', async () => {

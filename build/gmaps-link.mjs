@@ -80,7 +80,7 @@ export function placeToRow(place) {
     type: guessType(place.types),
     city: city.replace(/^(місто|м\.)\s*/i, ''),
     street: route ? normStreet(route) : firstPart || 'без адреси',
-    house: num || 'б/н',
+    house: String(num || '').replace(/^(будинок|буд\.?|дом|д\.)\s*/i, '').trim() || 'б/н', // Google иногда отдаёт «будинок 3-7»
     instagram: ig,
     gmaps_url: place.googleMapsUri || '',
     place_id: place.id,
