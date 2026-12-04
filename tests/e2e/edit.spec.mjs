@@ -135,6 +135,7 @@ test('счётчики: посетитель шлёт «открыл» и «ма
   await page.addInitScript(() => { window.__beermapCountAnywhere = true; });
   await page.goto(`/${ID}/`); await page.waitForFunction(() => window.__beermap);
   await expect.poll(() => hits.map(h => h.kind)).toContain('open');
+  await page.waitForTimeout(2500); // стартовый облёт к главному городу закрыл бы открытую карточку (на медленной машине CI)
   const id = await page.evaluate(() => { const { markers, places, map } = __beermap; map.setView(places[0].c, 17, { animate: false }); markers[0].openPopup(); return places[0].id; });
   await page.evaluate(() => { document.querySelector('.leaflet-popup a.go').addEventListener('click', e => e.preventDefault()); });
   await page.locator('.leaflet-popup a.go').click();
