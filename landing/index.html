@@ -13,8 +13,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
-<!-- ЧЕРНЕТКА. Заповнити: CONTACT (кнопки «Написати»), PRICE (блок «Скільки коштує»). Потім прибрати noindex і поставити на головну. -->
-<meta name="robots" content="noindex">
 <style>
 :root{--ink:#1F2430;--ink2:#4A5060;--paper:#FBF8F2;--cream:#F2ECE0;--amber:#E0892B;--amber2:#C7701A;--line:#E4DCCB;--muted:#7A7468;--ok:#2E7D32}
 *{box-sizing:border-box}
@@ -63,6 +61,8 @@ h2{font-size:clamp(28px,3.4vw,40px);font-weight:900;line-height:1.1;margin:0 0 1
 .price li{margin:6px 0}
 .tag{display:inline-block;background:var(--amber);color:#fff;border-radius:999px;padding:4px 12px;font-weight:800;font-size:13px;margin-bottom:10px}
 .big{font-size:clamp(30px,3.6vw,42px);font-weight:900;margin:4px 0}
+.big small{font-size:.45em;font-weight:700;color:var(--ink2)}
+.big2{font-size:22px;font-weight:800;color:var(--ink2);margin-bottom:4px}
 details{background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px 20px;margin-bottom:12px}
 summary{font-weight:800;cursor:pointer;font-size:17px}
 details p{margin:10px 0 0;color:var(--ink2);font-weight:500}
@@ -81,7 +81,7 @@ footer{padding:28px 0 40px;color:var(--muted);font-size:14px;font-weight:600;tex
 <div class="wrap">
   <header class="top">
     <a class="logo" href="/"><i>?</i>Де купити</a>
-    <a class="btn ghost" href="#contact" data-contact>Написати</a>
+    <a class="btn ghost" href="https://t.me/Zhuuk" target="_blank" rel="noopener" data-contact>Написати</a>
   </header>
 
   <div class="hero">
@@ -89,7 +89,7 @@ footer{padding:28px 0 40px;color:var(--muted);font-size:14px;font-weight:600;tex
       <h1>Карта, де купити <em>ваше пиво</em>. Оновлюється сама.</h1>
       <p class="lead">Замість сторіс, що застарівають за місяць: жива карта точок продажу. Нову точку додаєте з телефона за 10 секунд, гість бачить найближчий бар і будує маршрут.</p>
       <div class="ctas">
-        <a class="btn primary" href="#contact" data-contact>Хочу таку карту</a>
+        <a class="btn primary" href="https://t.me/Zhuuk" target="_blank" rel="noopener" data-contact>Хочу таку карту</a>
         <a class="btn ghost" href="#examples">Подивитись приклади</a>
       </div>
     </div>
@@ -154,15 +154,14 @@ footer{padding:28px 0 40px;color:var(--muted);font-size:14px;font-weight:600;tex
     <p class="sub">Броварням, медоварням, сидрерням, обсмажувачам кави: усім, кого продають чужі заклади.</p>
     <div class="price">
       <div class="card main">
-        <span class="tag">Перші клієнти: знижка</span>
-        <!-- PRICE: вписати ціну -->
-        <div class="big">Ціна: напишіть нам</div>
+        <div class="big">$50 <small>підключення</small></div>
+        <div class="big2">+ $10 на місяць</div>
         <ul>
           <li>Карта у ваших кольорах і з вашим значком</li>
           <li>Перенесемо всі ваші точки й перевіримо адреси</li>
           <li>Додавання точок з телефона, списком з Excel</li>
           <li>QR-коди на місто, код для вашого сайту, статистика</li>
-          <li>Хостинг і оновлення: на нас</li>
+          <li>Хостинг, оновлення й підтримка: на нас (це і є $10 на місяць)</li>
         </ul>
       </div>
       <div class="card">
@@ -187,8 +186,7 @@ footer{padding:28px 0 40px;color:var(--muted);font-size:14px;font-weight:600;tex
   <div class="wrap">
     <h2>Покажемо вашу карту</h2>
     <p class="sub">Напишіть назву броварні й посилання на Instagram. Зробимо карту з вашими точками, і ви вирішите, чи вона вам потрібна.</p>
-    <!-- CONTACT: замінити href на Telegram/телефон -->
-    <a class="btn primary" href="#contact" data-contact>Написати нам</a>
+    <a class="btn primary" href="https://t.me/Zhuuk" target="_blank" rel="noopener" data-contact>Написати в Telegram</a>
   </div>
 </section>
 
