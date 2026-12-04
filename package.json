@@ -13,6 +13,7 @@
     "masks": "node build/update-masks.mjs",
     "new-client": "node build/new-client.mjs",
     "edit-link": "node build/edit-link.mjs",
+    "og": "node build/og-image.mjs",
     "test": "node --test \"tests/unit/*.test.mjs\"",
     "test:e2e": "playwright test",
     "serve": "node tests/serve.mjs"

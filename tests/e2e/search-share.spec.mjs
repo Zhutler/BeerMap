@@ -88,7 +88,8 @@ test('«Поділитися» видно, что сработало; без д�
 test('превью ссылки: полный адрес картинки и страницы', async ({ page }) => {
   await open(page);
   const og = await page.evaluate(() => ({ img: document.querySelector('meta[property="og:image"]').content, url: document.querySelector('meta[property="og:url"]')?.content }));
-  expect(og.img).toMatch(new RegExp(`^https://dekupyty\\.com/${ID}/logo\\.jpg$`));
+  expect(og.img).toBe(`https://dekupyty.com/${ID}/og.jpg`); // превью 1200×630, а не растянутое лого 220px
+  expect((await page.request.get(`/${ID}/og.jpg`)).status(), 'og.jpg опубликован рядом с картой').toBe(200);
   expect(og.url).toBe(`https://dekupyty.com/${ID}/`);
 });
 

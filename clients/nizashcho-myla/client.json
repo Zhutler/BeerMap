@@ -15,7 +15,8 @@
   },
   "images": {
     "logo": "logo.jpg",
-    "near": "near.png"
+    "near": "near.png",
+    "og": "og.jpg"
   },
   "font": {
     "family": "Montserrat",

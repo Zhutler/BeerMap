@@ -25,6 +25,7 @@
 3. Точки вносить через Sheets-коннектор: колонки `name, type(shop/bar), city, street (с типом: «вулиця …»),
    house, old_street, instagram, gmaps_url, place_id, lat, lng, note, active(так/ні/пусто)`.
 4. Бренд: логотип → `logo.jpg` 220px (ImageMagick `convert`), цвета с логотипа, подписи в `texts`.
+   Превью ссылки 1200×630: `npm run og -- <id>` → `og.jpg` (повторить при смене лого или заголовка).
 5. Локально: `node build/build.mjs <id> --offline --csv tests/fixtures/<id>.csv ...` на тестовой таблице
    с примерными координатами (положить `tests/fixtures/<id>.csv`, CI подхватит сам), Playwright по всем клиентам.
 6. Ключ владельца создаёт мастер (п. 1), в `client.json` только `editKeyHash`. Ссылку `…/<id>/?edit=<ключ>` отдать владельцу:

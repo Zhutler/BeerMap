@@ -2,7 +2,7 @@
 // Без cookies и IP: только «клиент, день, событие, точка → число». Схема:
 //   CREATE TABLE hits (client TEXT, day TEXT, kind TEXT, place TEXT DEFAULT '', n INTEGER DEFAULT 0,
 //                      PRIMARY KEY (client, day, kind, place))
-export const KINDS = ['open', 'route', 'share', 'near'];
+export const KINDS = ['open', 'route', 'share', 'near', 'order']; // order: перехід у магазин/застосунок клієнта
 const PLACE_KINDS = new Set(['route', 'share']); // по точке считаем только маршрут и «Поділитися»
 const kyivDay = (d = new Date()) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Kyiv' }); // YYYY-MM-DD
 
