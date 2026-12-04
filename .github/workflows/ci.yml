@@ -24,7 +24,7 @@ jobs:
         run: |
           for f in tests/fixtures/*.csv; do
             id=$(basename "$f" .csv)
-            node build/build.mjs "$id" --offline --csv "$f" --cache tests/fixtures/geocache.json --cities tests/fixtures/cities.json
+            node build/build.mjs "$id" --offline --csv "$f" --cache tests/fixtures/geocache.json --cities tests/fixtures/cities.json --hours tests/fixtures/hours.json
           done
       - run: npx playwright install --with-deps chromium
       - name: Playwright

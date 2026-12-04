@@ -55,6 +55,8 @@ export function toClientPlace(p, loc) {
   if (p.gmapsUrl) o.gmaps = p.gmapsUrl;
   if (p.placeId) o.placeId = p.placeId;
   if (p.note) o.note = p.note;
+  if (p.hours) o.h = p.hours; // часы работы: [[начало, конец]] в минутах недели от неділі 00:00
+  if (p.status) o.st = p.status;
   return o;
 }
 
