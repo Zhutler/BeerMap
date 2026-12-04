@@ -175,3 +175,30 @@ test('владелец: «Додати списком» из Excel, провер
   expect(adds[0].body.items.map(x => x.placeId)).not.toContain('ChIJold00000001');
   expect(errors).toEqual([]);
 });
+
+test('владелец: код для вставки карты на свой сайт', async ({ page, context, isMobile }) => {
+  test.skip(isMobile, 'код для сайта копируют с компьютера; на телефоне путь через «Статистику»');
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openEdit(page);
+  await page.locator('#embedBtn').click();
+  const dlg = page.locator('#edDlg');
+  await expect(dlg.locator('#edTitle')).toHaveText('Карта на ваш сайт');
+  await dlg.locator('[data-h="720"]').click();
+  const code = await dlg.locator('#edEmbed').inputValue();
+  expect(code).toMatch(new RegExp(`^<iframe src="https://dekupyty\\.com/${ID}/\\?embed=1"`));
+  expect(code).toContain('height:720px');
+  expect(code).toContain('allow="geolocation; clipboard-write"');
+  await dlg.locator('#edCopy').click();
+  await expect(dlg.locator('#edCopy')).toHaveText('Скопійовано ✓');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code);
+});
+
+test('вставленная карта (?embed=1): без своей шапки, карта и поиск работают', async ({ page, isMobile }) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await page.goto(`/${ID}/?embed=1`); await page.waitForFunction(() => window.__beermap); await page.waitForTimeout(1500);
+  await expect(page.locator('.mhead')).toBeHidden();
+  await expect(page.locator('.panel .head')).toBeHidden();
+  expect(await page.evaluate(() => __beermap.cluster.getLayers().length)).toBeGreaterThan(0);
+  await expect(page.locator(isMobile ? '#fab' : '#near')).toBeVisible();
+  expect(errors).toEqual([]);
+});
