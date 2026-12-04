@@ -26,6 +26,11 @@ jobs:
             id=$(basename "$f" .csv)
             node build/build.mjs "$id" --offline --csv "$f" --cache tests/fixtures/geocache.json --cities tests/fixtures/cities.json --hours tests/fixtures/hours.json
           done
+      - name: Кеш браузера Playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npx playwright install --with-deps chromium
       - name: Playwright
         run: FIXTURE_HOURS=1 CLIENTS=$(ls tests/fixtures/*.csv | xargs -n1 basename | sed 's/\.csv$//' | paste -sd, -) npx playwright test
