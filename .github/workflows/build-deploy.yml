@@ -11,7 +11,7 @@ on:
         default: ''
   push:
     branches: [main]
-    paths: ['clients/**', 'template/**', 'build/**', 'worker/**', 'data/cities.json', 'data/masks/**', 'package.json', 'package-lock.json', '.github/workflows/build-deploy.yml']
+    paths: ['clients/**', 'template/**', 'build/**', 'worker/**', 'landing/**', 'data/cities.json', 'data/masks/**', 'package.json', 'package-lock.json', '.github/workflows/build-deploy.yml']
 
 permissions:
   contents: write   # чтобы закоммитить кеш координат

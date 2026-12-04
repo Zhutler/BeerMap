@@ -58,6 +58,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   writeFileSync(join(site, 'index.html'), `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Де купити: карти пивоварень</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px}</style>
 <h1>Де купити</h1><ul>${clients.map(c => `<li><a href="${c.id}/">${c.title}</a></li>`).join('')}</ul>\n`);
+  // Главная dekupyty.com: лендинг продукта (landing/). Старый адрес /landing/ переадресует на главную
+  if (existsSync('landing/index.html')) {
+    cpSync('landing/index.html', join(site, 'index.html'));
+    rmSync(join(site, 'landing'), { recursive: true, force: true });
+    mkdirSync(join(site, 'landing'), { recursive: true });
+    writeFileSync(join(site, 'landing', 'index.html'), redirectHtml(`${SITE_URL}/`));
+  }
   console.log(commitPush(site, 'site', `Публикация: ${ids.join(', ')}`) ? `site: обновлено ${ids.join(', ')}` : 'site: изменений нет');
 
   // --- 2. gh-pages: только переадресации на dekupyty.com

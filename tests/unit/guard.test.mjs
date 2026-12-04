@@ -25,3 +25,9 @@ test('client.json не содержит кода и не подменяет ша
     loadClient(id); // и он валиден
   }
 });
+
+test('лендинг: без внешних скриптов, ссылки на живые карты существующих клиентов', () => {
+  const html = readFileSync('landing/index.html', 'utf8');
+  assert.ok(!/<script\b/i.test(html), 'лендинг статический, без скриптов и трекеров');
+  for (const [, id] of html.matchAll(/src="\/([a-z0-9-]+)\/\?embed=1"/g)) assert.ok(listClients().includes(id), `в лендинге пример ${id}, а такого клиента нет`);
+});
