@@ -28,7 +28,7 @@ jobs:
           done
       - run: npx playwright install --with-deps chromium
       - name: Playwright
-        run: CLIENTS=$(ls tests/fixtures/*.csv | xargs -n1 basename | sed 's/\.csv$//' | paste -sd, -) npx playwright test
+        run: FIXTURE_HOURS=1 CLIENTS=$(ls tests/fixtures/*.csv | xargs -n1 basename | sed 's/\.csv$//' | paste -sd, -) npx playwright test
       - if: always()
         uses: actions/upload-artifact@v4
         with:
