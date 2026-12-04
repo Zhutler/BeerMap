@@ -50,6 +50,8 @@ h2{font-size:clamp(28px,3.4vw,40px);font-weight:900;line-height:1.1;margin:0 0 1
 .feat{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
 .feat .card b{display:block;font-size:26px;margin-bottom:6px}
 .examples{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.examples.one{grid-template-columns:1fr;max-width:760px}
+.examples.one .ex iframe{height:560px}
 .ex{background:#fff;border:2px solid var(--ink);border-radius:22px;overflow:hidden;box-shadow:0 5px 0 var(--ink)}
 .ex iframe{width:100%;height:460px;border:0;display:block}
 .ex div{padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -93,7 +95,7 @@ footer{padding:28px 0 40px;color:var(--muted);font-size:14px;font-weight:600;tex
         <a class="btn ghost" href="#examples">Подивитись приклади</a>
       </div>
     </div>
-    <div class="phone"><iframe src="/nizashcho-myla/?embed=1" title="Приклад: карта Нізащо Мила" loading="lazy" allow="geolocation"></iframe></div>
+    <div class="phone"><iframe src="/loca-deserta/?embed=1" title="Приклад: карта Loca Deserta Meadery" loading="lazy" allow="geolocation"></iframe></div>
   </div>
 </div>
 
@@ -137,13 +139,11 @@ footer{padding:28px 0 40px;color:var(--muted);font-size:14px;font-weight:600;tex
 
 <section id="examples">
   <div class="wrap">
-    <h2>Живі приклади</h2>
-    <p class="sub">Це не макети: справжні карти, якими користуються гості. Покрутіть.</p>
-    <div class="examples">
-      <div class="ex"><iframe src="/nizashcho-myla/?embed=1" title="Карта Нізащо Мила" loading="lazy" allow="geolocation"></iframe>
-        <div><b>Нізащо Мила, сімейна броварня</b><a href="/nizashcho-myla/">Відкрити →</a></div></div>
+    <h2>Живий приклад</h2>
+    <p class="sub">Це не макет: справжня карта медоварні, якою користуються гості. Покрутіть, натисніть «Що поруч».</p>
+    <div class="examples one">
       <div class="ex"><iframe src="/loca-deserta/?embed=1" title="Карта Loca Deserta Meadery" loading="lazy" allow="geolocation"></iframe>
-        <div><b>Loca Deserta Meadery</b><a href="/loca-deserta/">Відкрити →</a></div></div>
+        <div><b>Loca Deserta Meadery: де випити меду</b><a href="/loca-deserta/">Відкрити на весь екран →</a></div></div>
     </div>
   </div>
 </section>
