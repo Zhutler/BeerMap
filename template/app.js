@@ -12,14 +12,17 @@ const URL_CITY = (() => {
 })();
 const FOCUS_CITY = URL_CITY || cfg.focusCity;
 const C = cfg.colors;
+// ?embed=1: карта вставлена на сайт пивоварні (iframe): без власної шапки з лого
+const EMBED = new URLSearchParams(location.search).has('embed');
+if (EMBED) document.documentElement.classList.add('embed');
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[ch]));
 
 /* ---------- mobile helpers ---------- */
 const isMobile = () => matchMedia('(max-width:760px)').matches;
 const PEEK = 92;
-// відступи для fitBounds: на телефоні знизу шторка, зверху плашка з лого
-const pad = n => isMobile() ? { paddingTopLeft: [20, 70], paddingBottomRight: [20, PEEK + 30] } : { padding: [n, n] };
+// відступи для fitBounds: на телефоні знизу шторка, зверху плашка з лого (у вбудованій карті плашки немає)
+const pad = n => isMobile() ? { paddingTopLeft: [20, EMBED ? 20 : 70], paddingBottomRight: [20, PEEK + 30] } : { padding: [n, n] };
 
 /* ---------- map ---------- */
 // markercluster не дружить із дробовим зумом: тільки цілі рівні
@@ -584,6 +587,7 @@ if (EDIT_KEY && cfg.editApi) {
     editOn = true; editInstant = r.instant !== false;
     ['addBtn', 'fabAdd'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = openAdd; });
     if (r.stats) ['statsBtn', 'fabStats'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = openStats; });
+    const eb = document.getElementById('embedBtn'); eb.hidden = false; eb.onclick = openEmbed;
   });
 } else if (EDIT_KEY) say('Редагування поки недоступне.', 7000);
 
@@ -605,7 +609,31 @@ async function openStats() {
     ${r.byDay.length ? `<div class="bars" aria-label="Відкриття по днях">${r.byDay.map(d => `<i style="height:${Math.max(4, Math.round(d.n / max * 100))}%" title="${esc(d.day)}: ${d.n}"></i>`).join('')}</div>` : ''}
     ${r.topRoutes.length ? `<h3 class="sh">Куди найчастіше будують маршрут</h3><ol class="top">${r.topRoutes.map(x => { const p = byId[x.place];
       return `<li><span>${esc(p ? p.name : x.place)}${p ? `<small>${esc(p.city)}, ${esc(shortStreet(p.street))}, ${esc(p.house)}</small>` : ''}</span><b>${x.n}</b></li>`; }).join('')}</ol>` : ''}
-    <div class="acts"><button type="button" class="primary" data-close>Закрити</button></div>`);
+    <p class="more"><button type="button" class="link" id="edToEmbed">Карта на ваш сайт: код для вставки</button></p>
+    <div class="acts"><button type="button" class="primary" data-close>Закрити</button></div>`, () => { document.getElementById('edToEmbed').onclick = () => { dlg.close(); openEmbed(); }; });
+}
+
+/* ---------- карта на сайт пивоварні: готовий код для вставки ---------- */
+function embedCode(h) {
+  const src = `${cfg.pageUrl}?embed=1`;
+  return `<iframe src="${src}" title="${esc(document.title)}" style="width:100%;height:${h}px;border:0;border-radius:16px" loading="lazy" allow="geolocation; clipboard-write"></iframe>`;
+}
+function openEmbed() {
+  if (isMobile()) panel.dataset.open = 'false';
+  document.getElementById('edTitle').textContent = 'Карта на ваш сайт';
+  showStep(`<p class="hint">Скопіюйте код і вставте на свій сайт: у Tilda це блок «HTML-код» (T123), у Wix «Embed HTML», у WordPress блок «Custom HTML». Карта оновлюється сама, як і тут.</p>
+    <div class="row" role="group" aria-label="Висота">${[480, 600, 720].map(h => `<button type="button" class="chip" data-h="${h}" aria-pressed="${h === 600}">${h}px</button>`).join(' ')}</div>
+    <textarea id="edEmbed" rows="4" readonly></textarea>
+    <div class="acts"><button type="button" data-close>Закрити</button><button type="button" class="primary" id="edCopy">Скопіювати код</button></div>`, () => {
+    const ta = document.getElementById('edEmbed'); ta.value = embedCode(600);
+    stepEl.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { stepEl.querySelectorAll('[data-h]').forEach(x => x.setAttribute('aria-pressed', x === b)); ta.value = embedCode(+b.dataset.h); });
+    const copy = document.getElementById('edCopy');
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(ta.value); copy.textContent = 'Скопійовано ✓'; setTimeout(() => { copy.textContent = 'Скопіювати код'; }, 2500); }
+      catch (e) { ta.focus(); ta.select(); copy.textContent = 'Виділено: Ctrl+C'; }
+    };
+  });
+  dlg.showModal();
 }
 
 /* ---------- лічильники відвідувань: тільки на справжньому сайті, без власника й автотестів ---------- */

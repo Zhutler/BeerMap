@@ -54,7 +54,7 @@ button,input{font:inherit;color:inherit}
 .nearhead button{border:0;background:none;font-weight:700;font-size:13px;color:var(--navy-2);text-decoration:underline;cursor:pointer}
 
 .addbtn{border:2px dashed var(--navy);background:transparent;border-radius:999px;padding:10px 16px;font-weight:800;font-size:14px;cursor:pointer}
-.addbtn[hidden],.fab-add[hidden],.fab-stats[hidden]{display:none!important}
+.addbtn[hidden],#embedBtn[hidden],.fab-add[hidden],.fab-stats[hidden]{display:none!important}
 .ed .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 .ed .stat{border:2px solid var(--line);border-radius:14px;padding:10px 12px}
 .ed .stat b{display:block;font-size:26px;font-weight:900;line-height:1.1}
@@ -192,3 +192,8 @@ button,input{font:inherit;color:inherit}
   .leaflet-popup-content{margin:14px 16px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- карта на сайті пивоварні (?embed=1) ---------- */
+.embed .panel .head{display:none}
+.embed .mhead{display:none}
+@media (max-width:760px){.embed .toast{top:calc(env(safe-area-inset-top,0px) + 12px)}}
