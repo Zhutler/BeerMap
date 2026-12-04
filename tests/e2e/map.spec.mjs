@@ -59,6 +59,9 @@ for (const id of clients) {
 
     test('кластеры распадаются при зуме', async ({ page }) => {
       test.setTimeout(30_000 + await page.evaluate(() => __beermap.places.length) * 12_000);
+      // как человек «трогает» карту: стартовый облёт к главному городу отменяется. Иначе на медленной машине CI
+      // тест успевал прыгнуть к точке раньше облёта, и камера улетала (Hoppy Hog в Одессе, облёт во Львов)
+      await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown')));
       // Вид на всю страну: близкие точки должны собраться в кластеры
       await page.evaluate(() => { const { map } = __beermap; map.setView(map.getCenter(), map.getMinZoom(), { animate: false }); });
       await page.waitForTimeout(500);
@@ -87,6 +90,9 @@ for (const id of clients) {
     });
 
     test('значки и кластеры не налезают друг на друга (зумы 5–14 по каждому городу)', async ({ page }) => {
+      // как человек «трогает» карту: стартовый облёт к главному городу отменяется. Иначе на медленной машине CI
+      // тест успевал прыгнуть к точке раньше облёта, и камера улетала (Hoppy Hog в Одессе, облёт во Львов)
+      await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown')));
       const bad = [];
       const cityList = await page.evaluate(() => [...new Set(__beermap.places.map(p => p.city))]);
       test.setTimeout(30_000 + cityList.length * 10 * 4_000); // 10 зумов на город, на машине CI медленнее
