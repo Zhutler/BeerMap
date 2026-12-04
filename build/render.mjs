@@ -101,7 +101,7 @@ export function renderClient({ client: c, places, cities, mask, outDir }) {
   const html = fill(readFileSync(join(TEMPLATE, 'index.html'), 'utf8'), {
     ...c.texts, name: c.name,
     logo: c.images.logo, near: c.images.near || NEAR_FALLBACK,
-    pageUrl: `${SITE_URL}/${c.id}/`, ogImage: `${SITE_URL}/${c.id}/${c.images.logo}`,
+    pageUrl: `${SITE_URL}/${c.id}/`, ogImage: `${SITE_URL}/${c.id}/${c.images.og || c.images.logo}`, // og.jpg 1200×630 (npm run og), иначе лого
     themeColor: c.colors.navy,
     vendor: vendorDir,
     fontLinks: fontLinks(c.font),

@@ -16,7 +16,8 @@
   "images": {
     "logo": "logo.jpg",
     "near": "near.png",
-    "me": "bee.png"
+    "me": "bee.png",
+    "og": "og.jpg"
   },
   "font": {
     "family": "Montserrat",
