@@ -138,6 +138,32 @@ function say(msg, ms = 6000) {
   toastEl.textContent = msg; toastEl.classList.add('show'); toastT = setTimeout(() => toastEl.classList.remove('show'), ms);
 }
 
+/* ---------- години роботи (з карток Google, за київським часом) ---------- */
+const WEEK = 10080, DAYS = ['неділю', 'понеділок', 'вівторок', 'середу', 'четвер', 'пʼятницю', 'суботу'];
+// window.__beermapNow: «зараз» для автотестів (заморожений годинник браузера зупиняє анімації Leaflet)
+function kyivMinute(d = new Date(window.__beermapNow || Date.now())) { // хвилина тижня від неділі 00:00, як у Google
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Kyiv', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' })
+    .formatToParts(d).map(x => [x.type, x.value]));
+  return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday) * 1440 + (+parts.hour % 24) * 60 + (+parts.minute);
+}
+const hhmm = m => { m = ((m % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+/** { open, text, short } або null, якщо годин немає */
+function openState(p, w = kyivMinute()) {
+  if (p.st === 'temp') return { open: false, text: 'Тимчасово зачинено', short: 'тимчасово зачинено' };
+  if (!p.h || !p.h.length) return null;
+  for (const [s, e] of p.h) for (const x of [w, w + WEEK]) if (s <= x && x < e) {
+    if (e - s >= WEEK) return { open: true, text: 'Відкрито цілодобово', short: 'цілодобово' };
+    return { open: true, text: `Відкрито до ${hhmm(e)}`, short: `відкрито до ${hhmm(e)}` };
+  }
+  let best = null;
+  for (const [s] of p.h) { const d = ((s - w) % WEEK + WEEK) % WEEK; if (!best || d < best.d) best = { d, s }; }
+  const today = Math.floor(w / 1440), day = Math.floor(((w + best.d) % WEEK) / 1440);
+  const when = day === today && best.d < 1440 ? 'сьогодні' : day === (today + 1) % 7 ? 'завтра' : `у ${DAYS[day]}`;
+  return { open: false, text: `Зачинено · відкриється ${when} о ${hhmm(best.s)}`, short: `зачинено до ${when === 'сьогодні' ? '' : when + ' '}${hhmm(best.s)}` };
+}
+const hoursHtml = (p, tag = 'p') => { const o = openState(p); return o ? `<${tag} class="hours ${o.open ? 'on' : 'off'}">${esc(o.text)}</${tag}>` : ''; };
+let openNow = false;
+
 /* ---------- render ---------- */
 const shortStreet = s => (s || '').replace(/^вулиця\s+/i, '');
 const markers = [];
@@ -155,6 +181,7 @@ function popupHtml(p) {
   return `<div class="pop">
     <h3>${esc(p.name)}</h3><div class="type">${esc(TYPE_LABEL[p.type])}</div>
     <p class="addr">${esc(addr)}${p.old ? `<span class="old">колишня ${esc(shortStreet(p.old))}</span>` : ''}</p>
+    ${hoursHtml(p)}
     ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}
     <div class="acts">
       <a class="go" data-id="${esc(p.id)}" href="${esc(routeUrl(p))}" target="_blank" rel="noopener">Прокласти маршрут</a>
@@ -195,6 +222,7 @@ function wordMatches(h, w) {
 function matches(p) {
   if (removed.has(p)) return false;
   if (filter !== 'all' && p.type !== filter) return false;
+  if (openNow) { const o = openState(p); if (!o || !o.open) return false; }
   if (!query) return true;
   const h = hay(p);
   return qWords(query).every(w => wordMatches(h, w));
@@ -216,7 +244,7 @@ function placeLi(p, i, dist) {
   const addr = `${dist != null ? `${p.city}, ` : ''}${shortStreet(p.street)}, ${p.house}${p.old ? ` (кол. ${shortStreet(p.old)})` : ''}`;
   return `<li class="place${i === activeIdx ? ' active' : ''}" data-i="${i}" tabindex="0" role="button">
     <span class="dot">${markerSvg(p.type, 26)}</span>
-    <span><b>${esc(p.name)}</b><small>${esc(addr)}</small></span>
+    <span><b>${esc(p.name)}</b><small>${esc(addr)}</small>${(o => o ? `<small class="hours ${o.open ? 'on' : 'off'}">${esc(o.short)}</small>` : '')(openState(p))}</span>
     ${dist != null ? `<span class="km">${fmtKm(dist)}</span>` : ''}</li>`;
 }
 const chev = '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></svg>';
@@ -281,10 +309,20 @@ function openWhenShown(m, token, t0) {
 }
 
 /* ---------- controls ---------- */
-document.querySelectorAll('.chip').forEach(b => b.onclick = () => {
-  filter = b.dataset.f; document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === b));
+document.querySelectorAll('.chip[data-f]').forEach(b => b.onclick = () => {
+  filter = b.dataset.f; document.querySelectorAll('.chip[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b));
   applyFilterToMarkers(); renderList();
 });
+// «Відкрито зараз»: лише якщо хоч у якоїсь точки є години з Google
+const openBtn = document.getElementById('openNow');
+if (PLACES.some(p => p.h && p.h.length)) {
+  openBtn.hidden = false;
+  openBtn.onclick = () => {
+    openNow = !openNow; openBtn.setAttribute('aria-pressed', openNow);
+    applyFilterToMarkers(); renderList();
+    if (openNow) { const n = PLACES.filter(matches).length; say(n ? `Відкрито зараз: ${n}.` : 'Зараз усі зачинені (або години невідомі).', 5000); }
+  };
+}
 let qt; document.getElementById('q').addEventListener('input', e => {
   clearTimeout(qt); qt = setTimeout(() => {
     query = e.target.value.trim().toLowerCase(); applyFilterToMarkers(); renderList();

@@ -16,6 +16,7 @@ import { cacheKey } from './geocode/match.mjs';
 import { buildMask } from './mask.mjs';
 import { renderClient, toClientPlace } from './render.mjs';
 import { fillPlaceIds, placeUrl } from './places.mjs';
+import { fillHours } from './hours.mjs';
 import { existsSync } from 'node:fs';
 
 const args = process.argv.slice(2);
@@ -27,6 +28,7 @@ const cachePath = opt('--cache') || 'data/geocache.json';
 const citiesPath = opt('--cities') || 'data/cities.json';
 const outRoot = opt('--out') || 'dist';
 const placeIdsPath = opt('--placeids') || 'data/placeids.json';
+const hoursPath = opt('--hours') || 'data/hours.json';
 const ids = args.length ? args : listClients();
 if (csvFile && ids.length !== 1) { console.error('--csv работает только с одним клиентом'); process.exit(2); }
 
@@ -35,8 +37,10 @@ const sortKeys = o => Object.fromEntries(Object.keys(o).sort().map(k => [k, o[k]
 const cache = readJson(cachePath);
 const cities = readJson(citiesPath);
 const placeIds = existsSync(placeIdsPath) ? readJson(placeIdsPath) : {};
+const hoursCache = existsSync(hoursPath) ? readJson(hoursPath) : {};
 const save = () => {
   if (!offline) writeFileSync(placeIdsPath, JSON.stringify(sortKeys(placeIds), null, 1) + '\n');
+  if (!offline) writeFileSync(hoursPath, JSON.stringify(sortKeys(hoursCache)) + '\n');
   writeFileSync(cachePath, JSON.stringify(sortKeys(cache), null, 1) + '\n');
   writeFileSync(citiesPath, JSON.stringify(sortKeys(cities), null, 2) + '\n');
 };
@@ -84,6 +88,10 @@ for (const id of ids) {
       console.warn(md); summary(md);
     }
 
+    // Часы работы из карточек Google («Відкрито зараз»); без ключа или офлайн: только кеш
+    const hr = await fillHours({ places, cache: hoursCache, env: offline ? {} : process.env, log: console.log });
+    if (hr.errors.length) console.warn(`Часы работы, ошибки: ${hr.errors.slice(0, 3).join('; ')}`);
+    save();
     const clientPlaces = places.map(p => toClientPlace(p, located.get(p)));
     const mask = buildMask(client.countries);
     const outDir = join(outRoot, id);
