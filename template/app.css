@@ -86,6 +86,24 @@ button,input{font:inherit;color:inherit}
 .ed .card b{display:block;font-size:17px;font-weight:800}
 .ed .card small{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-top:3px}
 .ed .row{margin-bottom:12px}
+.ed textarea{width:100%;border:2px solid var(--navy);border-radius:14px;background:#fff;padding:10px 12px;font:600 14px/1.4 var(--font);margin-bottom:12px;resize:vertical}
+.ed .more{margin:10px 0 0;text-align:center}
+.ed button.link{border:0;background:none;color:var(--navy);font-weight:700;font-size:13px;text-decoration:underline;cursor:pointer;padding:4px}
+.ed .progress{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-bottom:8px}
+.ed .progress i{display:block;height:100%;background:var(--orange)}
+.ed ol.bulk{list-style:none;margin:0 0 12px;padding:0;max-height:min(52vh,460px);overflow:auto;border:2px solid var(--line);border-radius:14px}
+.ed ol.bulk li{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-bottom:1px solid var(--line);font-size:14px}
+.ed ol.bulk li:last-child{border-bottom:0}
+.ed ol.bulk li>div{flex:1;min-width:0}
+.ed ol.bulk b{display:block;font-weight:800;overflow-wrap:anywhere}
+.ed ol.bulk small{display:block;color:var(--muted);font-weight:600;font-size:12px}
+.ed ol.bulk small.warn{color:#B3261E}
+.ed ol.bulk li>span{width:20px;text-align:center;font-weight:900}
+.ed ol.bulk li.bad{opacity:.75}.ed ol.bulk li.bad>span{color:#B3261E}
+.ed ol.bulk li.dup{opacity:.6}
+.ed ol.bulk select{border:2px solid var(--line);border-radius:10px;padding:4px 6px;font:600 12px var(--font);background:#fff;max-width:100%}
+.ed ol.bulk li>div select{margin-top:4px;width:100%}
+.ed ol.bulk input[type=checkbox]{width:20px;height:20px;margin-top:2px;accent-color:var(--orange)}
 .ed .cand{display:block;width:100%;text-align:left;border-radius:14px;margin-bottom:8px}
 .ed .cand small{display:block;font-weight:500;color:var(--muted)}
 .pending .cap{opacity:.55}

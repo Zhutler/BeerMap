@@ -6,13 +6,16 @@
 // POST /api/resolve { client, key, url }               → { ok, place } | { ok, candidates } | { ok:false, error }
 // POST /api/add     { client, key, placeId, type }     → { ok, row, reactivated? }
 // POST /api/remove  { client, key, placeId?, name, street, house } → { ok, row }
+// POST /api/bulk-resolve { client, key, lines: [≤8] } → { ok, results: [{ line, place | candidates | error }] }
+// POST /api/bulk-add { client, key, items: [{ placeId, type }] ≤20, build } → { ok, added, reactivated, skipped }
+//   (пачками: у бесплатного Cloudflare не больше 50 запросов наружу за вызов)
 // POST /api/hit     { client, kind, place? }  (без ключа, sendBeacon) → 204: счётчик статистики
 // POST /api/stats   { client, key, days? }    → { ok, totals, byDay, topRoutes }
 //
 // Секреты воркера (кладёт CI из секретов GitHub): GOOGLE_PLACES_API_KEY, GOOGLE_SERVICE_ACCOUNT_JSON,
 // DISPATCH_TOKEN (GitHub Actions: write: сборка сразу; без него точка появится после ночной сборки).
 // Переменные: REPO (owner/name), BRANCH. База D1 для статистики: binding STATS (worker/stats.mjs).
-import { resolveLink, placeToRow } from '../build/gmaps-link.mjs';
+import { resolveLink, resolveLine, placeToRow } from '../build/gmaps-link.mjs';
 import { openSheet, placeDetails, sheetIdFromUrl } from '../build/google.mjs';
 import { normText } from '../build/geocode/match.mjs';
 import { recordHit, readStats } from './stats.mjs';
@@ -112,6 +115,48 @@ export async function handle(request, env) {
         const n = await sheet.append(header.map(h => row[h] ?? ''));
         const built = await triggerBuild(env, body.client);
         return json({ ok: true, row: n, name: row.name, place: row, built });
+      }
+
+      case '/api/bulk-resolve': {
+        const lines = (Array.isArray(body.lines) ? body.lines : []).slice(0, 8).map(String);
+        const sheet = await openSheet(env.GOOGLE_SERVICE_ACCOUNT_JSON, sid);
+        const { header, rows } = await sheet.read();
+        const pc = header.indexOf('place_id'), ac = header.indexOf('active'), cc = header.indexOf('city');
+        const cnt = {}; rows.forEach(x => { const c = x.values[cc]; if (c && !isOff(x.values[ac])) cnt[c] = (cnt[c] || 0) + 1; });
+        const cities = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
+        const have = new Map(rows.map(x => [x.values[pc], isOff(x.values[ac]) ? 'inactive' : 'active']));
+        const results = [];
+        for (const line of lines) {
+          try {
+            const r = await resolveLine(line, { apiKey: env.GOOGLE_PLACES_API_KEY, cities });
+            for (const p of r.place ? [r.place] : r.candidates || []) if (have.has(p.place_id)) p.existing = have.get(p.place_id);
+            results.push({ line, ...r });
+          } catch (e) { console.error(e); results.push({ line, error: 'Технічна помилка, спробуйте ще раз.' }); }
+        }
+        return json({ ok: true, results });
+      }
+
+      case '/api/bulk-add': {
+        const items = (Array.isArray(body.items) ? body.items : []).slice(0, 20).filter(x => /^[A-Za-z0-9_-]{10,}$/.test(x?.placeId || ''));
+        const sheet = await openSheet(env.GOOGLE_SERVICE_ACCOUNT_JSON, sid);
+        const { header, rows } = await sheet.read();
+        const pc = header.indexOf('place_id'), ac = header.indexOf('active');
+        const byId = new Map(rows.map(x => [x.values[pc], x]));
+        const toAppend = [], reactivate = [], skipped = [], added = [], done = new Set();
+        for (const it of items) {
+          if (done.has(it.placeId)) continue; // повтор в той же пачке
+          done.add(it.placeId);
+          const dup = byId.get(it.placeId);
+          if (dup && !isOff(dup.values[ac])) { skipped.push(dup.values[header.indexOf('name')] || it.placeId); continue; }
+          if (dup) { reactivate.push({ row: dup.row, col: ac, value: 'так' }); added.push(dup.values[header.indexOf('name')]); continue; }
+          const row = placeToRow(await placeDetails(env.GOOGLE_PLACES_API_KEY, it.placeId));
+          row.type = it.type === 'bar' ? 'bar' : 'shop'; row.active = 'так';
+          toAppend.push(header.map(h => row[h] ?? '')); added.push(row.name);
+        }
+        if (reactivate.length) await sheet.update(reactivate);
+        if (toAppend.length) await sheet.appendRows(toAppend);
+        const built = body.build !== false && added.length ? await triggerBuild(env, body.client) : false;
+        return json({ ok: true, added, reactivated: reactivate.length, skipped, built });
       }
 
       case '/api/remove': {

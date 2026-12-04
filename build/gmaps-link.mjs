@@ -126,3 +126,31 @@ export async function resolveLink(raw, { apiKey, fetchImpl = fetch, cities = [],
   }
   return { candidates: list.slice(0, 4).map(placeToRow) };
 }
+
+/* ---------- «Додати списком»: много строк за раз ---------- */
+const HEADER = /^(назва|название|name|заклад|магазин|точка)(?!\p{L})/iu; // \b не работает с кириллицей
+/** Текст из Excel/заметок → строки: по одной точке, без пустых, заголовка и повторов (до 200). */
+export function parseBulk(text) {
+  const seen = new Set(), out = [];
+  for (let line of String(text || '').split(/\r?\n/)) {
+    line = line.replace(/\t+/g, ', ').replace(/\s+/g, ' ').replace(/^[,;\s]+|[,;\s]+$/g, '');
+    if (!line || seen.has(line.toLowerCase())) continue;
+    if (!out.length && !seen.size && HEADER.test(line) && !/\d/.test(line)) { seen.add('#header'); continue; } // заголовок: только первая строка, без цифр
+    seen.add(line.toLowerCase()); out.push(line);
+    if (out.length >= 200) break;
+  }
+  return out;
+}
+
+/** Одна строка списка: ссылка Google Maps или «Назва, місто, адреса». Ответ как у resolveLink. */
+export async function resolveLine(line, { apiKey, fetchImpl = fetch, cities = [] }) {
+  const url = String(line).match(/https?:\/\/\S+/)?.[0];
+  if (url) return resolveLink(url, { apiKey, fetchImpl, cities });
+  const name = line.split(',')[0].trim();
+  const list = (await placesSearch(apiKey, { query: line })).filter(x => x.location);
+  if (!list.length) return { error: 'Google нічого не знайшов. Додайте місто й адресу або вставте посилання Google Maps.' };
+  const same = list.filter(x => placeNameMatches(x.displayName?.text || '', name));
+  if (same.length === 1) return { place: placeToRow(same[0]) };
+  if (list.length === 1 && !same.length) return { candidates: [placeToRow(list[0])] }; // назва інша: нехай людина підтвердить
+  return { candidates: (same.length ? same : list).slice(0, 4).map(placeToRow) };
+}

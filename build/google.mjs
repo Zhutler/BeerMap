@@ -63,8 +63,10 @@ export async function openSheet(saJson, spreadsheetId) {
       return call('/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW', data: cells.map(c => ({ range: `${q}!${colLetter(c.col)}${c.row}`, values: [[c.value]] })) }) });
     },
     /** values: массив в порядке колонок. Возвращает номер новой строки. */
-    async append(values) {
-      const j = await call(`/values/${range('A1')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, { method: 'POST', body: JSON.stringify({ values: [values] }) });
+    async append(values) { return this.appendRows([values]); },
+    /** Несколько строк одним запросом. Возвращает номер первой новой строки. */
+    async appendRows(list) {
+      const j = await call(`/values/${range('A1')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, { method: 'POST', body: JSON.stringify({ values: list }) });
       const m = String(j.updates?.updatedRange || '').match(/![A-Z]+(\d+)/);
       return m ? +m[1] : null;
     },

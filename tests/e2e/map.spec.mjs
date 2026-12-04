@@ -58,6 +58,7 @@ for (const id of clients) {
     });
 
     test('кластеры распадаются при зуме', async ({ page }) => {
+      test.setTimeout(30_000 + await page.evaluate(() => __beermap.places.length) * 12_000);
       // Вид на всю страну: близкие точки должны собраться в кластеры
       await page.evaluate(() => { const { map } = __beermap; map.setView(map.getCenter(), map.getMinZoom(), { animate: false }); });
       await page.waitForTimeout(500);
@@ -77,7 +78,8 @@ for (const id of clients) {
         // markercluster раскладывает маркеры после своей анимации (~350 мс). На медленной машине CI бывает дольше:
         // после паузы ждём ещё до 3 с, проверяя редко (частые проверки в первые 350 мс сбивают раскладку в headless)
         await page.waitForTimeout(350);
-        const ok = await page.waitForFunction(i => { const { cluster, markers } = __beermap; return cluster.getVisibleParent(markers[i]) === markers[i]; }, i, { timeout: 3000, polling: 250 })
+        // до 10 с: в живой сборке CI грузит настоящие тайлы, WebGL без видеокарты на «телефоне» (×2 пикселей) занимает процессор
+        const ok = await page.waitForFunction(i => { const { cluster, markers } = __beermap; return cluster.getVisibleParent(markers[i]) === markers[i]; }, i, { timeout: 10_000, polling: 250 })
           .then(() => true, () => false);
         if (!ok) stuck.push(await page.evaluate(i => __beermap.places[i].name, i));
       }

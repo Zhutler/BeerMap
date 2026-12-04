@@ -24,6 +24,11 @@ async function openEdit(page, { key = 'k', check = { ok: true, instant: true } }
       resolve: () => body.url.includes('bad') ? { ok: false, error: 'Це не посилання Google Maps.' } : { ok: true, place: PLACE },
       add: () => ({ ok: true, row: 30, name: PLACE.name, built: true }),
       remove: () => ({ ok: true, row: 3, built: true }),
+      'bulk-resolve': () => ({ ok: true, results: body.lines.map((line, i) => line.startsWith('Нема') ? { line, error: 'Google нічого не знайшов.' }
+        : line.startsWith('Двоє') ? { line, candidates: [{ ...PLACE, name: 'Двоє А', place_id: 'ChIJcandA000001' }, { ...PLACE, name: 'Двоє Б', place_id: 'ChIJcandB000001' }] }
+        : line.startsWith('Старий') ? { line, place: { ...PLACE, name: 'Старий', place_id: 'ChIJold00000001', existing: 'active' } }
+        : { line, place: { ...PLACE, name: line.split(',')[0], place_id: `ChIJbulk${String(i).padStart(7, '0')}${line.length}` } }) }),
+      'bulk-add': () => ({ ok: true, added: body.items.map(x => x.placeId), skipped: [], built: true }),
       stats: () => ({ ok: true, days: 30, totals: { open: 812, route: 57, share: 9, near: 140 }, byDay: [{ day: '2026-12-01', n: 30 }, { day: '2026-12-02', n: 45 }],
         topRoutes: [{ place: STATS_PLACE, n: 21 }] }),
     }[action]();
@@ -130,6 +135,7 @@ test('счётчики: посетитель шлёт «открыл» и «ма
   await page.addInitScript(() => { window.__beermapCountAnywhere = true; });
   await page.goto(`/${ID}/`); await page.waitForFunction(() => window.__beermap);
   await expect.poll(() => hits.map(h => h.kind)).toContain('open');
+  await page.waitForTimeout(2500); // стартовый облёт к главному городу закрыл бы открытую карточку (на медленной машине CI)
   const id = await page.evaluate(() => { const { markers, places, map } = __beermap; map.setView(places[0].c, 17, { animate: false }); markers[0].openPopup(); return places[0].id; });
   await page.evaluate(() => { document.querySelector('.leaflet-popup a.go').addEventListener('click', e => e.preventDefault()); });
   await page.locator('.leaflet-popup a.go').click();
@@ -139,4 +145,33 @@ test('счётчики: посетитель шлёт «открыл» и «ма
   hits.length = 0;
   await page.goto(`/${ID}/?edit=k`); await page.waitForFunction(() => window.__beermap); await page.waitForTimeout(800);
   expect(hits).toEqual([]);
+});
+
+test('владелец: «Додати списком» из Excel, проверка списка, выбор из похожих, одна отправка', async ({ page, isMobile }) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const calls = await openEdit(page);
+  await addButton(page, isMobile).click();
+  const dlg = page.locator('#edDlg');
+  await dlg.locator('#edBulk').click();
+  await expect(dlg.locator('#edTitle')).toHaveText('Додати списком');
+  const excel = ['Назва\tМісто\tАдреса', ...Array.from({ length: 10 }, (_, i) => `Бар ${i}\tОдеса\tГрецька ${i + 1}`), 'Нема Такого\tОдеса\t1', 'Двоє\tОдеса\t2', 'Старий\tОдеса\t3'].join('\n');
+  await dlg.locator('#edList').fill(excel);
+  await dlg.locator('#edBulkFind').click();
+  await expect(dlg.locator('ol.bulk li')).toHaveCount(13);
+  expect(calls.filter(c => c.action === 'bulk-resolve').map(c => c.body.lines.length)).toEqual([8, 5]); // пачками по 8, без заголовка
+  await expect(dlg.locator('ol.bulk li.bad')).toHaveCount(1);
+  await expect(dlg.locator('ol.bulk li.dup')).toContainText('Уже на карті');
+  await expect(dlg.locator('#edBulkAdd')).toHaveText('Додати 10');
+  await dlg.locator('ol.bulk select[data-c]').selectOption({ index: 2 }); // «Двоє Б»
+  await dlg.locator('ol.bulk input[type=checkbox]').first().uncheck();
+  await expect(dlg.locator('#edBulkAdd')).toHaveText('Додати 10');
+  await page.screenshot({ path: `test-results/screenshots/bulk-${isMobile ? 'mobile' : 'desktop'}.png` });
+  await dlg.locator('#edBulkAdd').click();
+  await expect(dlg).toContainText('Додано 10 точок');
+  const adds = calls.filter(c => c.action === 'bulk-add');
+  expect(adds).toHaveLength(1);
+  expect(adds[0].body.build).toBe(true);
+  expect(adds[0].body.items.map(x => x.placeId)).toContain('ChIJcandB000001');
+  expect(adds[0].body.items.map(x => x.placeId)).not.toContain('ChIJold00000001');
+  expect(errors).toEqual([]);
 });
