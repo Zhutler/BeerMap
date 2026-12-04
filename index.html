@@ -1,3 +1,197 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Де купити: карти пивоварень</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px}</style>
-<h1>Де купити</h1><ul><li><a href="loca-deserta/">Де випити меду? · Loca Deserta Meadery</a></li><li><a href="nizashcho-myla/">Мила, де пиво? · Нізащо Мила</a></li></ul>
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Де купити: карта точок продажу для пивоварень і медоварень</title>
+<meta name="description" content="Карта «де купити» для вашої броварні: оновлюється сама, точки додаєте з телефона за 10 секунд, гості бачать найближчу точку й будують маршрут.">
+<meta property="og:title" content="Де купити: карта точок продажу для пивоварень">
+<meta property="og:description" content="Замість сторіс, що застарівають за місяць: жива карта, яку ви оновлюєте самі з телефона.">
+<meta property="og:url" content="https://dekupyty.com/">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#1F2430">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1F2430;--ink2:#4A5060;--paper:#FBF8F2;--cream:#F2ECE0;--amber:#E0892B;--amber2:#C7701A;--line:#E4DCCB;--muted:#7A7468;--ok:#2E7D32}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Montserrat,'Segoe UI',Roboto,Arial,sans-serif;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;line-height:1.5}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:14px 24px;font-weight:800;font-size:16px;text-decoration:none;border:2px solid var(--ink);cursor:pointer}
+.btn.primary{background:var(--amber);border-color:var(--amber);color:#fff;box-shadow:0 4px 0 var(--ink)}
+.btn.primary:active{transform:translateY(2px);box-shadow:0 2px 0 var(--ink)}
+.btn.ghost{background:transparent}
+header.top{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
+.logo{font-weight:900;font-size:20px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo i{width:34px;height:34px;border-radius:50%;background:var(--amber);display:grid;place-items:center;color:#fff;font-style:normal;font-size:16px}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding:28px 0 64px}
+.hero h1{font-size:clamp(34px,5.2vw,58px);line-height:1.02;font-weight:900;margin:0 0 18px;letter-spacing:-.02em}
+.hero h1 em{font-style:normal;color:var(--amber2)}
+.hero p.lead{font-size:clamp(17px,1.6vw,20px);font-weight:500;color:var(--ink2);margin:0 0 28px;max-width:34ch}
+.hero .ctas{display:flex;gap:12px;flex-wrap:wrap}
+.phone{justify-self:center;width:min(360px,100%);aspect-ratio:9/18.5;border:10px solid var(--ink);border-radius:44px;overflow:hidden;background:#fff;box-shadow:0 24px 60px -20px rgba(31,36,48,.45)}
+.phone iframe{width:100%;height:100%;border:0;display:block}
+section{padding:64px 0}
+section.alt{background:var(--cream)}
+h2{font-size:clamp(28px,3.4vw,40px);font-weight:900;line-height:1.1;margin:0 0 14px;letter-spacing:-.01em}
+.sub{color:var(--ink2);font-size:18px;font-weight:500;margin:0 0 36px;max-width:60ch}
+.pain{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.card{background:#fff;border:2px solid var(--line);border-radius:22px;padding:24px}
+.card h3{margin:0 0 8px;font-size:19px;font-weight:800}
+.card p{margin:0;color:var(--ink2);font-weight:500}
+.card.bad{background:transparent}
+.card.good{border-color:var(--ink);box-shadow:0 5px 0 var(--ink)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;counter-reset:s}
+.steps .card{position:relative;padding-top:56px}
+.steps .card::before{counter-increment:s;content:counter(s);position:absolute;top:18px;left:24px;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:900}
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.feat .card b{display:block;font-size:26px;margin-bottom:6px}
+.examples{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.ex{background:#fff;border:2px solid var(--ink);border-radius:22px;overflow:hidden;box-shadow:0 5px 0 var(--ink)}
+.ex iframe{width:100%;height:460px;border:0;display:block}
+.ex div{padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ex b{font-size:18px}
+.ex a{font-weight:800;color:var(--amber2)}
+.price{display:grid;grid-template-columns:1.2fr .8fr;gap:24px;align-items:stretch}
+.price .card.main{border-color:var(--ink);box-shadow:0 5px 0 var(--ink)}
+.price ul{margin:12px 0 0;padding-left:20px;color:var(--ink2);font-weight:500}
+.price li{margin:6px 0}
+.tag{display:inline-block;background:var(--amber);color:#fff;border-radius:999px;padding:4px 12px;font-weight:800;font-size:13px;margin-bottom:10px}
+.big{font-size:clamp(30px,3.6vw,42px);font-weight:900;margin:4px 0}
+.big small{font-size:.45em;font-weight:700;color:var(--ink2)}
+.big2{font-size:22px;font-weight:800;color:var(--ink2);margin-bottom:4px}
+details{background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px 20px;margin-bottom:12px}
+summary{font-weight:800;cursor:pointer;font-size:17px}
+details p{margin:10px 0 0;color:var(--ink2);font-weight:500}
+.final{text-align:center}
+.final p{margin-left:auto;margin-right:auto}
+footer{padding:28px 0 40px;color:var(--muted);font-size:14px;font-weight:600;text-align:center}
+@media (max-width:860px){
+  .hero{grid-template-columns:1fr;gap:32px;padding-top:8px}
+  .pain,.steps,.feat,.examples,.price{grid-template-columns:1fr}
+  section{padding:48px 0}
+  .ex iframe{height:420px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="logo" href="/"><i>?</i>Де купити</a>
+    <a class="btn ghost" href="https://t.me/Zhuuk" target="_blank" rel="noopener" data-contact>Написати</a>
+  </header>
+
+  <div class="hero">
+    <div>
+      <h1>Карта, де купити <em>ваше пиво</em>. Оновлюється сама.</h1>
+      <p class="lead">Замість сторіс, що застарівають за місяць: жива карта точок продажу. Нову точку додаєте з телефона за 10 секунд, гість бачить найближчий бар і будує маршрут.</p>
+      <div class="ctas">
+        <a class="btn primary" href="https://t.me/Zhuuk" target="_blank" rel="noopener" data-contact>Хочу таку карту</a>
+        <a class="btn ghost" href="#examples">Подивитись приклади</a>
+      </div>
+    </div>
+    <div class="phone"><iframe src="/nizashcho-myla/?embed=1" title="Приклад: карта Нізащо Мила" loading="lazy" allow="geolocation"></iframe></div>
+  </div>
+</div>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>Знайома ситуація?</h2>
+    <p class="sub">«А де вас купити?» питають у директ щодня. Відповідь живе в закріплених сторіс, які ніхто не оновлює.</p>
+    <div class="pain">
+      <div class="card bad"><h3>Зараз</h3><p>Список точок у сторіс або в Google-документі. Бар закрився, а він досі в списку. Нову точку додали, але про неї ніхто не знає. Гість з іншого міста не розуміє, куди йти.</p></div>
+      <div class="card good"><h3>З картою «Де купити»</h3><p>Одне посилання в шапці Instagram і QR на етикетці. Гість відкриває, натискає «Що поруч» і бачить найближчу точку, години роботи й маршрут. Ви оновлюєте карту з телефона.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Як це працює</h2>
+    <p class="sub">Запуск за день. Далі ви ведете карту самі, без нас і без програмістів.</p>
+    <div class="steps">
+      <div class="card"><h3>Надсилаєте список</h3><p>Лого, Instagram і точки в будь-якому вигляді: Excel, посилання Google Maps, хоч скріни сторіс.</p></div>
+      <div class="card"><h3>Ми робимо карту</h3><p>У ваших кольорах, з вашим значком. Перевіряємо кожну адресу, публікуємо на dekupyty.com.</p></div>
+      <div class="card"><h3>Ви ведете її самі</h3><p>Нова точка: вставили посилання з Google Maps і натиснули «Додати». Закрилась: «Прибрати». На карті за 2–3 хвилини.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>Що вміє карта</h2>
+    <p class="sub">Зроблена для телефона: саме так її відкривають гості.</p>
+    <div class="feat">
+      <div class="card"><b>📍</b><h3>«Що поруч зі мною»</h3><p>Одна кнопка: найближча точка, відстань і маршрут у Google Maps до самого закладу.</p></div>
+      <div class="card"><b>🕒</b><h3>«Відкрито зараз»</h3><p>Години роботи з Google. Видно, чи наливають прямо зараз.</p></div>
+      <div class="card"><b>🎪</b><h3>QR для фестивалю</h3><p>QR на конкретне місто: на фестивалі у Львові карта одразу відкривається на Львові.</p></div>
+      <div class="card"><b>➕</b><h3>Додати з телефона</h3><p>Посилання з Google Maps, і точка на карті. Або одразу список з Excel на 50 точок.</p></div>
+      <div class="card"><b>📊</b><h3>Статистика</h3><p>Скільки разів відкривали карту й куди будували маршрут. Без cookies і банерів.</p></div>
+      <div class="card"><b>🌐</b><h3>На ваш сайт</h3><p>Готовий код для Tilda, Wix чи WordPress. Карта на сайті оновлюється сама.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="examples">
+  <div class="wrap">
+    <h2>Живі приклади</h2>
+    <p class="sub">Це не макети: справжні карти, якими користуються гості. Покрутіть.</p>
+    <div class="examples">
+      <div class="ex"><iframe src="/nizashcho-myla/?embed=1" title="Карта Нізащо Мила" loading="lazy" allow="geolocation"></iframe>
+        <div><b>Нізащо Мила, сімейна броварня</b><a href="/nizashcho-myla/">Відкрити →</a></div></div>
+      <div class="ex"><iframe src="/loca-deserta/?embed=1" title="Карта Loca Deserta Meadery" loading="lazy" allow="geolocation"></iframe>
+        <div><b>Loca Deserta Meadery</b><a href="/loca-deserta/">Відкрити →</a></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="price">
+  <div class="wrap">
+    <h2>Скільки коштує</h2>
+    <p class="sub">Броварням, медоварням, сидрерням, обсмажувачам кави: усім, кого продають чужі заклади.</p>
+    <div class="price">
+      <div class="card main">
+        <div class="big">$50 <small>підключення</small></div>
+        <div class="big2">+ $10 на місяць</div>
+        <ul>
+          <li>Карта у ваших кольорах і з вашим значком</li>
+          <li>Перенесемо всі ваші точки й перевіримо адреси</li>
+          <li>Додавання точок з телефона, списком з Excel</li>
+          <li>QR-коди на місто, код для вашого сайту, статистика</li>
+          <li>Хостинг, оновлення й підтримка: на нас (це і є $10 на місяць)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Без ризику</h3>
+        <p>Спершу робимо карту, ви дивитесь на неї з вашими точками. Подобається: працюємо далі. Ні: розходимось друзями.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Питання</h2>
+    <details><summary>Мені треба щось встановлювати чи вчитись?</summary><p>Ні. Карта відкривається за посиланням у будь-якому браузері. Точки ви додаєте зі свого особистого посилання: вставили посилання з Google Maps, натиснули «Додати».</p></details>
+    <details><summary>А якщо в мене 200 точок по всій країні?</summary><p>Вставляєте список з Excel, ми знаходимо кожну точку в Google і показуємо, що знайшли. Ви перевіряєте й додаєте одним натисканням.</p></details>
+    <details><summary>Можна поставити карту на свій сайт?</summary><p>Так, ви отримаєте готовий код для Tilda, Wix, WordPress. Карта на сайті оновлюється разом з основною.</p></details>
+    <details><summary>Що бачать гості, у яких немає точки в місті?</summary><p>Чесне «у вашому місті поки немає» і найближчу точку з відстанню. Ніякого списку з іншого кінця країни.</p></details>
+  </div>
+</section>
+
+<section class="alt final" id="contact">
+  <div class="wrap">
+    <h2>Покажемо вашу карту</h2>
+    <p class="sub">Напишіть назву броварні й посилання на Instagram. Зробимо карту з вашими точками, і ви вирішите, чи вона вам потрібна.</p>
+    <a class="btn primary" href="https://t.me/Zhuuk" target="_blank" rel="noopener" data-contact>Написати в Telegram</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">© 2026 Де купити · dekupyty.com</div>
+</footer>
+</body>
+</html>
