@@ -74,6 +74,59 @@ details p{margin:10px 0 0;color:var(--ink2);font-weight:500}
 .final{text-align:center}
 .final p{margin-left:auto;margin-right:auto}
 footer{padding:28px 0 40px;color:var(--muted);font-size:14px;font-weight:600;text-align:center}
+
+/* оформление: соты, пена, пузырьки (без скриптов) */
+.hexbg{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 54 16v30L28 61 2 46V16zM28 61v36' fill='none' stroke='%23E0892B' stroke-opacity='.13' stroke-width='2'/%3E%3C/svg%3E")}
+.herowrap{position:relative;overflow:hidden;background:radial-gradient(900px 520px at 85% 35%,rgba(224,137,43,.22),transparent 65%),radial-gradient(600px 400px at 5% 90%,rgba(224,137,43,.10),transparent 70%),var(--paper)}
+.herowrap>.wrap{position:relative;z-index:1}
+.logo svg{width:34px;height:34px;display:block}
+.hero h1 em{background:linear-gradient(180deg,transparent 62%,rgba(224,137,43,.28) 62%);padding:0 .06em}
+.trust{display:flex;gap:10px 18px;flex-wrap:wrap;margin-top:22px;padding:0;list-style:none;color:var(--ink2);font-weight:700;font-size:14px}
+.trust li::before{content:"✓";color:var(--amber2);font-weight:900;margin-right:6px}
+.stage{position:relative;justify-self:center;width:min(360px,100%)}
+.stage .phone{width:100%;position:relative;z-index:1;transform:rotate(2deg)}
+.chip{position:absolute;z-index:2;background:#fff;border:2px solid var(--ink);border-radius:16px;padding:10px 14px;font-weight:800;font-size:14px;box-shadow:0 4px 0 var(--ink);white-space:nowrap;animation:bob 5s ease-in-out infinite}
+.chip small{display:block;font-weight:600;color:var(--muted);font-size:12px}
+.chip .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ok);margin-right:6px;box-shadow:0 0 0 3px rgba(46,125,50,.18)}
+.chip.c1{left:-72px;top:22%}
+.chip.c2{right:-56px;top:58%;animation-delay:-2.5s}
+.bubbles{position:absolute;inset:0;pointer-events:none;z-index:0}
+.bubbles i{position:absolute;bottom:-30px;border-radius:50%;border:2px solid rgba(224,137,43,.45);background:rgba(255,255,255,.35);animation:rise linear infinite}
+.bubbles i:nth-child(1){left:58%;width:14px;height:14px;animation-duration:9s}
+.bubbles i:nth-child(2){left:66%;width:8px;height:8px;animation-duration:7s;animation-delay:-3s}
+.bubbles i:nth-child(3){left:80%;width:18px;height:18px;animation-duration:11s;animation-delay:-6s}
+.bubbles i:nth-child(4){left:92%;width:10px;height:10px;animation-duration:8s;animation-delay:-1s}
+.bubbles i:nth-child(5){left:72%;width:6px;height:6px;animation-duration:6s;animation-delay:-4s}
+.bubbles i:nth-child(6){left:50%;width:10px;height:10px;animation-duration:10s;animation-delay:-8s}
+@keyframes rise{0%{transform:translateY(0) translateX(0);opacity:0}10%{opacity:1}100%{transform:translateY(-760px) translateX(18px);opacity:0}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.foam{display:block;width:100%;height:28px;margin-bottom:-1px}
+.foam.down{transform:scaleY(-1);margin:-1px 0 0}
+section.alt{position:relative}
+.card{transition:transform .15s ease,box-shadow .15s ease}
+.feat .card:hover,.steps .card:hover{transform:translateY(-3px);box-shadow:0 6px 0 var(--line)}
+.feat .card b{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--cream);border:2px solid var(--line);font-size:24px;margin-bottom:14px}
+.steps .card::before{background:var(--amber);box-shadow:0 3px 0 var(--ink)}
+.card.bad{border-style:dashed}
+.card.bad h3::before{content:"😩 "}
+.card.good h3::before{content:"🍺 "}
+.tier{position:relative}
+.tier.main{background:var(--amber);border-color:var(--ink);color:#fff}
+.tier.main .pts,.tier.main .big small,.tier.main .big2{color:#fff}
+.tier.main .tag{position:absolute;top:-14px;right:18px;background:var(--ink);margin:0}
+.ex{transform:rotate(-.4deg)}
+.final.dark{background:var(--ink);color:#fff}
+.final.dark .sub{color:#C9C4BA}
+.final.dark .btn.primary{box-shadow:0 4px 0 #000;font-size:18px;padding:16px 30px}
+.final.dark h2 em{font-style:normal;color:var(--amber)}
+footer{background:var(--ink);color:#8C8678;padding-top:0}
+@media (max-width:860px){
+  .chip.c1{left:-8px;top:8%}
+  .chip.c2{right:-8px;top:66%}
+  .stage .phone{transform:none}
+  .ex{transform:none}
+}
+@media (prefers-reduced-motion:reduce){.chip,.bubbles i{animation:none}.bubbles{display:none}}
 @media (max-width:860px){
   .hero{grid-template-columns:1fr;gap:32px;padding-top:8px}
   .pain,.steps,.feat,.examples,.price,.tiers{grid-template-columns:1fr}
@@ -83,9 +136,11 @@ footer{padding:28px 0 40px;color:var(--muted);font-size:14px;font-weight:600;tex
 </style>
 </head>
 <body>
+<div class="herowrap hexbg">
+<div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
   <header class="top">
-    <a class="logo" href="/"><i>?</i>Де купити</a>
+    <a class="logo" href="/"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 2C10 2 5 7.3 5 14c0 8.6 12 18 12 18s12-9.4 12-18C29 7.3 24 2 17 2z" fill="#E0892B" stroke="#1F2430" stroke-width="2"/><path d="M17 7.5l5.6 3.2v6.4L17 20.3l-5.6-3.2v-6.4z" fill="#fff"/></svg>Де купити</a>
     <a class="btn ghost" href="https://t.me/Zhuuk" target="_blank" rel="noopener" data-contact>Написати</a>
   </header>
 
@@ -97,11 +152,18 @@ footer{padding:28px 0 40px;color:var(--muted);font-size:14px;font-weight:600;tex
         <a class="btn primary" href="https://t.me/Zhuuk" target="_blank" rel="noopener" data-contact>Хочу таку карту</a>
         <a class="btn ghost" href="#examples">Подивитись приклади</a>
       </div>
+      <ul class="trust"><li>Запуск за день</li><li>Без програмістів</li><li>Від $10 на місяць</li></ul>
     </div>
-    <div class="phone"><iframe src="/loca-deserta/?embed=1" title="Приклад: карта Loca Deserta Meadery" loading="lazy" allow="geolocation"></iframe></div>
+    <div class="stage">
+      <div class="chip c1" aria-hidden="true"><span class="dot"></span>Відкрито зараз<small>до 23:00</small></div>
+      <div class="phone"><iframe src="/loca-deserta/?embed=1" title="Приклад: карта Loca Deserta Meadery" loading="lazy" allow="geolocation"></iframe></div>
+      <div class="chip c2" aria-hidden="true">📍 350 м від вас<small>маршрут в один тап</small></div>
+    </div>
   </div>
 </div>
+</div>
 
+<svg class="foam" viewBox="0 0 1440 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28V14c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0V28z" fill="#F2ECE0"/></svg>
 <section class="alt">
   <div class="wrap">
     <h2>Знайома ситуація?</h2>
@@ -112,6 +174,7 @@ footer{padding:28px 0 40px;color:var(--muted);font-size:14px;font-weight:600;tex
     </div>
   </div>
 </section>
+<svg class="foam down" viewBox="0 0 1440 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28V14c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0V28z" fill="#F2ECE0"/></svg>
 
 <section>
   <div class="wrap">
@@ -125,6 +188,7 @@ footer{padding:28px 0 40px;color:var(--muted);font-size:14px;font-weight:600;tex
   </div>
 </section>
 
+<svg class="foam" viewBox="0 0 1440 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28V14c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0V28z" fill="#F2ECE0"/></svg>
 <section class="alt">
   <div class="wrap">
     <h2>Що вміє карта</h2>
@@ -151,12 +215,14 @@ footer{padding:28px 0 40px;color:var(--muted);font-size:14px;font-weight:600;tex
   </div>
 </section>
 
+<svg class="foam" viewBox="0 0 1440 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28V14c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0V28z" fill="#F2ECE0"/></svg>
 <section class="alt" id="price">
   <div class="wrap">
     <h2>Скільки коштує</h2>
     <p class="sub">Броварням, медоварням, сидрерням, обсмажувачам кави: усім, кого продають чужі заклади.</p>
     <div class="tiers">
       <div class="card tier main">
+        <span class="tag">Найчастіше</span>
         <h3>Броварня</h3><small class="pts">до 70 точок</small>
         <div class="big">$50 <small>підключення</small></div>
         <div class="big2">+ $10 на місяць</div>
@@ -191,6 +257,7 @@ footer{padding:28px 0 40px;color:var(--muted);font-size:14px;font-weight:600;tex
     </div>
   </div>
 </section>
+<svg class="foam down" viewBox="0 0 1440 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28V14c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0V28z" fill="#F2ECE0"/></svg>
 
 <section>
   <div class="wrap">
@@ -202,9 +269,10 @@ footer{padding:28px 0 40px;color:var(--muted);font-size:14px;font-weight:600;tex
   </div>
 </section>
 
-<section class="alt final" id="contact">
+<svg class="foam" viewBox="0 0 1440 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28V14c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0V28z" fill="#1F2430"/></svg>
+<section class="final dark hexbg" id="contact">
   <div class="wrap">
-    <h2>Покажемо вашу карту</h2>
+    <h2>Покажемо <em>вашу</em> карту</h2>
     <p class="sub">Напишіть назву броварні й посилання на Instagram. Зробимо карту з вашими точками, і ви вирішите, чи вона вам потрібна.</p>
     <a class="btn primary" href="https://t.me/Zhuuk" target="_blank" rel="noopener" data-contact>Написати в Telegram</a>
   </div>
