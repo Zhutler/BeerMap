@@ -121,9 +121,11 @@ button,input{font:inherit;color:inherit}
 .me img{width:100%;height:100%;border-radius:50%}
 .me-pic{width:44px;height:48px;object-fit:contain;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 3px 2px rgba(0,0,0,.3))}
 .cluster{width:46px;height:46px;border-radius:50%;background:var(--navy);color:var(--cream);display:grid;place-items:center;font-weight:900;font-size:16px;border:3px solid var(--gold)}
-.cluster.capc{background:none;border:0;position:relative;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
-.cluster.capc svg{position:absolute;inset:-2px;width:50px;height:50px;z-index:0}
-.cluster.capc b{position:relative;z-index:2;font-weight:900;color:var(--cream);font-size:16px;display:block}
+/* своя картинка групи (images.cluster): число поверх картинки */
+.cluster.img{background:none;border:0;position:relative;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+.cluster.img img{position:absolute;inset:-2px;width:50px;height:50px;z-index:0}
+.cluster.img b{position:relative;z-index:2;font-weight:900;color:var(--cream);font-size:16px;display:block}
+img.cap{width:38px;height:38px;display:block}
 
 /* ---------- popup ---------- */
 .leaflet-popup-content-wrapper{border-radius:18px;border:2px solid var(--navy);box-shadow:0 5px 0 var(--navy);background:var(--paper)}

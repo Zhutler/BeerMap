@@ -15,7 +15,7 @@ const DEFAULTS = {
 const COLOR_KEYS = ['cream', 'paper', 'navy', 'navy2', 'orange', 'gold', 'line', 'muted'];
 const BASEMAP_KEYS = ['background', 'water', 'park', 'building', 'label'];
 const HEX = /^#[0-9a-f]{3,8}$/i;
-export const MARKER_SHAPES = ['cap', 'hex', 'drop', 'honey', 'horseshoe'];
+export const MARKER_SHAPES = ['cap', 'hex', 'drop', 'honey'];
 
 export const listClients = ({ includeDrafts = false } = {}) => readdirSync(CLIENTS_DIR, { withFileTypes: true })
   .filter(d => d.isDirectory() && existsSync(join(CLIENTS_DIR, d.name, 'client.json')))
@@ -53,7 +53,6 @@ export function loadClient(id) {
   for (const k of COLOR_KEYS) if (!HEX.test(c.colors?.[k] ?? '')) errs.push(`colors.${k}`);
   for (const k of BASEMAP_KEYS) if (!HEX.test(c.basemap?.[k] ?? '')) errs.push(`basemap.${k}`);
   for (const t of ['shop', 'bar']) if (!HEX.test(c.marker.colors?.[t] ?? '')) errs.push(`marker.colors.${t}`);
-  if (c.marker.cluster != null && !['circle', 'cap'].includes(c.marker.cluster)) errs.push(`marker.cluster «${c.marker.cluster}» (есть: circle, cap)`);
   if (!MARKER_SHAPES.includes(c.marker.shape)) errs.push(`marker.shape «${c.marker.shape}» (есть: ${MARKER_SHAPES.join(', ')})`);
   if (!Array.isArray(c.countries) || !c.countries.length) errs.push('countries');
   // Доставка/интернет-магазин (необязательно): кнопка «Замовити з доставкою» на карте

@@ -1,7 +1,6 @@
 {
   "name": "Гонір",
-  "draft": true,
-  "sheetCsvUrl": "",
+  "sheetCsvUrl": "https://docs.google.com/spreadsheets/d/197e6QR7fYeRJnxgsTXqxtAbQDDyCVwyGxg_ATvlBEEc/export?format=csv",
   "cloudflareProject": "honir-map",
   "githubPages": true,
   "countries": [
@@ -16,7 +15,10 @@
   },
   "images": {
     "logo": "logo.jpg",
-    "og": "og.jpg"
+    "og": "og.jpg",
+    "markerBar": "marker-bar.svg",
+    "markerShop": "marker-shop.svg",
+    "cluster": "cluster.svg"
   },
   "font": {
     "family": "IBM Plex Mono",
@@ -45,12 +47,11 @@
     "label": "#1F1A6E"
   },
   "marker": {
-    "shape": "horseshoe",
+    "shape": "cap",
     "colors": {
       "shop": "#1F1A6E",
       "bar": "#27B36A"
-    },
-    "cluster": "cap"
+    }
   },
   "cityOrder": [
     "Івано-Франківськ",
