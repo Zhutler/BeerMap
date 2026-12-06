@@ -85,7 +85,7 @@ export function renderClient({ client: c, places, cities, mask, outDir }) {
   const data = {
     cfg: {
       typeLabels: c.typeLabels, cityOrder: c.cityOrder, focusCity, colors: c.colors, basemap: c.basemap,
-      marker: c.marker, fontFamily: c.font.family, nearIcon: c.images.near || NEAR_FALLBACK, meIcon: c.images.me || '',
+      marker: c.marker, markerImg: { bar: c.images.markerBar || '', shop: c.images.markerShop || '' }, clusterImg: c.images.cluster || '', fontFamily: c.font.family, nearIcon: c.images.near || NEAR_FALLBACK, meIcon: c.images.me || '',
       // кнопка «Додати точку» (личная ссылка ?edit=): адрес воркера, если он опубликован
       filterShop: c.texts.filterShop, filterBar: c.texts.filterBar,
       order: c.order ? { url: c.order.url, label: c.order.label || 'Замовити з доставкою' } : null,

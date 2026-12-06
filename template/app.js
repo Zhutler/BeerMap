@@ -59,7 +59,8 @@ try {
 map.setMaxZoom(19);
 
 /* ---------- маркери ---------- */
-// Форми маркера (client.json → marker.shape): кришка від пляшки, бджолина сота, крапля меду.
+// Форми маркера (client.json → marker.shape): кришка від пляшки, бджолина сота, крапля меду, медова сота.
+// Або своя картинка клієнта (images.markerBar / images.markerShop): тоді форма не потрібна, шаблон не змінюється.
 const SHAPES = {
   cap() { // зубчасте коло
     let d = ''; const n = 21, R = 18, r = 15.2;
@@ -90,6 +91,8 @@ function honeySvg(ring, st) {
 function markerSvg(type, size) {
   const M = cfg.marker, fill = M.colors[type] || C.navy;
   const st = size ? ` style="width:${size}px;height:${size}px"` : '';
+  const img = cfg.markerImg[type] || cfg.markerImg.bar || cfg.markerImg.shop;
+  if (img) return `<img class="cap" src="${esc(img)}" alt=""${st}>`;
   if (M.shape === 'honey') return honeySvg(fill, st);
   const g = (SHAPES[M.shape] || SHAPES.cap)();
   const fs = (M.text || '').length > 2 ? 8.5 : 10.5;
@@ -99,10 +102,15 @@ function markerSvg(type, size) {
 }
 const icon = type => L.divIcon({ html: markerSvg(type), className: '', iconSize: [38, 38], iconAnchor: [19, 19], popupAnchor: [0, -18] });
 
+// Значок групи точок: кружок з числом або своя картинка клієнта (images.cluster), число зверху
+function clusterHtml(n) {
+  if (!cfg.clusterImg) return `<div class="cluster">${n}</div>`;
+  return `<div class="cluster img"><img src="${esc(cfg.clusterImg)}" alt=""><b>${n}</b></div>`;
+}
 const cluster = L.markerClusterGroup({
   // maxClusterRadius 60: значок 46px, при 45 соседние кластеры налезали друг на друга (Одеса, зум 11)
   showCoverageOnHover: false, maxClusterRadius: 60, disableClusteringAtZoom: 15, spiderfyOnMaxZoom: true,
-  iconCreateFunction: c => L.divIcon({ html: `<div class="cluster">${c.getChildCount()}</div>`, className: '', iconSize: [46, 46] }),
+  iconCreateFunction: c => L.divIcon({ html: clusterHtml(c.getChildCount()), className: '', iconSize: [46, 46] }),
 });
 map.addLayer(cluster);
 

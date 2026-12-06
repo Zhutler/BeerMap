@@ -50,13 +50,13 @@ docs/demo/                 исходное демо «Нізащо Мила» �
 
 ## Новый клиент
 
-1. `npm run new-client -- <id> "<Название>" [--shape cap|hex|drop] [--text LD]`
+1. `npm run new-client -- <id> "<Название>" [--shape cap|hex|drop|honey] [--text LD]`
    создаёт `clients/<id>/client.json` и временное лого из инициалов. Клиент создаётся **черновиком**
    (`"draft": true`): ежедневная сборка его пропускает.
 2. Таблица: сделать копию [шаблона](https://docs.google.com/spreadsheets/d/1IliEW_BbXnSjlHprIyM8SJnWIa6FVmYhnqt6nv9ATe0/edit)
    (выпадающий список `type`, галочка `active`, вкладка «Інструкція»), доступ «Все, у кого есть ссылка: читатель»,
    ссылку `https://docs.google.com/spreadsheets/d/<ID>/export?format=csv` вставить в `sheetCsvUrl`.
-3. Лого (`logo.jpg/png/svg`), цвета, `marker.text`, `marker.shape` в `client.json`; иконку «Що поруч» можно положить как `near.png`.
+3. Лого (`logo.jpg/png/svg`), цвета, `marker.text`, `marker.shape` в `client.json`; иконку «Що поруч» можно положить как `near.png`. Формы `marker.shape`: `cap` (крышка, по умолчанию), `hex` (сота с буквами), `drop` (капля), `honey` (медовая сота). Своя иконка клиента без правок шаблона: картинки в папке клиента и `images.markerBar`, `images.markerShop` (маркер бара/магазина, SVG 38×38) и `images.cluster` (значок группы, число шаблон кладёт сверху). Новые иконки делаем так, а не новой формой в шаблоне.
 4. Проверить локально: `node build/build.mjs <id>` (черновик можно собрать явно).
 5. Убрать `"draft": true` и закоммитить в `main`. Карта появится на `https://dekupyty.com/<id>/`.
 
