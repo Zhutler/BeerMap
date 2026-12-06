@@ -1,0 +1,62 @@
+{
+  "name": "Гонір",
+  "draft": true,
+  "sheetCsvUrl": "",
+  "cloudflareProject": "honir-map",
+  "githubPages": true,
+  "countries": [
+    "UKR"
+  ],
+  "texts": {
+    "title": "Де випити Гонір? · Гонір Brewery",
+    "heading": "Де випити Гонір?",
+    "subheading": "Тут наливають і продають пиво Гонір",
+    "panelLabel": "Де купити пиво Гонір",
+    "logoAlt": "Гонір Brewery"
+  },
+  "images": {
+    "logo": "logo.jpg",
+    "og": "og.jpg"
+  },
+  "font": {
+    "family": "Oswald",
+    "googleWeights": [
+      400,
+      500,
+      600,
+      700
+    ],
+    "fallback": "'Arial Narrow', Arial, sans-serif"
+  },
+  "colors": {
+    "cream": "#F3EEE3",
+    "paper": "#FBF8F1",
+    "navy": "#0B1F57",
+    "navy2": "#26388F",
+    "orange": "#16B66F",
+    "gold": "#26388F",
+    "line": "#DCE6DE",
+    "muted": "#5E6B7A"
+  },
+  "basemap": {
+    "background": "#F1EEE6",
+    "water": "#BFD3EA",
+    "park": "#D6EBDA",
+    "building": "#E7E3D8",
+    "label": "#26388F"
+  },
+  "marker": {
+    "shape": "hex",
+    "text": "ГН",
+    "colors": {
+      "shop": "#0B1F57",
+      "bar": "#16B66F"
+    }
+  },
+  "cityOrder": [
+    "Івано-Франківськ",
+    "Львів",
+    "Київ"
+  ],
+  "editKeyHash": "230d05bd3547fcd4c3a3b0045fd558b6c0798582923f517db632eddc56dc13b3"
+}
