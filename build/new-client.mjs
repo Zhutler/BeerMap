@@ -13,7 +13,7 @@ const textOpt = opt('--text', null);
 const [id, name] = args;
 
 const fail = msg => { console.error(msg); process.exit(1); };
-if (!id || !name) fail('Использование: npm run new-client -- <id латиницей> "<Название>" [--shape cap|hex|drop] [--text НМ]');
+if (!id || !name) fail('Использование: npm run new-client -- <id латиницей> "<Название>" [--shape cap|hex|drop|honey|horseshoe] [--text НМ]');
 if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) fail(`id «${id}»: только латиница в нижнем регистре, цифры и дефис`);
 if (!MARKER_SHAPES.includes(shape)) fail(`--shape: одно из ${MARKER_SHAPES.join(', ')}`);
 const dir = join(CLIENTS_DIR, id);

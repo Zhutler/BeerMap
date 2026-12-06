@@ -45,12 +45,12 @@
     "label": "#1F1A6E"
   },
   "marker": {
-    "shape": "hex",
-    "text": "ГН",
+    "shape": "horseshoe",
     "colors": {
       "shop": "#1F1A6E",
       "bar": "#27B36A"
-    }
+    },
+    "cluster": "cap"
   },
   "cityOrder": [
     "Івано-Франківськ",

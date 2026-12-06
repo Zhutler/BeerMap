@@ -59,7 +59,7 @@ try {
 map.setMaxZoom(19);
 
 /* ---------- маркери ---------- */
-// Форми маркера (client.json → marker.shape): кришка від пляшки, бджолина сота, крапля меду.
+// Форми маркера (client.json → marker.shape): кришка від пляшки, бджолина сота, крапля меду, медова сота, підкова.
 const SHAPES = {
   cap() { // зубчасте коло
     let d = ''; const n = 21, R = 18, r = 15.2;
@@ -87,10 +87,17 @@ function honeySvg(ring, st) {
     <ellipse cx="12.4" cy="18.2" rx="1" ry=".7" fill="#fff"/>
     <ellipse cx="25.6" cy="23.6" rx="1.4" ry=".8" transform="rotate(-35 25.6 23.6)" fill="#fff" opacity=".9"/></svg>`;
 }
+// Підкова: дуга відкрита донизу з дірками для цвяхів; колір = тип закладу, обідок = gold
+function horseshoeSvg(fill, st) {
+  const pt = (r, deg) => { const a = deg * Math.PI / 180; return (19 + r * Math.cos(a)).toFixed(2) + ' ' + (19 + r * Math.sin(a)).toFixed(2); };
+  const holes = [160, 192, 224, 316, 348, 20].map(d => { const [x, y] = pt(13.2, d).split(' '); return `<circle cx="${x}" cy="${y}" r="1.35" fill="${C.cream}"/>`; }).join('');
+  return `<svg class="cap"${st} viewBox="0 0 38 38"><path d="M${pt(17.5, 130)}A17.5 17.5 0 1 1 ${pt(17.5, 50)}L${pt(9, 50)}A9 9 0 1 0 ${pt(9, 130)}Z" fill="${fill}" stroke="${C.gold}" stroke-width="1.6" stroke-linejoin="round"/>${holes}</svg>`;
+}
 function markerSvg(type, size) {
   const M = cfg.marker, fill = M.colors[type] || C.navy;
   const st = size ? ` style="width:${size}px;height:${size}px"` : '';
   if (M.shape === 'honey') return honeySvg(fill, st);
+  if (M.shape === 'horseshoe') return horseshoeSvg(fill, st);
   const g = (SHAPES[M.shape] || SHAPES.cap)();
   const fs = (M.text || '').length > 2 ? 8.5 : 10.5;
   return `<svg class="cap"${st} viewBox="0 0 38 38"><path d="${g.outer}" fill="${fill}" stroke="${C.gold}" stroke-width="1.6" stroke-linejoin="round"/>
@@ -99,10 +106,15 @@ function markerSvg(type, size) {
 }
 const icon = type => L.divIcon({ html: markerSvg(type), className: '', iconSize: [38, 38], iconAnchor: [19, 19], popupAnchor: [0, -18] });
 
+// Значок групи точок (client.json → marker.cluster): «circle» (за замовчуванням) або «cap», пивна кришечка з зубцями
+function clusterHtml(n) {
+  if (cfg.marker.cluster !== 'cap') return `<div class="cluster">${n}</div>`;
+  return `<div class="cluster capc"><svg viewBox="0 0 38 38" aria-hidden="true"><path d="${SHAPES.cap().outer}" fill="${C.navy}" stroke="${C.gold}" stroke-width="1.4" stroke-linejoin="round"/><circle cx="19" cy="19" r="13" fill="none" stroke="${C.cream}" stroke-width="1" opacity=".55"/></svg><b>${n}</b></div>`;
+}
 const cluster = L.markerClusterGroup({
   // maxClusterRadius 60: значок 46px, при 45 соседние кластеры налезали друг на друга (Одеса, зум 11)
   showCoverageOnHover: false, maxClusterRadius: 60, disableClusteringAtZoom: 15, spiderfyOnMaxZoom: true,
-  iconCreateFunction: c => L.divIcon({ html: `<div class="cluster">${c.getChildCount()}</div>`, className: '', iconSize: [46, 46] }),
+  iconCreateFunction: c => L.divIcon({ html: clusterHtml(c.getChildCount()), className: '', iconSize: [46, 46] }),
 });
 map.addLayer(cluster);
 

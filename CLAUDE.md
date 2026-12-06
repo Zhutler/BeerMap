@@ -17,7 +17,7 @@
 
 ## Как подключить клиента (делает Claude)
 
-1. `npm run new-client -- <id> "<Название>" [--shape cap|hex|drop|honey] [--text XX]`: появится черновик (`"draft": true`).
+1. `npm run new-client -- <id> "<Название>" [--shape cap|hex|drop|honey|horseshoe] [--text XX]`: появится черновик (`"draft": true`).
 2. Таблица: Drive `copy_file` шаблона «Шаблон: де купити (карта)» (id `1IliEW_BbXnSjlHprIyM8SJnWIa6FVmYhnqt6nv9ATe0`).
    Доступ: «Все, у кого есть ссылка: Читатель» (просит владелец) и «Редактор» для
    `beermap-bot@beermap-510413.iam.gserviceaccount.com` (Drive `share_file`).
