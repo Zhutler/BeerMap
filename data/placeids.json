@@ -1,4 +1,427 @@
 {
+ "honir|bar beer shop|івано-франківськ|вулиця гетьмана мазепи|б/н": {
+  "notFound": true,
+  "reason": "«BeerWave»: другое название; «Пивна Оселя 2»: другое название",
+  "candidates": [
+   {
+    "id": "ChIJ53BA_s7BMEcRA3bj-_c-hrY",
+    "name": "BeerWave",
+    "address": "вулиця Гетьмана Мазепи, 164, 6 корпус, Івано-Франківськ, Івано-Франківська область, 76018",
+    "distanceM": 325
+   },
+   {
+    "id": "ChIJWdd4X8fBMEcRYOab2OSX0t4",
+    "name": "Пивна Оселя 2",
+    "address": "вулиця Гетьмана Мазепи, 177, корп.1, Івано-Франківськ, Івано-Франківська область, 76000",
+    "distanceM": 109
+   },
+   {
+    "id": "ChIJraZtilLBMEcRQ5m3W_txfxk",
+    "name": "Пивоїд",
+    "address": "вулиця Гетьмана Мазепи, Івано-Франківськ, Івано-Франківська область, 76000",
+    "distanceM": 400
+   }
+  ],
+  "at": "2026-12-06"
+ },
+ "honir|beer banka|дніпро|вулиця робоча|б/н": {
+  "notFound": true,
+  "reason": "«CraftBeeR»: другое название; «Пиво та рибка»: другое название",
+  "candidates": [
+   {
+    "id": "ChIJ4Wg5LM7j20ARJTJcdAtvXyU",
+    "name": "CraftBeeR",
+    "address": "вулиця Робоча, Дніпро, Дніпропетровська область, 49000",
+    "distanceM": 163
+   },
+   {
+    "id": "ChIJUSn_ThXj20ARo42X8-tOzLw",
+    "name": "Пиво та рибка",
+    "address": "вулиця Робоча, 75б, Дніпро, Дніпропетровська область, 49000",
+    "distanceM": 90
+   },
+   {
+    "id": "ChIJuzatlXLj20ARtn3AIax4gsc",
+    "name": "Hop Hey",
+    "address": "вулиця Робоча, 162, Дніпро, Дніпропетровська область, 49000",
+    "distanceM": 193
+   }
+  ],
+  "at": "2026-12-06"
+ },
+ "honir|beer house|івано-франківськ|вулиця івана павла ii|28б": {
+  "notFound": true,
+  "reason": "«Буха-Rest»: другое название; «Живе пиво»: другое название",
+  "candidates": [
+   {
+    "id": "ChIJM6zuiJvBMEcRyDgHlkawwSA",
+    "name": "Буха-Rest",
+    "address": "вулиця Вовчинецька, 219а, Івано-Франківськ, Івано-Франківська область, 76000",
+    "distanceM": 722
+   },
+   {
+    "id": "ChIJM_eIjIPBMEcRPJXyl-M-P2o",
+    "name": "Живе пиво",
+    "address": "вулиця Василя Стуса, 28-4, Івано-Франківськ, Івано-Франківська область, 76000",
+    "distanceM": 495
+   },
+   {
+    "id": "ChIJVe8zHXnDMEcRirR7LkhKvyk",
+    "name": "Beer banka",
+    "address": "вулиця Івасюка, 82, Івано-Франківськ, Івано-Франківська область, 76000",
+    "distanceM": 1725
+   }
+  ],
+  "at": "2026-12-06"
+ },
+ "honir|brewer|київ|вулиця межигірська|20": {
+  "placeId": "ChIJz17SMUDP1EARz4uUPca2mb0",
+  "googleName": "Brewers",
+  "address": "вулиця Межигірська, 22, Київ, 02000",
+  "at": "2026-12-06"
+ },
+ "honir|canadian food|івано-франківськ|вулиця вірменська|б/н": {
+  "placeId": "ChIJ3_dPpWzBMEcRh7zmNbci76I",
+  "googleName": "Canadian Food",
+  "address": "вулиця Страчених українських націоналістів, 5, Івано-Франківськ, Івано-Франківська область, 76000",
+  "at": "2026-12-06"
+ },
+ "honir|cool beer|київ|вулиця княжий затон|б/н": {
+  "notFound": true,
+  "reason": "«BEERLAND»: другое название; «Cool Beer пивний маркет»: 10808 м от нашей точки",
+  "candidates": [
+   {
+    "id": "ChIJb1wYmx7F1EARt-05b_g9t3g",
+    "name": "BEERLAND",
+    "address": "вулиця Княжий Затон, 2, Київ, 02000",
+    "distanceM": 522
+   },
+   {
+    "id": "ChIJwcRBxq_J1EARw5JqGUBIm50",
+    "name": "Cool Beer пивний маркет",
+    "address": "вулиця Практична, 8, Київ, 03066",
+    "distanceM": 10808
+   },
+   {
+    "id": "ChIJHbXOOwDF1EAR8KWV29cn_eM",
+    "name": "Bochka - European quality beer shop",
+    "address": "вулиця Княжий Затон, 2 /30, Київ, 02000",
+    "distanceM": 519
+   }
+  ],
+  "at": "2026-12-06"
+ },
+ "honir|craft beer market|ужгород|вулиця капушанська|156б": {
+  "placeId": "ChIJgQvBRQAZOUcRPuxARALi2aE",
+  "googleName": "Craft Beer Market",
+  "address": "вулиця Капушанська, 168, Ужгород, Закарпатська область, 88000",
+  "at": "2026-12-06"
+ },
+ "honir|craft beer shop|київ|вулиця васильківська|55": {
+  "placeId": "ChIJlTsMbBzJ1EARlA0MJfRmgqw",
+  "googleName": "Craft Beer Shop",
+  "address": "вулиця Васильківська, 55, Київ, 02000",
+  "at": "2026-12-06"
+ },
+ "honir|craft beer shop|київ|вулиця гарматна|44/2": {
+  "placeId": "ChIJKRootVXN1EARm_grWRQH17Q",
+  "googleName": "Craft Beer Shop",
+  "address": "вулиця Гарматна, 44/2, Київ, 03067",
+  "at": "2026-12-06"
+ },
+ "honir|edison pub|львів|вулиця архівна|б/н": {
+  "notFound": true,
+  "reason": "«Ірландський паб Дублін Irish Pub Dublin»: другое название; «RFND Show Bar»: другое название",
+  "candidates": [
+   {
+    "id": "ChIJ9-xX_HHdOkcRQKKFPd9e744",
+    "name": "Ірландський паб Дублін Irish Pub Dublin",
+    "address": "вулиця Вірменська, 1A, Львів, Львівська область, 79000",
+    "distanceM": 480
+   },
+   {
+    "id": "ChIJhw2T8N3dOkcRSqBmDhxA1SE",
+    "name": "RFND Show Bar",
+    "address": "вулиця Руданського, 1, Львів, Львівська область, 79000",
+    "distanceM": 368
+   },
+   {
+    "id": "ChIJW7pZvW3dOkcRtZlYA95Ycak",
+    "name": "Pravda. Craft Beer & Friends",
+    "address": "площа Ринок, 32, Львів, Львівська область, 79000",
+    "distanceM": 351
+   }
+  ],
+  "at": "2026-12-06"
+ },
+ "honir|father's|рівне|вулиця степана бандери|б/н": {
+  "placeId": "ChIJMWHfkkUTL0cRF4gOb6X0w60",
+  "googleName": "Father",
+  "address": "вулиця Степана Бандери, 24 А, Рівне, Рівненська область, 33017",
+  "at": "2026-12-06"
+ },
+ "honir|goh craft pub|київ|голосіївський проспект|132": {
+  "placeId": "ChIJK5TbfszJ1EAReMB3VtdX8fs",
+  "googleName": "GoH Craft Pub",
+  "address": "Голосіївський проспект, 132, Київ, 02000",
+  "at": "2026-12-06"
+ },
+ "honir|lampa|дніпро|вулиця гоголя|5": {
+  "placeId": "ChIJbYSZwNfj20ARPlYiG18qof4",
+  "googleName": "LAMPA",
+  "address": "вулиця Гоголя, 5, Дніпро, Дніпропетровська область, 49000",
+  "at": "2026-12-06"
+ },
+ "honir|odd brew|одеса|вулиця ніни строкатої|12": {
+  "placeId": "ChIJ29Zef0IxxkARpATzh6rQDlI",
+  "googleName": "Odd Brew",
+  "address": "вулиця Ніни Строкатої, 12, Одеса, Одеська область, 65000",
+  "at": "2026-12-06"
+ },
+ "honir|papa beer|івано-франківськ|вулиця бельведерська|б/н": {
+  "notFound": true,
+  "reason": "«PapsBeer»: другое название; «Beer Set»: другое название",
+  "candidates": [
+   {
+    "id": "ChIJbyYAivTBMEcRqmwdTupRKhc",
+    "name": "PapsBeer",
+    "address": "вулиця Бельведерська, 17, Івано-Франківськ, Івано-Франківська область, 76000",
+    "distanceM": 12
+   },
+   {
+    "id": "ChIJE_UdekDBMEcRHSW2jpX_lYg",
+    "name": "Beer Set",
+    "address": "вулиця Бельведерська, 35, Івано-Франківськ, Івано-Франківська область, 76000",
+    "distanceM": 311
+   },
+   {
+    "id": "ChIJW0c7fhHBMEcRdU_LkIe-Yus",
+    "name": "Бельведер",
+    "address": "вулиця Павла Тичини, Івано-Франківськ, Івано-Франківська область, 76000",
+    "distanceM": 322
+   }
+  ],
+  "at": "2026-12-06"
+ },
+ "honir|public bar хуст|хуст|вулиця карпатської січі|б/н": {
+  "placeId": "ChIJ43dzXU8pOEcRPyhv9-YDwCE",
+  "googleName": "Public Bar",
+  "address": "вулиця Карпатської Січі, Хуст, Закарпатська область, 90400",
+  "at": "2026-12-06"
+ },
+ "honir|punkraft|київ|вулиця ігорівська|14а": {
+  "placeId": "ChIJl4696EbO1EAReEJTvMPF4NE",
+  "googleName": "Punkraft",
+  "address": "вулиця Ігорівська, 14, Київ, 04070",
+  "at": "2026-12-06"
+ },
+ "honir|vasco|харків|вулиця сумська|25": {
+  "placeId": "ChIJLXmp5AChJ0ERl9uLJtnoKRA",
+  "googleName": "Vasco Craft Beer",
+  "address": "вулиця Сумська, 25, Харків, Харківська область, 61057",
+  "at": "2026-12-06"
+ },
+ "honir|white fox|івано-франківськ|вулиця левка бачинського|1": {
+  "placeId": "ChIJ7eK5bhfBMEcRibhj0nKCPZI",
+  "googleName": "White Fox",
+  "address": "вулиця Січових стрільців, 13 5-й Поверх. Код : 5#555, Івано-Франківськ, Івано-Франківська область, 76000",
+  "at": "2026-12-06"
+ },
+ "honir|zagata|кам'янець-подільський|вулиця симона петлюри|63": {
+  "placeId": "ChIJX_U6cU25M0cRSx-Zcw24sEE",
+  "googleName": "Zagata Bar",
+  "address": "вул. Степана Бандери, 63, Кам'янець-Подільський, Хмельницька область, 32301",
+  "at": "2026-12-06"
+ },
+ "honir|баварія|івано-франківськ|південний бульвар|б/н": {
+  "placeId": "ChIJNwsWBRbBMEcRzR1Daz2ai4E",
+  "googleName": "Баварія ПАБ",
+  "address": "Південний бульвар, 35, Івано-Франківськ, Івано-Франківська область, 76000",
+  "at": "2026-12-06"
+ },
+ "honir|добрий друг|львів|площа ринок|38": {
+  "placeId": "ChIJTwx6ZSndOkcR528nHt3W98E",
+  "googleName": "Добрий Друг на площі Ринок паб Львів pub Lviv",
+  "address": "площа Ринок, 38, Львів, Львівська область, 79000",
+  "at": "2026-12-06"
+ },
+ "honir|кантона|львів|вулиця джохара дудаєва|16": {
+  "placeId": "ChIJn3AxFG_dOkcRsbJW8P9jxAk",
+  "googleName": "Кантона",
+  "address": "вулиця Джохара Дудаєва, 16/1, Львів, Львівська область, 79000",
+  "at": "2026-12-06"
+ },
+ "honir|карабас|вінниця|вулиця келецька|37а": {
+  "placeId": "ChIJS2oe-ChdLUcRHmJsyKiOk9g",
+  "googleName": "Карабас Пивна ресторація",
+  "address": "вулиця Келецька, 37а, Вінниця, Вінницька область, 21000",
+  "at": "2026-12-06"
+ },
+ "honir|кафе вуйко|львів|вулиця драгана|15": {
+  "placeId": "ChIJS-b10I7pOkcRADI9fYT53YU",
+  "googleName": "Вуйко",
+  "address": "вулиця Драгана, 15, Львів, Львівська область, 79000",
+  "at": "2026-12-06"
+ },
+ "honir|контейнер|київ|вулиця велика васильківська|101": {
+  "notFound": true,
+  "reason": "«Konteyner Велика Васильківська 41»: 1490 м от нашей точки; «КОНТЕЙНЕРЫ УКРАИНЫ ООО»: 3009 м от нашей точки",
+  "candidates": [
+   {
+    "id": "ChIJg4p936DP1EARUvt17T5h-Zk",
+    "name": "Konteyner Велика Васильківська 41",
+    "address": "вулиця Велика Васильківська, 41, Київ, 02000",
+    "distanceM": 1490
+   },
+   {
+    "id": "ChIJsy4CmMvI1EARVHSflBql5C8",
+    "name": "КОНТЕЙНЕРЫ УКРАИНЫ ООО",
+    "address": "вулиця Васильківська, 2, Київ, Київська область, 02000",
+    "distanceM": 3009
+   },
+   {
+    "id": "ChIJiyvkghzO1EARkU3kDc6_SYA",
+    "name": "Контейнер Сервис",
+    "address": "вулиця Електриків, 16, Київ, 04071",
+    "distanceM": 6554
+   }
+  ],
+  "at": "2026-12-06"
+ },
+ "honir|контейнер|київ|вулиця велика васильківська|41": {
+  "placeId": "ChIJg4p936DP1EARUvt17T5h-Zk",
+  "googleName": "Konteyner Велика Васильківська 41",
+  "address": "вулиця Велика Васильківська, 41, Київ, 02000",
+  "at": "2026-12-06"
+ },
+ "honir|контейнер|київ|вулиця золотоустівська|22": {
+  "placeId": "ChIJnYiFiSrP1EARqTgTqWHg_RE",
+  "googleName": "KONTEYNER Златоустівська",
+  "address": "вулиця Золотоустівська, 22, Київ, 01135",
+  "at": "2026-12-06"
+ },
+ "honir|контейнер|київ|вулиця княжий затон|14б": {
+  "notFound": true,
+  "reason": "«Контейнер для сбора одежды и обуви»: 519 м от нашей точки; «Контейнер»: 14423 м от нашей точки",
+  "candidates": [
+   {
+    "id": "ChIJaXPaktjF1EARcF39y9eSMtA",
+    "name": "Контейнер для сбора одежды и обуви",
+    "address": "вулиця Княжий Затон, 9, Київ, 02000",
+    "distanceM": 519
+   },
+   {
+    "id": "ChIJq4R4TZLT1EARXNq1mjBK4zI",
+    "name": "Контейнер",
+    "address": "проспект Володимира Івасюка, 24, Київ, 02000",
+    "distanceM": 14423
+   },
+   {
+    "id": "ChIJiyvkghzO1EARkU3kDc6_SYA",
+    "name": "Контейнер Сервис",
+    "address": "вулиця Електриків, 16, Київ, 04071",
+    "distanceM": 11202
+   }
+  ],
+  "at": "2026-12-06"
+ },
+ "honir|контейнер|київ|вулиця межигірська|19": {
+  "placeId": "ChIJF_I7lEfP1EAR0NyIJsLl5Xk",
+  "googleName": "KONTEYNER Межигірська",
+  "address": "вулиця Межигірська, 19, Київ, 02000",
+  "at": "2026-12-06"
+ },
+ "honir|красна садиба|яремче|вулиця володимира івасюка|6": {
+  "placeId": "ChIJFSqyvzwkN0cR89Q_f4tOS-Y",
+  "googleName": "Красна садиба",
+  "address": "вулиця Володимира Івасюка, 6, Яремче, Івано-Франківська область, 78500",
+  "at": "2026-12-06"
+ },
+ "honir|культура|київ|вулиця драгоманова|6/1": {
+  "placeId": "ChIJM_3NKADF1EAR4O3bslAF_Ik",
+  "googleName": "Бір Шоп Культура",
+  "address": "вулиця Михайла Драгоманова, 6/1, Київ, 02000",
+  "at": "2026-12-06"
+ },
+ "honir|львів хмелопродукти|львів|вулиця зелена|30": {
+  "placeId": "ChIJCQD5r0LdOkcRR7DARbRtJGI",
+  "googleName": "Продукти",
+  "address": "вулиця Зелена, 20, Львів, Львівська область, 79000",
+  "at": "2026-12-06"
+ },
+ "honir|мінерва|івано-франківськ|вулиця вовчинецька|207": {
+  "placeId": "ChIJnQ1ri6rBMEcRkJeW0JzFAlg",
+  "googleName": "Остерія Піцерія \"Мінерва\"",
+  "address": "вулиця Вовчинецька, 207, Івано-Франківськ, Івано-Франківська область, 76000",
+  "at": "2026-12-06"
+ },
+ "honir|паб бекон|львів|вулиця наукова|б/н": {
+  "placeId": "ChIJH8p9QjXnOkcRKyDIi-I0T1g",
+  "googleName": "Паб Бекон",
+  "address": "вулиця Наукова, 30, Львів, Львівська область, 79000",
+  "at": "2026-12-06"
+ },
+ "honir|пив'ярня|тернопіль|проспект злуки|37": {
+  "notFound": true,
+  "reason": "«Гастро Паб \"Вибагливий Хлоп\"»: другое название; «Пивʼярня»: 4857 м от нашей точки",
+  "candidates": [
+   {
+    "id": "ChIJ1U3yn243MEcRNsHA-zRfkjU",
+    "name": "Гастро Паб \"Вибагливий Хлоп\"",
+    "address": "проспект Злуки, 8, Тернопіль, Тернопільська область, 46027",
+    "distanceM": 575
+   },
+   {
+    "id": "ChIJU_dJpGQ3MEcR3ThdoU5Wbm0",
+    "name": "Пивʼярня",
+    "address": "вулиця Просвіти, 8а, Тернопіль, Тернопільська область, 46002",
+    "distanceM": 4857
+   },
+   {
+    "id": "ChIJ05F4wUIxMEcR-OfVvNES2Js",
+    "name": "Полонія Паб крафтового пива",
+    "address": "вулиця Грушевського, 1, Тернопіль, Тернопільська область, 46000",
+    "distanceM": 2385
+   }
+  ],
+  "at": "2026-12-06"
+ },
+ "honir|пивна вежа|київ|вулиця щусєва|13": {
+  "placeId": "ChIJSy1WZp_N1EARVn_ErrzY3xs",
+  "googleName": "Магазин - кафе \"Пивна вежа\"",
+  "address": "вулиця Щусєва, Київ, 02000",
+  "at": "2026-12-06"
+ },
+ "honir|пивна оселя|івано-франківськ|вулиця в'ячеслава чорновола|105": {
+  "placeId": "ChIJmxlCfjjBMEcRnLo2IVQcM10",
+  "googleName": "Пивна оселя",
+  "address": "вулиця В'ячеслава Чорновола, 105, Івано-Франківськ, Івано-Франківська область, 76000",
+  "at": "2026-12-06"
+ },
+ "honir|ржавий краб|одеса|вулиця гаванна|7": {
+  "placeId": "ChIJ7YKCkEYxxkARrhAJdyK-P0I",
+  "googleName": "Ржавий Краб. Центр",
+  "address": "St Havanna, 7 Odesa, Odessa district, Гаванна вулиця, 7, Odesa, Odes'ka oblast, 65000",
+  "at": "2026-12-06"
+ },
+ "honir|тапрум гонір|івано-франківськ|вулиця деповська|15": {
+  "placeId": "ChIJTWs2zBbBMEcRoYG1prH9lCc",
+  "googleName": "Броварня ГОНІР",
+  "address": "вулиця Деповська, 15, Івано-Франківськ, Івано-Франківська область, 76000",
+  "at": "2026-12-06"
+ },
+ "honir|чебуреки гуцульщина|яремче|вулиця свободи|б/н": {
+  "placeId": "ChIJnza75mclN0cRskyXvFR3l-I",
+  "googleName": "Гуцульщина",
+  "address": "вул. І. Петраша, 2, Яремче, Івано-Франківська область, 78500",
+  "at": "2026-12-06"
+ },
+ "honir|черв'як|харків|вулиця чернишевська|8": {
+  "placeId": "ChIJE1uOFgChJ0ERzjTDnv5K-vc",
+  "googleName": "Черв'як бар",
+  "address": "вулиця Чернишевська, 8, Харків, Харківська область, 61000",
+  "at": "2026-12-06"
+ },
  "loca-deserta|beerfreak bar|львів|вулиця фурманська|7": {
   "placeId": "ChIJCTmiQQzdOkcRI-SbqLTo-2s",
   "googleName": "BEERFREAK",
