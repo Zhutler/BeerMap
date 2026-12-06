@@ -19,38 +19,37 @@
     "og": "og.jpg"
   },
   "font": {
-    "family": "Oswald",
+    "family": "IBM Plex Mono",
     "googleWeights": [
-      400,
       500,
       600,
       700
     ],
-    "fallback": "'Arial Narrow', Arial, sans-serif"
+    "fallback": "'Courier New', monospace"
   },
   "colors": {
-    "cream": "#F3EEE3",
-    "paper": "#FBF8F1",
-    "navy": "#0B1F57",
-    "navy2": "#26388F",
-    "orange": "#16B66F",
-    "gold": "#26388F",
-    "line": "#DCE6DE",
-    "muted": "#5E6B7A"
+    "cream": "#FFE14A",
+    "paper": "#FFFDF2",
+    "navy": "#1F1A6E",
+    "navy2": "#2E2A8C",
+    "orange": "#27B36A",
+    "gold": "#1E9E5A",
+    "line": "#1F1A6E",
+    "muted": "#3E3A86"
   },
   "basemap": {
-    "background": "#F1EEE6",
-    "water": "#BFD3EA",
-    "park": "#D6EBDA",
-    "building": "#E7E3D8",
-    "label": "#26388F"
+    "background": "#E3F3E8",
+    "water": "#B9C6EE",
+    "park": "#C9EBD3",
+    "building": "#D7EBDD",
+    "label": "#1F1A6E"
   },
   "marker": {
     "shape": "hex",
     "text": "ГН",
     "colors": {
-      "shop": "#0B1F57",
-      "bar": "#16B66F"
+      "shop": "#1F1A6E",
+      "bar": "#27B36A"
     }
   },
   "cityOrder": [
