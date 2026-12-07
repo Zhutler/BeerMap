@@ -31,12 +31,16 @@ for (const id of clients) {
         const { map, cluster, markers, places } = __beermap;
         return { places: places.length, markers: markers.length, inCluster: cluster.getLayers().length,
           listItems: document.querySelectorAll('#list .place').length,
-          zoom: map.getZoom(), minZoom: map.getMinZoom(), snap: map.options.zoomSnap };
+          zoom: map.getZoom(), minZoom: map.getMinZoom(), snap: map.options.zoomSnap, bounce: map.options.bounceAtZoomLimits, wheel: map.options.wheelPxPerZoomLevel };
       });
       expect(s.markers).toBe(s.places);
       expect(s.inCluster).toBe(s.places);
       expect(s.listItems).toBe(s.places);
       expect(s.snap).toBe(1);
+      // щипок дальше страны не сжимает карту в прямоугольник на жёлтом фоне (скрин владельца, Гонір)
+      expect(s.bounce).toBe(false);
+      // одно движение колеса = один уровень: иначе картинка сжимается в 4–16 раз и видно голый фон
+      expect(s.wheel).toBeGreaterThanOrEqual(120);
       expect(Number.isInteger(s.zoom), `зум ${s.zoom}`).toBe(true);
       expect(Number.isInteger(s.minZoom), `minZoom ${s.minZoom}`).toBe(true);
       expect(pageErrors).toEqual([]);
