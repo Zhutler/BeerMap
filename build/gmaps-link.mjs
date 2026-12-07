@@ -61,11 +61,19 @@ export function guessType(types = []) {
 }
 
 // «Дерибасівська вул.» → «вулиця Дерибасівська»: в таблице улица с типом впереди
-function normStreet(s) {
+export function normStreet(s) {
   const m = String(s || '').match(/^(.+?)\s+(вул|вулиця|пров|провулок|просп|проспект|бульв|бульвар|пл|площа)\.?$/i);
   if (!m) return String(s || '').trim();
   const full = { 'вул': 'вулиця', 'пров': 'провулок', 'просп': 'проспект', 'бульв': 'бульвар', 'пл': 'площа' }[m[2].toLowerCase()] || m[2].toLowerCase();
   return `${full} ${m[1]}`;
+}
+
+/** Улица и номер дома из карточки Google (только текст адреса, не координаты); null, если номера в карточке нет. */
+export function addressFromPlace(place) {
+  const route = comp(place, 'route')?.longText;
+  const num = String(comp(place, 'street_number')?.longText || '').replace(/^(будинок|буд\.?|дом|д\.)\s*/i, '').trim();
+  if (!route || !num) return null;
+  return { street: normStreet(route), house: num };
 }
 
 /** Карточка Places → поля строки таблицы (координаты из карточки: точка добавлена по ссылке Google). */
