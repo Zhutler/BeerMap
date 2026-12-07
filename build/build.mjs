@@ -15,7 +15,7 @@ import { resolveCities, locateAll, failureReport } from './geocode/chain.mjs';
 import { cacheKey } from './geocode/match.mjs';
 import { buildMask } from './mask.mjs';
 import { renderClient, toClientPlace } from './render.mjs';
-import { fillPlaceIds, placeUrl } from './places.mjs';
+import { fillPlaceIds, fillAddresses, placeUrl } from './places.mjs';
 import { fillHours } from './hours.mjs';
 import { existsSync } from 'node:fs';
 
@@ -94,6 +94,12 @@ for (const id of ids) {
         ...pr.errors.map(e => `- ошибка: ${e}`)].join('\n');
       console.warn(md); summary(md);
     }
+
+    // «б/н» в таблице, а карточка Google найдена: номер дома из карточки (на карту и в таблицу)
+    const ad = await fillAddresses({ client, places, cache: placeIds, env: offline ? {} : process.env, log: console.log });
+    save();
+    if (ad.filled.length) summary([`### 🏠 ${id}: номера домов из карточек Google`, '', ...ad.filled.map(x => `- строка ${x.p.row}, ${x.p.name}: ${x.from} → ${x.street}, ${x.house}`)].join('\n'));
+    if (ad.errors.length) console.warn(`Адреса из карточек, ошибки: ${ad.errors.slice(0, 3).join('; ')}`);
 
     // Часы работы из карточек Google («Відкрито зараз»); без ключа или офлайн: только кеш
     const hr = await fillHours({ places, cache: hoursCache, env: offline ? {} : process.env, log: console.log });

@@ -3,7 +3,8 @@
 // Координаты из Google на карту НЕ берём: только place_id для кнопки маршрута.
 //
 // Секреты: GOOGLE_PLACES_API_KEY (поиск), GOOGLE_SERVICE_ACCOUNT_JSON (запись в таблицу).
-import { openSheet, placesSearch, sheetIdFromUrl } from './google.mjs';
+import { openSheet, placesSearch, placeDetails, sheetIdFromUrl } from './google.mjs';
+import { addressFromPlace } from './gmaps-link.mjs';
 import { normText } from './geocode/match.mjs';
 
 export { sheetIdFromUrl };
@@ -101,6 +102,45 @@ export async function fillPlaceIds({ client, places, located, cities, cache, env
       toWrite.forEach(x => { delete cache[x.k].newInSheet; });
       res.written = toWrite.length;
       log(`  Таблица: записано place_id для ${toWrite.length} строк`);
+    } catch (e) { res.errors.push(e.message); }
+  }
+  return res;
+}
+
+/* ---------- «б/н» → номер дома из карточки Google ---------- */
+// Точку нашли по названию, а номера дома в таблице нет («б/н» или пусто): берём улицу и номер из уже найденной
+// карточки Google (только текст адреса; координаты остаются наши) и дописываем в таблицу клиента.
+// Кеш в data/placeids.json по ключу «addr|<place_id>»: карточку спрашиваем один раз; без номера повторяем через 30 дней.
+export const NO_HOUSE = /^(б\/н|бн|без номера|-|)$/i;
+
+export async function fillAddresses({ client, places, cache, env = process.env, details = placeDetails, log = () => {} }) {
+  const apiKey = env.GOOGLE_PLACES_API_KEY;
+  const res = { filled: [], errors: [] };
+  const today = new Date().toISOString().slice(0, 10);
+  for (const p of places) {
+    if (!p.placeId || !NO_HOUSE.test(String(p.house || '').trim())) continue;
+    const k = `addr|${p.placeId}`;
+    let hit = cache[k];
+    const stale = hit?.none && (Date.now() - Date.parse(hit.at)) / 864e5 >= NOT_FOUND_RETRY_DAYS;
+    if ((!hit || stale) && apiKey) {
+      try {
+        const a = addressFromPlace(await details(apiKey, p.placeId, ['id', 'addressComponents']));
+        hit = cache[k] = a ? { ...a, at: today } : { none: true, at: today };
+      } catch (e) { res.errors.push(`${p.name}: ${e.message}`); continue; }
+    }
+    if (!hit?.house) continue;
+    res.filled.push({ p, from: `${p.street}, ${p.house || '—'}`, street: hit.street, house: hit.house });
+    log(`  ✓ адрес из карточки: ${p.name}: ${p.street}, ${p.house || '—'} → ${hit.street}, ${hit.house}`);
+    p.street = hit.street; p.house = hit.house;
+  }
+  const sid = sheetIdFromUrl(client.sheetCsvUrl);
+  if (res.filled.length && env.GOOGLE_SERVICE_ACCOUNT_JSON && sid) {
+    try {
+      const sheet = await openSheet(env.GOOGLE_SERVICE_ACCOUNT_JSON, sid);
+      const header = await sheet.readHeader(), sc = header.indexOf('street'), hc = header.indexOf('house');
+      if (sc < 0 || hc < 0) throw new Error('в таблице нет колонок street/house');
+      await sheet.update(res.filled.flatMap(x => [{ row: x.p.row, col: sc, value: x.street }, { row: x.p.row, col: hc, value: x.house }]));
+      log(`  Таблица: адреса из карточек Google для ${res.filled.length} строк`);
     } catch (e) { res.errors.push(e.message); }
   }
   return res;
