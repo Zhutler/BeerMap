@@ -54,7 +54,17 @@ function brandStyle(gl) {
 // Колесом карта віддаляється анімацією: Leaflet стискає вже намальовану картинку вдвічі, і по краях видно голе тло
 // (у Гоніра яскраво-жовтий прямокутник). Тому малюємо підложку з запасом (на компʼютері, де є колесо) і маску з
 // великим запасом (це один полігон, дешево), а тло під картою кольору підложки, а не бренду.
-const WHEEL_PAD = matchMedia('(hover:hover) and (pointer:fine)').matches ? 0.5 : 0.15;
+// Запас лише там, де карту малює відеокарта: програмний WebGL (слабкі ноутбуки, машини перевірок) з ним гальмує.
+function softwareGL() {
+  try {
+    const g = document.createElement('canvas').getContext('webgl'); if (!g) return true;
+    const ext = g.getExtension('WEBGL_debug_renderer_info');
+    const r = ext ? String(g.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+    g.getExtension('WEBGL_lose_context')?.loseContext();
+    return /swiftshader|llvmpipe|software|basic render/i.test(r);
+  } catch (e) { return true; }
+}
+const WHEEL_PAD = matchMedia('(hover:hover) and (pointer:fine)').matches && !softwareGL() ? 0.5 : 0.15;
 document.getElementById('map').style.background = cfg.basemap.background;
 try {
   if (!L.maplibreGL || !window.maplibregl) throw new Error('no maplibre');
