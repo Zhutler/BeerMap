@@ -23,7 +23,12 @@
    Доступ: «Все, у кого есть ссылка: Читатель» (просит владелец) и «Редактор» для
    `beermap-bot@beermap-510413.iam.gserviceaccount.com` (Drive `share_file`).
    В `sheetCsvUrl`: `https://docs.google.com/spreadsheets/d/<ID>/export?format=csv`.
-3. Точки вносить через Sheets-коннектор: колонки `name, type(shop/bar), city, street (с типом: «вулиця …»),
+3. **Искать заведения через Google, а не OSM/веб-поиск** (из песочницы Google закрыт, но воркер ходит в Places):
+   `POST https://edit.dekupyty.com/api/bulk-resolve` `{client, key: <ключ владельца>, lines: ["Назва, Місто", "<ссылка>", …]}` (до 8 строк),
+   добавить найденное: `/api/bulk-add` `{client, key, build: false, items: [{placeId, type}]}`, потом одна быстрая сборка.
+   Ссылки `share.google` несут только название (без места): ищи «Назва, Місто» или проси `maps.app.goo.gl`.
+   Кандидат с другим названием или городом не добавлять без владельца.
+   Точки вносить через Sheets-коннектор: колонки `name, type(shop/bar), city, street (с типом: «вулиця …»),
    house, old_street, instagram, gmaps_url, place_id, lat, lng, note, active(так/ні/пусто)`.
 4. Бренд: логотип → `logo.jpg` 220px (ImageMagick `convert`), цвета с логотипа, подписи в `texts`.
    Превью ссылки 1200×630: `npm run og -- <id>` → `og.jpg` (повторить при смене лого или заголовка).
