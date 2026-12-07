@@ -207,3 +207,58 @@ img.cap{width:38px;height:38px;display:block}
 .embed .panel .head{display:none}
 .embed .mhead{display:none}
 @media (max-width:760px){.embed .toast{top:calc(env(safe-area-inset-top,0px) + 12px)}}
+
+/* ---------- «Детальніше»: про компанію і напої (client.json → about) ---------- */
+.about-btn{display:inline-flex;align-items:center;gap:6px;margin-top:8px;border:2px solid var(--navy);background:transparent;color:var(--navy);
+  border-radius:999px;padding:5px 12px 5px 9px;font:800 13px var(--font);cursor:pointer}
+.about-btn[hidden],.about-mini[hidden],#drinkBtn[hidden]{display:none!important}
+.about-mini{border:0;background:none;color:var(--navy);padding:4px;margin-left:-2px;cursor:pointer;display:grid}
+.about{border:2px solid var(--navy);border-radius:24px;box-shadow:0 6px 0 var(--navy);background:var(--paper);color:var(--navy);font-family:var(--font);
+  width:min(820px,calc(100vw - 32px));max-height:min(88vh,900px);padding:0;overflow:hidden}
+.about[open]{display:flex;flex-direction:column}
+.about::backdrop{background:color-mix(in srgb,var(--navy) 30%,transparent)}
+.about-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 24px 8px}
+.about-top h2{margin:0;font-size:24px;font-weight:900}
+.about .x{border:0;background:none;font-size:32px;line-height:1;color:var(--navy);cursor:pointer;padding:0 4px}
+#aboutBody{overflow:auto;padding:4px 24px 24px;overscroll-behavior:contain}
+.about .co{display:flex;gap:16px;align-items:center;margin-bottom:14px}
+.about .co img{width:84px;height:84px;border-radius:50%;flex:none;border:2px solid var(--line)}
+.about .lead{margin:0;font-size:16px;font-weight:700;line-height:1.4}
+.about .facts{list-style:none;display:flex;flex-wrap:wrap;gap:0;margin:0 0 14px;padding:0}
+.about .facts li{display:flex;align-items:center;gap:9px;padding:4px 16px 4px 0;margin-right:16px;border-right:1px solid var(--line);font-size:13px;font-weight:700;max-width:220px}
+.about .facts li:last-child{border-right:0}
+.about .facts svg{color:var(--orange);flex:none}
+.about .atext{margin:0 0 18px;font-size:14px;line-height:1.5;font-weight:500}
+.drinks-sec h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:19px;font-weight:900}
+.drinks-sec h3 span{color:var(--orange)}
+.drinks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.drink{position:relative;display:flex;gap:12px;background:#fff;border:2px solid var(--line);border-radius:18px;padding:12px;text-align:left;color:var(--navy);font-family:var(--font)}
+.drink img,.drink .nophoto{width:72px;height:112px;object-fit:contain;flex:none;border-radius:10px}
+.drink .nophoto{background:var(--cream)}
+.drink h4{margin:0 0 6px;font-size:16px;font-weight:900}
+.drink .tag{display:inline-block;background:color-mix(in srgb,var(--orange) 14%,#fff);color:var(--orange);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;margin-bottom:6px}
+.drink .meta{margin:0 0 6px;font-size:13px;font-weight:800}
+.drink .meta i{font-style:normal;color:var(--line);margin:0 4px}
+.drink p{margin:0;font-size:13px;line-height:1.4;font-weight:500}
+.drink .del{position:absolute;top:6px;right:8px;border:0;background:none;font-size:22px;color:var(--muted);cursor:pointer;line-height:1}
+.drink.add{justify-content:center;align-items:center;min-height:136px;border-style:dashed;border-color:var(--navy);font-weight:800;font-size:15px;cursor:pointer;background:transparent}
+.dform{grid-column:1/-1;display:flex;gap:14px;background:#fff;border:2px solid var(--navy);border-radius:18px;padding:14px}
+.dform>div{flex:1;min-width:0}
+.dform input:not([type=file]),.dform textarea{width:100%;border:2px solid var(--line);border-radius:12px;padding:9px 12px;font:600 14px var(--font);margin-bottom:8px;color:var(--navy);background:#fff}
+.dform .two{display:flex;gap:8px}
+.dform .ph{flex:none;width:120px;height:170px;border:2px dashed var(--navy);border-radius:14px;display:grid;place-items:center;text-align:center;font-weight:800;font-size:13px;cursor:pointer;overflow:hidden}
+.dform .ph img{width:100%;height:100%;object-fit:contain}
+.dform .acts{display:flex;gap:10px;justify-content:flex-end}
+.dform .acts button{border-radius:999px;padding:9px 16px;font:800 14px var(--font);cursor:pointer;border:2px solid var(--navy);background:transparent;color:var(--navy)}
+.dform .acts .primary{background:var(--orange);border-color:var(--orange);color:#fff}
+.dform .err{color:#B3261E;font-weight:700;margin:0 0 8px}
+.about .hint{color:var(--muted);font-size:14px}
+@media (max-width:700px){
+  .about{margin:auto auto 0;width:100vw;max-width:100vw;max-height:90vh;border-radius:22px 22px 0 0;border-bottom:0;box-shadow:none}
+  .about-top{padding:16px 16px 6px}.about-top h2{font-size:20px}
+  #aboutBody{padding:4px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+  .about .co img{width:64px;height:64px}
+  .about .facts li{border-right:0;padding-right:0;margin-right:14px}
+  .drinks{grid-template-columns:1fr}
+  .dform{flex-direction:column}.dform .ph{width:100%;height:140px}
+}

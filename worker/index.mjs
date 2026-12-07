@@ -12,6 +12,9 @@
 // POST /api/hit     { client, kind, place? }  (без ключа, sendBeacon) → 204: счётчик статистики
 // POST /api/stats   { client, key, days? }    → { ok, totals, byDay, topRoutes }
 // Заморожен (не платит $10/міс, worker/billing.mjs): check → { ok, frozen, contact }, остальное → 402 с объяснением.
+// «Детальніше» (worker/drinks.mjs): GET /api/drinks?client=id → { ok, drinks } · GET /api/drink-photo/<id> → картинка
+// POST /api/drink-add { client, key, title, style?, abv?, volume?, text?, photo? (data:URL) } → { ok, drink }
+// POST /api/drink-remove { client, key, id } → { ok }
 // GET  /api/frozen                            → { ok, frozen: [id] } (ночная сборка их пропускает)
 // POST /api/admin/list { adminKey }           → { ok, clients: [{ id, name, draft, status, changed, note, opens30 }] }
 // POST /api/admin/set  { adminKey, client, status: active|frozen, note? } → { ok }
@@ -24,6 +27,7 @@ import { resolveLink, resolveLine, placeToRow } from '../build/gmaps-link.mjs';
 import { openSheet, placeDetails, sheetIdFromUrl } from '../build/google.mjs';
 import { normText } from '../build/geocode/match.mjs';
 import { recordHit, readStats } from './stats.mjs';
+import { listDrinks, addDrink, removeDrink, drinkPhoto } from './drinks.mjs';
 import { getStatus, setStatus, listBilling, frozenClients, opensByClient, STATUSES } from './billing.mjs';
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
@@ -93,6 +97,16 @@ export async function handle(request, env) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   const path = new URL(request.url).pathname;
   if (request.method === 'GET' && path === '/') return json({ ok: true, service: 'beermap-edit' });
+  if (request.method === 'GET' && path === '/api/drinks') {
+    const id = new URL(request.url).searchParams.get('client');
+    if (!env.STATS || !await loadClient(id, env)) return fail('Карту не знайдено', 404);
+    return json({ ok: true, drinks: await listDrinks(env.STATS, id, new URL(request.url).origin) });
+  }
+  if (request.method === 'GET' && path.startsWith('/api/drink-photo/')) {
+    const ph = env.STATS && await drinkPhoto(env.STATS, path.split('/').pop());
+    if (!ph) return new Response('not found', { status: 404, headers: CORS });
+    return new Response(ph.bytes, { headers: { 'Content-Type': ph.type, 'Cache-Control': 'public, max-age=31536000, immutable', ...CORS } });
+  }
   if (request.method === 'GET' && path === '/api/frozen') return json({ ok: true, frozen: await frozenClients(env.STATS) });
   if (request.method !== 'POST' || !path.startsWith('/api/')) return fail('not found', 404);
 
@@ -216,6 +230,16 @@ export async function handle(request, env) {
         await sheet.update([{ row: hit.row, col: ac, value: 'ні' }]);
         const built = await triggerBuild(env, body.client);
         return json({ ok: true, row: hit.row, built });
+      }
+      case '/api/drink-add': {
+        if (!env.STATS) return fail('База не підключена.', 503);
+        const r = await addDrink(env.STATS, body.client, body);
+        if (r.error) return fail(r.error, 422);
+        return json({ ok: true, drink: r });
+      }
+      case '/api/drink-remove': {
+        if (!env.STATS) return fail('База не підключена.', 503);
+        return await removeDrink(env.STATS, body.client, body.id) ? json({ ok: true }) : fail('Цього напою вже немає.', 404);
       }
       default: return fail('not found', 404);
     }

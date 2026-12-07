@@ -56,6 +56,11 @@ export function loadClient(id) {
   if (!MARKER_SHAPES.includes(c.marker.shape)) errs.push(`marker.shape «${c.marker.shape}» (есть: ${MARKER_SHAPES.join(', ')})`);
   if (!Array.isArray(c.countries) || !c.countries.length) errs.push('countries');
   // Доставка/интернет-магазин (необязательно): кнопка «Замовити з доставкою» на карте
+  // «Детальніше» (необязательно): about.lead + about.text, факты с иконками; напитки владелец ведёт сам (worker/drinks.mjs)
+  if (c.about != null) {
+    if (!c.about.lead || !c.about.text) errs.push('about.lead и about.text');
+    for (const f of c.about.facts || []) if (!['calendar', 'pin', 'bottle'].includes(f.icon) || !f.text) errs.push('about.facts: { icon: calendar|pin|bottle, text }');
+  }
   if (c.order != null && !/^https:\/\/\S+$/.test(c.order.url || '')) errs.push('order.url (ссылка https на магазин или приложение)');
   if (c.editKeyHash != null && !/^[0-9a-f]{64}$/.test(c.editKeyHash)) errs.push('editKeyHash (sha256, создаётся npm run edit-link)');
   if (errs.length) throw new Error(`${path}: не заполнено или неверно: ${errs.join(', ')}`);

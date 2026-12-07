@@ -88,6 +88,7 @@ export function renderClient({ client: c, places, cities, mask, outDir }) {
       marker: c.marker, markerImg: { bar: c.images.markerBar || '', shop: c.images.markerShop || '' }, clusterImg: c.images.cluster || '', fontFamily: c.font.family, nearIcon: c.images.near || NEAR_FALLBACK, meIcon: c.images.me || '',
       // кнопка «Додати точку» (личная ссылка ?edit=): адрес воркера, если он опубликован
       filterShop: c.texts.filterShop, filterBar: c.texts.filterBar,
+      about: c.about ? { title: c.about.title || 'Детальніше про компанію', lead: c.about.lead, text: c.about.text, facts: c.about.facts || [], drinksTitle: c.about.drinksTitle || 'Спробуйте наші напої' } : null,
       order: c.order ? { url: c.order.url, label: c.order.label || 'Замовити з доставкою' } : null,
       id: c.id, pageUrl: `${SITE_URL}/${c.id}/`, editApi: c.editKeyHash ? (process.env.BEERMAP_EDIT_API || '') : '',
     },
