@@ -943,6 +943,8 @@ document.addEventListener('click', e => { if (e.target.closest('a.order, a.act')
 /* ---------- лічильники відвідувань: тільки на справжньому сайті, без власника й автотестів ---------- */
 const COUNT = (() => {
   if (!cfg.editApi || EDIT_KEY) return false; // власник своїми переглядами статистику не накручує
+  // карта-приклад, вбудована в наш же сайт (лендинг dekupyty.com), не рахується; на сайті самого клієнта рахується
+  try { if (window.top !== window && window.top.location.origin === location.origin) return false; } catch (e) { /* чужий сайт: батька не видно, рахуємо */ }
   if (window.__beermapCountAnywhere) return true; // для автотестів
   try { return !navigator.webdriver && location.origin === new URL(cfg.pageUrl).origin; } catch (e) { return false; }
 })();
