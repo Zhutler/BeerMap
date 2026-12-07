@@ -160,6 +160,25 @@
   ],
   "at": "2026-12-06"
  },
+ "honir|edison pub|львів|вулиця валова|23": {
+  "notFound": true,
+  "reason": "«Трапезна Ідей»: другое название; «Човен»: другое название",
+  "candidates": [
+   {
+    "id": "ChIJWYb19WvdOkcR5K1JzsOLf9s",
+    "name": "Трапезна Ідей",
+    "address": "18A, вулиця Валова, Львів, Львівська область, 79000",
+    "distanceM": 75
+   },
+   {
+    "id": "ChIJAbj7GG3dOkcR0s8zi_qUsgE",
+    "name": "Човен",
+    "address": "вулиця Вірменська, 33, Львів, Львівська область, 79024",
+    "distanceM": 334
+   }
+  ],
+  "at": "2026-12-07"
+ },
  "honir|father's|рівне|вулиця степана бандери|б/н": {
   "placeId": "ChIJMWHfkkUTL0cRF4gOb6X0w60",
   "googleName": "Father",
