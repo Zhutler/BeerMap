@@ -883,6 +883,8 @@ document.addEventListener('click', async e => {
 if (EDIT_KEY && cfg.editApi) {
   api('check').then(r => {
     if (!r.ok) { say(r.error, 9000); try { localStorage.removeItem(EDIT_STORE); } catch (e) { /* */ } return; }
+    // абонплату не продовжено: карта працює для всіх, а редагування для власника вимкнене (ключ лишаємо: продовжить, і все повернеться)
+    if (r.frozen) { document.documentElement.classList.add('frozen'); say(r.message, 15000, r.contact && { href: r.contact, text: 'Продовжити' }); return; }
     editOn = true; editInstant = r.instant !== false;
     ['addBtn', 'fabAdd'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = openAdd; });
     if (r.stats) ['statsBtn', 'fabStats'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = openStats; });

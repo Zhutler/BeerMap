@@ -67,6 +67,8 @@ h2{font-size:clamp(28px,3.4vw,40px);font-weight:900;line-height:1.1;margin:0 0 1
 .tag{display:inline-block;background:var(--amber);color:#fff;border-radius:999px;padding:4px 12px;font-weight:800;font-size:13px;margin-bottom:10px}
 .big{font-size:clamp(30px,3.6vw,42px);font-weight:900;margin:4px 0}
 .big small{font-size:.45em;font-weight:700;color:var(--ink2)}
+.forever{font-weight:700;color:var(--ink2);margin:-2px 0 12px}
+.tier.main .forever{color:#fff}
 .big2{font-size:22px;font-weight:800;color:var(--ink2);margin-bottom:4px}
 details{background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px 20px;margin-bottom:12px}
 summary{font-weight:800;cursor:pointer;font-size:17px}
@@ -110,7 +112,7 @@ section.alt{position:relative}
 .card.good h3::before{content:"🍺 "}
 .tier{position:relative}
 .tier.main{background:var(--amber);border-color:var(--ink);color:#fff}
-.tier.main .pts,.tier.main .big small,.tier.main .big2{color:#fff}
+.tier.main .pts,.tier.main .big small,.tier.main .forever,.tier.main .big2{color:#fff}
 .tier.main .tag{position:absolute;top:-14px;right:18px;background:var(--ink);margin:0}
 .ex{transform:rotate(-.4deg)}
 .final.dark{background:var(--ink);color:#fff}
@@ -221,18 +223,21 @@ footer{background:var(--ink);color:#8C8678;padding-top:0}
       <div class="card tier main">
         <span class="tag">Найчастіше</span>
         <h3>Броварня</h3><small class="pts">до 70 точок</small>
-        <div class="big">$50 <small>підключення</small></div>
-        <div class="big2">+ $10 на місяць</div>
+        <div class="big">$50</div>
+        <div class="forever">карта ваша назавжди</div>
+        <div class="big2">+ $10 на місяць за оновлення</div>
       </div>
       <div class="card tier">
         <h3>Мережа</h3><small class="pts">70–200 точок</small>
-        <div class="big">$100 <small>підключення</small></div>
-        <div class="big2">+ $20 на місяць</div>
+        <div class="big">$100</div>
+        <div class="forever">карта ваша назавжди</div>
+        <div class="big2">+ $20 на місяць за оновлення</div>
       </div>
       <div class="card tier">
         <h3>Великий виробник</h3><small class="pts">понад 200 точок</small>
         <div class="big">від $200</div>
-        <div class="big2">від $40 на місяць</div>
+        <div class="forever">карта ваша назавжди</div>
+        <div class="big2">від $40 на місяць за оновлення</div>
       </div>
     </div>
     <div class="price">
@@ -244,7 +249,7 @@ footer{background:var(--ink);color:#8C8678;padding-top:0}
           <li>Додавання точок з телефона, списком з Excel</li>
           <li>Години роботи, «Відкрито зараз», кнопка доставки</li>
           <li>QR-коди на місто, код для вашого сайту, статистика</li>
-          <li>Хостинг, оновлення й підтримка: на нас</li>
+          <li>Нові функції карти, хостинг і підтримка: на нас</li>
         </ul>
       </div>
       <div class="card">
@@ -261,6 +266,7 @@ footer{background:var(--ink);color:#8C8678;padding-top:0}
     <h2>Питання</h2>
     <details><summary>Мені треба щось встановлювати чи вчитись?</summary><p>Ні. Карта відкривається за посиланням у будь-якому браузері. Точки ви додаєте зі свого особистого посилання: вставили посилання з Google Maps, натиснули «Додати».</p></details>
     <details><summary>А якщо в мене 200 точок по всій країні?</summary><p>Вставляєте список з Excel, ми знаходимо кожну точку в Google і показуємо, що знайшли. Ви перевіряєте й додаєте одним натисканням.</p></details>
+    <details><summary>А якщо я перестану платити щомісяця?</summary><p>Карта залишається вашою і працює далі: посилання, QR-коди й карта на сайті не зламаються. Вона просто «застигне» в останньому оплаченому стані: без додавання точок, оновлення годин роботи й нових функцій. Продовжите, і все оновиться саме.</p></details>
     <details><summary>Можна поставити карту на свій сайт?</summary><p>Так, ви отримаєте готовий код для Tilda, Wix, WordPress. Карта на сайті оновлюється разом з основною.</p></details>
     <details><summary>Що бачать гості, у яких немає точки в місті?</summary><p>Чесне «у вашому місті поки немає» і найближчу точку з відстанню. Ніякого списку з іншого кінця країни.</p></details>
   </div>
