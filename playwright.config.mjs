@@ -4,6 +4,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 60_000,
+  fullyParallel: true, // CI делит тесты на 4 машины по одному тесту, а не по файлам (иначе тяжёлые файлы тянут 15 минут)
   retries: 0,
   workers: process.env.CI ? 3 : undefined, // у машины GitHub 4 ядра; 3 потока, чтобы WebGL не душил процессор
   reporter: [['list'], ['html', { open: 'never' }]],
