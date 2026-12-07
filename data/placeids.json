@@ -600,5 +600,18 @@
    }
   ],
   "at": "2026-10-02"
+ },
+ "test-drinks|vasco craft beer|харків|вулиця університетська|29": {
+  "notFound": true,
+  "reason": "«Vasco Craft Beer»: 1273 м от нашей точки",
+  "candidates": [
+   {
+    "id": "ChIJLXmp5AChJ0ERl9uLJtnoKRA",
+    "name": "Vasco Craft Beer",
+    "address": "вулиця Сумська, 25, Харків, Харківська область, 61057",
+    "distanceM": 1273
+   }
+  ],
+  "at": "2026-12-07"
  }
 }
