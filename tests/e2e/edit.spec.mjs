@@ -147,6 +147,28 @@ test('счётчики: посетитель шлёт «открыл» и «ма
   expect(hits).toEqual([]);
 });
 
+test('счётчики: карта-пример внутри нашего лендинга не накручивает клиенту «открытия»', async ({ page }) => {
+  // Баг из жизни: лендинг dekupyty.com встраивает карту Loca Deserta дважды, каждый заход на главную давал дяде +2 «відкриття»
+  const api = await (async () => { await page.goto(`/${ID}/`); return page.evaluate(() => JSON.parse(document.getElementById('map-data').textContent).cfg.editApi); })();
+  test.skip(!api, 'сборка без BEERMAP_EDIT_API');
+  const hits = [];
+  await page.route(`${api}/api/**`, async route => {
+    if (route.request().url().endsWith('/api/hit')) hits.push(JSON.parse(route.request().postData()));
+    await route.fulfill({ status: 204, body: '', headers: { 'Access-Control-Allow-Origin': '*' } });
+  });
+  await page.addInitScript(() => { window.__beermapCountAnywhere = true; }); // как на настоящем сайте
+  await page.route('**/landing-test.html', route => route.fulfill({ contentType: 'text/html; charset=utf-8',
+    body: `<!doctype html><iframe src="/${ID}/?embed=1" width="400" height="600"></iframe><iframe src="/${ID}/?embed=1" width="400" height="600"></iframe>` }));
+  await page.goto('/landing-test.html');
+  await expect.poll(() => page.frames().filter(f => f.url().includes('embed=1')).length).toBe(2);
+  for (const f of page.frames().filter(f => f.url().includes('embed=1'))) await f.waitForFunction(() => window.__beermap);
+  await page.waitForTimeout(800);
+  expect(hits, 'встроенная в наш же сайт карта не считается').toEqual([]);
+  // сама карта по ссылке по-прежнему считается
+  await page.goto(`/${ID}/`); await page.waitForFunction(() => window.__beermap);
+  await expect.poll(() => hits.map(h => h.kind)).toContain('open');
+});
+
 test('владелец: «Додати списком» из Excel, проверка списка, выбор из похожих, одна отправка', async ({ page, isMobile }) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   const calls = await openEdit(page);
