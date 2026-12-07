@@ -31,12 +31,14 @@ for (const id of clients) {
         const { map, cluster, markers, places } = __beermap;
         return { places: places.length, markers: markers.length, inCluster: cluster.getLayers().length,
           listItems: document.querySelectorAll('#list .place').length,
-          zoom: map.getZoom(), minZoom: map.getMinZoom(), snap: map.options.zoomSnap };
+          zoom: map.getZoom(), minZoom: map.getMinZoom(), snap: map.options.zoomSnap, bounce: map.options.bounceAtZoomLimits };
       });
       expect(s.markers).toBe(s.places);
       expect(s.inCluster).toBe(s.places);
       expect(s.listItems).toBe(s.places);
       expect(s.snap).toBe(1);
+      // щипок дальше страны не сжимает карту в прямоугольник на жёлтом фоне (скрин владельца, Гонір)
+      expect(s.bounce).toBe(false);
       expect(Number.isInteger(s.zoom), `зум ${s.zoom}`).toBe(true);
       expect(Number.isInteger(s.minZoom), `minZoom ${s.minZoom}`).toBe(true);
       expect(pageErrors).toEqual([]);

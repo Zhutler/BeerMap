@@ -26,7 +26,8 @@ const pad = n => isMobile() ? { paddingTopLeft: [20, EMBED ? 20 : 70], paddingBo
 
 /* ---------- map ---------- */
 // markercluster не дружить із дробовим зумом: тільки цілі рівні
-const map = L.map('map', { zoomControl: true, attributionControl: true, zoomSnap: 1, zoomDelta: 1, worldCopyJump: false }).setView([48.5, 31], 6);
+// bounceAtZoomLimits: false: щипком не «провалюємось» далі країни (карта стискалась у прямокутник на тлі маски)
+const map = L.map('map', { zoomControl: true, attributionControl: true, zoomSnap: 1, zoomDelta: 1, worldCopyJump: false, bounceAtZoomLimits: false }).setView([48.5, 31], 6);
 const ATTR = '&copy; <a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 function useOsmFallback() { L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map); }
 // Прибираємо всі заклади з підложки й перефарбовуємо під бренд
