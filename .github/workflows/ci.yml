@@ -1,15 +1,50 @@
 name: Проверки
 
 # Без сети и без публикации: unit-тесты и Playwright на тестовой таблице с примерными координатами.
+# Быстро: браузерные тесты на 4 машинах параллельно; правки только текстов (*.md, .claude/) их не запускают;
+# новый пуш отменяет прогон старого коммита. Итог одной галочкой «test».
+# Только pull_request: раньше ещё и push в ветку запускал второй такой же прогон на каждый коммит.
 on:
   pull_request:
-  push:
-    branches-ignore: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  test:
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      e2e: ${{ steps.changes.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: changes
+        name: Нужны ли браузерные тесты
+        run: |
+          base=${{ github.event.pull_request.base.sha || 'HEAD~1' }}
+          files=$(git diff --name-only "$base" HEAD || echo all)
+          echo "$files"
+          if [ -n "$files" ] && ! echo "$files" | grep -qvE '(\.md$|^\.claude/|^LICENSE$)'; then echo "e2e=false" >> "$GITHUB_OUTPUT"; else echo "e2e=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  e2e:
+    needs: unit
+    if: needs.unit.outputs.e2e == 'true'
     runs-on: ubuntu-24.04   # Playwright 1.56 не поддерживает ubuntu-latest (26.04)
-    timeout-minutes: 30
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -17,7 +52,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
       - name: Офлайн-сборка из фикстур (все клиенты с tests/fixtures/<id>.csv)
         env:
           BEERMAP_EDIT_API: https://edit.test   # «Додати точку»: в тестах воркер подменён
@@ -32,12 +66,22 @@ jobs:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npx playwright install --with-deps chromium
-      - name: Playwright
-        run: FIXTURE_HOURS=1 CLIENTS=$(ls tests/fixtures/*.csv | xargs -n1 basename | sed 's/\.csv$//' | paste -sd, -) npx playwright test
+      - name: Playwright (часть ${{ matrix.shard }} из 4)
+        run: FIXTURE_HOURS=1 CLIENTS=$(ls tests/fixtures/*.csv | xargs -n1 basename | sed 's/\.csv$//' | paste -sd, -) npx playwright test --shard=${{ matrix.shard }}/4
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.shard }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  # одна итоговая галочка с прежним именем: зелёная, если unit прошли и браузерные прошли или не понадобились
+  test:
+    needs: [unit, e2e]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo "unit: ${{ needs.unit.result }}, e2e: ${{ needs.e2e.result }}"
+          [ "${{ needs.unit.result }}" = success ] && { [ "${{ needs.e2e.result }}" = success ] || [ "${{ needs.e2e.result }}" = skipped ]; }
