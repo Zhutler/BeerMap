@@ -52,6 +52,18 @@ test('чужой или старый ключ: кнопки нет, понятн
   await expect(page.locator(isMobile ? '#toast' : '#status')).toContainText('застаріло');
 });
 
+test('не продлил абонплату: кнопок нет, объясняем почему и куда писать, ключ не стираем', async ({ page, isMobile }) => {
+  const message = 'Ви не можете вносити зміни на карту, оскільки послугу не продовжено. Карта для відвідувачів працює як і раніше.';
+  await openEdit(page, { check: { ok: true, frozen: true, message, contact: 'https://t.me/Zhuuk' } });
+  await expect(addButton(page, isMobile)).toBeHidden();
+  await expect(page.locator(isMobile ? '#fabStats' : '#statsBtn')).toBeHidden();
+  const note = page.locator(isMobile ? '#toast' : '#status');
+  await expect(note).toContainText('послугу не продовжено');
+  await expect(note.locator('a.act')).toHaveAttribute('href', 'https://t.me/Zhuuk');
+  expect(await page.evaluate(id => localStorage.getItem(`beermap-edit:${id}`), ID), 'продлит, и та же ссылка снова заработает').toBe('k');
+  expect(await page.evaluate(() => __beermap.places.length)).toBeGreaterThan(0); // карта для гостей на месте
+});
+
 test('владелец: вставил ссылку → превью на карте → выбрал тип → добавил', async ({ page, isMobile }) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   const calls = await openEdit(page);

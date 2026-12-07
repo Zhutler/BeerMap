@@ -7,6 +7,8 @@ workers_dev = true
 [vars]
 REPO = "zhutler/BeerMap"
 BRANCH = "main"
+# Админка сервиса dekupyty.com/admin/: здесь только sha256 ключа, сам ключ у владельца сервиса
+ADMIN_KEY_HASH = "3ffc6b71c505fc690dc284767c13dc4f2a4db6a2a5e62a8e591544d793dd78d1"
 
 # Статистика карт (открытия, маршруты): база создана через Cloudflare, схема в worker/stats.mjs
 [[d1_databases]]

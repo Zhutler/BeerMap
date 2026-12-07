@@ -65,6 +65,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     mkdirSync(join(site, 'landing'), { recursive: true });
     writeFileSync(join(site, 'landing', 'index.html'), redirectHtml(`${SITE_URL}/`));
   }
+  // Админка сервиса (dekupyty.com/admin/): список клиентов и заморозка за неуплату; ключ только у владельца сервиса
+  if (existsSync('admin/index.html')) {
+    rmSync(join(site, 'admin'), { recursive: true, force: true });
+    mkdirSync(join(site, 'admin'), { recursive: true });
+    cpSync('admin/index.html', join(site, 'admin', 'index.html'));
+  }
   console.log(commitPush(site, 'site', `Публикация: ${ids.join(', ')}`) ? `site: обновлено ${ids.join(', ')}` : 'site: изменений нет');
 
   // --- 2. gh-pages: только переадресации на dekupyty.com

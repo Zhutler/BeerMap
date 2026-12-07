@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Админка Де купити</title>
+<style>
+:root{--ink:#1F2430;--ink2:#4A5060;--paper:#FBF8F2;--cream:#F2ECE0;--amber:#E0892B;--line:#E4DCCB;--muted:#7A7468;--ok:#2E7D32;--ice:#2B6CB0}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);background:var(--paper)}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:24px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 20px}
+.sum{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.sum b{display:block;font-size:24px}
+.sum div{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 16px;min-width:120px}
+.c{background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px;display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:center}
+.c.frozen{border-color:var(--ice);background:#F3F7FC}
+.c h3{margin:0;font-size:17px}
+.c h3 a{color:inherit}
+.meta{color:var(--ink2);font-size:13px}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin-left:6px;vertical-align:2px}
+.badge.active{background:#E3F2E5;color:var(--ok)}
+.badge.frozen{background:#DCE8F6;color:var(--ice)}
+.badge.draft{background:var(--cream);color:var(--muted)}
+button{font:inherit;font-weight:700;border-radius:999px;padding:9px 16px;border:2px solid var(--ink);background:#fff;cursor:pointer}
+button.freeze{border-color:var(--ice);color:var(--ice)}
+button.unfreeze{background:var(--ok);border-color:var(--ok);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+.key{background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px}
+.key input{width:100%;font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:10px;margin:8px 0}
+.err{color:#B3261E;font-weight:600}
+@media (max-width:560px){.c{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Клиенты</h1>
+  <p class="sub">$50 – карта клиента навсегда. $10/мес – обновления. Заморозка: карта работает как в последний оплаченный день, его ссылка для редактирования ничего не меняет, ночная сборка его пропускает.</p>
+  <div id="app"></div>
+</div>
+<script>
+const API = 'https://edit.dekupyty.com';
+const STORE = 'beermap-admin';
+const app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// ключ приходит в #фрагменте (не уходит на сервер и в логи), дальше живёт в этом браузере
+let KEY = (() => {
+  const h = location.hash.slice(1);
+  if (h) { try { localStorage.setItem(STORE, h); } catch (e) {} history.replaceState(null, '', location.pathname); return h; }
+  try { return localStorage.getItem(STORE) || ''; } catch (e) { return ''; }
+})();
+async function call(action, body = {}) {
+  try {
+    const r = await fetch(`${API}/api/admin/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ adminKey: KEY, ...body }) });
+    return await r.json().catch(() => ({ ok: false, error: `Ошибка сервера (${r.status})` }));
+  } catch (e) { return { ok: false, error: 'Нет связи' }; }
+}
+function askKey(msg = '') {
+  app.innerHTML = `<div class="key"><b>Ключ админки</b><input id="k" type="password" autocomplete="off" placeholder="ключ">
+    <button id="go">Войти</button>${msg ? `<p class="err">${esc(msg)}</p>` : ''}</div>`;
+  document.getElementById('go').onclick = () => { KEY = document.getElementById('k').value.trim(); try { localStorage.setItem(STORE, KEY); } catch (e) {} load(); };
+}
+async function load() {
+  if (!KEY) return askKey();
+  app.innerHTML = '<p class="sub">Загружаю…</p>';
+  const r = await call('list');
+  if (!r.ok) return askKey(r.error);
+  const cl = r.clients.sort((a, b) => (a.draft - b.draft) || a.name.localeCompare(b.name));
+  const live = cl.filter(c => !c.draft), act = live.filter(c => c.status === 'active').length;
+  app.innerHTML = `<div class="sum"><div><b>${act}</b>платят</div><div><b>${live.length - act}</b>заморожены</div><div><b>${cl.length - live.length}</b>черновики</div></div>` +
+    cl.map(c => `<div class="c ${c.status}">
+      <div><h3><a href="https://dekupyty.com/${esc(c.id)}/" target="_blank" rel="noopener">${esc(c.name)}</a>
+        <span class="badge ${c.draft ? 'draft' : c.status}">${c.draft ? 'черновик' : c.status === 'frozen' ? '❄ заморожен' : 'платит'}</span></h3>
+        <div class="meta">${esc(c.id)} · открытий за 30 дней: ${c.opens30}${c.changed ? ` · статус с ${esc(c.changed)}` : ''}${c.note ? ` · ${esc(c.note)}` : ''}</div></div>
+      <div>${c.status === 'frozen' ? `<button class="unfreeze" data-id="${esc(c.id)}" data-to="active">Разморозить</button>`
+        : `<button class="freeze" data-id="${esc(c.id)}" data-to="frozen">Заморозить</button>`}</div></div>`).join('');
+}
+app.addEventListener('click', async e => {
+  const b = e.target.closest('button[data-to]'); if (!b) return;
+  const freeze = b.dataset.to === 'frozen';
+  const note = freeze ? prompt('Заметка (необязательно), например «не оплатил декабрь»:', '') : '';
+  if (note === null) return;
+  b.disabled = true;
+  const r = await call('set', { client: b.dataset.id, status: b.dataset.to, note });
+  if (!r.ok) { alert(r.error); b.disabled = false; return; }
+  load();
+});
+load();
+</script>
+</body>
+</html>
