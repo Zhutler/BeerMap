@@ -29,7 +29,14 @@ const citiesPath = opt('--cities') || 'data/cities.json';
 const outRoot = opt('--out') || 'dist';
 const placeIdsPath = opt('--placeids') || 'data/placeids.json';
 const hoursPath = opt('--hours') || 'data/hours.json';
-const ids = args.length ? args : listClients();
+let ids = args.length ? args : listClients();
+// Заморожены (не продлили $10/міс, worker/billing.mjs): общая сборка их пропускает, на сайте остаётся последняя версия
+if (!args.length && !offline && process.env.BEERMAP_EDIT_API) {
+  try {
+    const { frozen = [] } = await (await fetch(`${process.env.BEERMAP_EDIT_API}/api/frozen`, { signal: AbortSignal.timeout(15000) })).json();
+    if (frozen.length) { console.log(`Заморожены, пропускаем: ${frozen.join(', ')}`); ids = ids.filter(id => !frozen.includes(id)); }
+  } catch (e) { console.warn(`Список замороженных недоступен (${e.message}): собираем всех`); }
+}
 if (csvFile && ids.length !== 1) { console.error('--csv работает только с одним клиентом'); process.exit(2); }
 
 const readJson = p => JSON.parse(readFileSync(p, 'utf8'));

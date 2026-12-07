@@ -11,6 +11,11 @@
 //   (пачками: у бесплатного Cloudflare не больше 50 запросов наружу за вызов)
 // POST /api/hit     { client, kind, place? }  (без ключа, sendBeacon) → 204: счётчик статистики
 // POST /api/stats   { client, key, days? }    → { ok, totals, byDay, topRoutes }
+// Заморожен (не платит $10/міс, worker/billing.mjs): check → { ok, frozen, contact }, остальное → 402 с объяснением.
+// GET  /api/frozen                            → { ok, frozen: [id] } (ночная сборка их пропускает)
+// POST /api/admin/list { adminKey }           → { ok, clients: [{ id, name, draft, status, changed, note, opens30 }] }
+// POST /api/admin/set  { adminKey, client, status: active|frozen, note? } → { ok }
+//   Ключ админки сервиса: в wrangler.toml только sha256 (ADMIN_KEY_HASH), сам ключ у владельца сервиса.
 //
 // Секреты воркера (кладёт CI из секретов GitHub): GOOGLE_PLACES_API_KEY, GOOGLE_SERVICE_ACCOUNT_JSON,
 // DISPATCH_TOKEN (GitHub Actions: write: сборка сразу; без него точка появится после ночной сборки).
@@ -19,6 +24,7 @@ import { resolveLink, resolveLine, placeToRow } from '../build/gmaps-link.mjs';
 import { openSheet, placeDetails, sheetIdFromUrl } from '../build/google.mjs';
 import { normText } from '../build/geocode/match.mjs';
 import { recordHit, readStats } from './stats.mjs';
+import { getStatus, setStatus, listBilling, frozenClients, opensByClient, STATUSES } from './billing.mjs';
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS } });
@@ -40,6 +46,36 @@ const COLS = ['name', 'type', 'city', 'street', 'house', 'old_street', 'instagra
 const isOff = v => /^(false|ні|нет|no|0|n)$/i.test(String(v ?? '').trim());
 const same = (a, b) => normText(a) === normText(b);
 
+const FROZEN = 'Ви не можете вносити зміни на карту, оскільки послугу не продовжено. Карта для відвідувачів працює як і раніше.';
+const contact = env => env.CONTACT || 'https://t.me/Zhuuk';
+
+async function listClientIds(env) {
+  const repo = env.REPO || 'zhutler/BeerMap', branch = env.BRANCH || 'main';
+  const r = await fetch(`https://api.github.com/repos/${repo}/contents/clients?ref=${branch}`, { headers: { 'User-Agent': 'beermap-edit', Accept: 'application/vnd.github+json' } });
+  if (!r.ok) throw new Error(`github contents ${r.status}`);
+  return (await r.json()).filter(x => x.type === 'dir').map(x => x.name);
+}
+
+async function admin(path, body, env) {
+  if (!env.ADMIN_KEY_HASH || !body.adminKey || await hashKey(body.adminKey) !== env.ADMIN_KEY_HASH) return fail('Невірний ключ адмінки.', 403);
+  if (!env.STATS) return fail('База не підключена.', 503);
+  if (path === '/api/admin/list') {
+    const [ids, billing, opens] = await Promise.all([listClientIds(env), listBilling(env.STATS), opensByClient(env.STATS, 30)]);
+    const clients = await Promise.all(ids.map(async id => {
+      const c = await loadClient(id, env) || {};
+      return { id, name: c.name || id, draft: !!c.draft, status: billing[id]?.status || 'active', changed: billing[id]?.changed || '', note: billing[id]?.note || '', opens30: opens[id] || 0 };
+    }));
+    return json({ ok: true, clients });
+  }
+  if (path === '/api/admin/set') {
+    if (!STATUSES.includes(body.status)) return fail('status: active або frozen');
+    if (!await loadClient(body.client, env)) return fail('Карту не знайдено', 404);
+    await setStatus(env.STATS, body.client, body.status, body.note || '');
+    return json({ ok: true });
+  }
+  return fail('not found', 404);
+}
+
 async function triggerBuild(env, client) {
   if (!env.DISPATCH_TOKEN) return false;
   const repo = env.REPO || 'zhutler/BeerMap';
@@ -55,10 +91,14 @@ export async function handle(request, env) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   const path = new URL(request.url).pathname;
   if (request.method === 'GET' && path === '/') return json({ ok: true, service: 'beermap-edit' });
+  if (request.method === 'GET' && path === '/api/frozen') return json({ ok: true, frozen: await frozenClients(env.STATS) });
   if (request.method !== 'POST' || !path.startsWith('/api/')) return fail('not found', 404);
 
   let body;
   try { body = await request.json(); } catch { return fail('bad json'); }
+  if (path.startsWith('/api/admin/')) {
+    try { return await admin(path, body, env); } catch (e) { console.error(e); return fail('Технічна помилка.', 502); }
+  }
   const client = await loadClient(body.client, env);
   if (!client) return fail('Карту не знайдено', 404);
   if (path === '/api/hit') { // посетители карты: без ключа, ответ не нужен
@@ -69,8 +109,11 @@ export async function handle(request, env) {
   const sid = sheetIdFromUrl(client.sheetCsvUrl);
 
   try {
+    const frozen = await getStatus(env.STATS, body.client) === 'frozen';
+    if (frozen && path !== '/api/check') return json({ ok: false, frozen: true, error: FROZEN, contact: contact(env) }, 402);
     switch (path) {
-      case '/api/check': return json({ ok: true, name: client.name, instant: !!env.DISPATCH_TOKEN, stats: !!env.STATS });
+      case '/api/check': return frozen ? json({ ok: true, frozen: true, name: client.name, message: FROZEN, contact: contact(env) })
+        : json({ ok: true, name: client.name, instant: !!env.DISPATCH_TOKEN, stats: !!env.STATS });
       case '/api/stats': {
         if (!env.STATS) return fail('Статистика ще не підключена.', 503);
         return json({ ok: true, ...await readStats(env.STATS, body.client, Math.min(Math.max(+body.days || 30, 1), 365)) });
