@@ -26,8 +26,9 @@ const pad = n => isMobile() ? { paddingTopLeft: [20, EMBED ? 20 : 70], paddingBo
 
 /* ---------- map ---------- */
 // markercluster не дружить із дробовим зумом: тільки цілі рівні
-// bounceAtZoomLimits: false: щипком не «провалюємось» далі країни (карта стискалась у прямокутник на тлі маски)
-const map = L.map('map', { zoomControl: true, attributionControl: true, zoomSnap: 1, zoomDelta: 1, worldCopyJump: false, bounceAtZoomLimits: false }).setView([48.5, 31], 6);
+// bounceAtZoomLimits: false: щипком не «провалюємось» далі країни; wheelPxPerZoomLevel 120: один рух колеса = один
+// рівень (а не 2–4 одразу: картинка стискалась у 4–16 разів і лишала жовтий прямокутник на тлі)
+const map = L.map('map', { zoomControl: true, attributionControl: true, zoomSnap: 1, zoomDelta: 1, worldCopyJump: false, bounceAtZoomLimits: false, wheelPxPerZoomLevel: 120 }).setView([48.5, 31], 6);
 const ATTR = '&copy; <a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 function useOsmFallback() { L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map); }
 // Прибираємо всі заклади з підложки й перефарбовуємо під бренд
@@ -50,9 +51,14 @@ function brandStyle(gl) {
     } catch (e) { /* шар без такої властивості */ }
   });
 }
+// Колесом карта віддаляється анімацією: Leaflet стискає вже намальовану картинку вдвічі, і по краях видно голе тло
+// (у Гоніра яскраво-жовтий прямокутник). Тому малюємо підложку з запасом (на компʼютері, де є колесо) і маску з
+// великим запасом (це один полігон, дешево), а тло під картою кольору підложки, а не бренду.
+const WHEEL_PAD = matchMedia('(hover:hover) and (pointer:fine)').matches ? 0.5 : 0.15;
+document.getElementById('map').style.background = cfg.basemap.background;
 try {
   if (!L.maplibreGL || !window.maplibregl) throw new Error('no maplibre');
-  const base = L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/positron', attribution: ATTR }).addTo(map);
+  const base = L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/positron', attribution: ATTR, padding: WHEEL_PAD }).addTo(map);
   const gl = base.getMaplibreMap();
   gl.on('style.load', () => brandStyle(gl));
   gl.on('error', e => console.warn('map style', e && e.error && e.error.message));
@@ -118,8 +124,9 @@ map.addLayer(cluster);
 /* ---------- обрізка карти: показуємо лише країни, де продається ---------- */
 map.createPane('mask'); map.getPane('mask').style.zIndex = 350; map.getPane('mask').style.pointerEvents = 'none';
 const WORLD = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
-L.polygon([WORLD, ...mask], { pane: 'mask', stroke: false, fillColor: C.cream, fillOpacity: .93, interactive: false }).addTo(map);
-mask.forEach(r => L.polygon(r, { pane: 'mask', color: C.gold, weight: 2, fill: false, interactive: false }).addTo(map));
+const maskRenderer = L.svg({ pane: 'mask', padding: 1 });
+L.polygon([WORLD, ...mask], { pane: 'mask', renderer: maskRenderer, stroke: false, fillColor: C.cream, fillOpacity: .93, interactive: false }).addTo(map);
+mask.forEach(r => L.polygon(r, { pane: 'mask', renderer: maskRenderer, color: C.gold, weight: 2, fill: false, interactive: false }).addTo(map));
 const COUNTRY_BOUNDS = L.latLngBounds(mask.flat());
 map.options.maxBoundsViscosity = 1;
 function lockView() {
