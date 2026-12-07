@@ -602,8 +602,99 @@ if (EDIT_KEY && cfg.editApi) {
     ['addBtn', 'fabAdd'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = openAdd; });
     if (r.stats) ['statsBtn', 'fabStats'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = openStats; });
     const eb = document.getElementById('embedBtn'); eb.hidden = false; eb.onclick = openEmbed;
+    if (cfg.about) { const db = document.getElementById('drinkBtn'); db.hidden = false; db.onclick = () => openAbout(true); }
   });
 } else if (EDIT_KEY) say('Редагування поки недоступне.', 7000);
+
+/* ---------- «Детальніше»: про компанію і напої (client.json → about; напої веде власник, worker/drinks.mjs) ---------- */
+const aboutDlg = document.getElementById('aboutDlg'), aboutBody = document.getElementById('aboutBody');
+const ICONS = {
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  bottle: '<path d="M9 3h6M10 3v4.5L7.5 11v9.5h9V11L14 7.5V3"/><path d="M7.5 14h9"/>',
+};
+const factIcon = k => `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k] || ''}</svg>`;
+let drinks = null;
+async function loadDrinks() {
+  if (!cfg.editApi) return [];
+  try { const j = await (await fetch(`${cfg.editApi}/api/drinks?client=${encodeURIComponent(cfg.id)}`)).json(); return j.ok ? j.drinks : []; }
+  catch (e) { return []; }
+}
+const drinkCard = d => `<article class="drink" data-id="${esc(d.id)}">
+  ${d.photo ? `<img src="${esc(d.photo)}" alt="" loading="lazy">` : '<div class="nophoto"></div>'}
+  <div><h4>${esc(d.title)}</h4>${d.style ? `<span class="tag">${esc(d.style)}</span>` : ''}
+  ${d.abv || d.volume ? `<p class="meta">${[d.abv && `Алк. ${esc(d.abv)}`, d.volume && esc(d.volume)].filter(Boolean).join(' <i>|</i> ')}</p>` : ''}
+  ${d.text ? `<p>${esc(d.text)}</p>` : ''}</div>
+  ${editOn ? `<button class="del" data-del="${esc(d.id)}" aria-label="Прибрати напій">×</button>` : ''}</article>`;
+function renderDrinks() {
+  const box = document.getElementById('drinks'); if (!box) return;
+  if (!drinks) { box.innerHTML = '<p class="hint">Завантажую напої…</p>'; return; }
+  box.innerHTML = drinks.map(drinkCard).join('') + (editOn ? '<button class="drink add" id="drinkAdd">+ Додати напій</button>' : '');
+  if (!drinks.length && !editOn) box.closest('.drinks-sec').hidden = true;
+}
+function renderAbout() {
+  const A = cfg.about;
+  document.getElementById('aboutTitle').textContent = A.title;
+  aboutBody.innerHTML = `<div class="co"><img src="${esc(document.querySelector('.head img').getAttribute('src'))}" alt="">
+      <p class="lead">${esc(A.lead)}</p></div>
+    ${A.facts.length ? `<ul class="facts">${A.facts.map(f => `<li>${factIcon(f.icon)}<span>${esc(f.text)}</span></li>`).join('')}</ul>` : ''}
+    <p class="atext">${esc(A.text)}</p>
+    <section class="drinks-sec"><h3><span>✦</span>${esc(A.drinksTitle)}</h3><div class="drinks" id="drinks"></div></section>`;
+  renderDrinks();
+}
+async function openAbout(add) {
+  if (isMobile()) panel.dataset.open = 'false';
+  renderAbout(); aboutDlg.showModal();
+  if (!drinks) { drinks = await loadDrinks(); renderDrinks(); }
+  if (add && editOn) drinkForm();
+}
+// фото зменшуємо в браузері: на телефоні знімки по 5–10 МБ, на карту досить 800 px
+async function shrinkPhoto(file) {
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 800 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.82);
+}
+function drinkForm(msg = '') {
+  const box = document.getElementById('drinks');
+  box.innerHTML = `<form class="dform" id="dform">
+    <label class="ph"><input type="file" id="dPhoto" accept="image/*" hidden><span id="dPhotoView">+ Фото напою</span></label>
+    <div><input id="dTitle" placeholder="Назва, наприклад Classic Mead" maxlength="60" required>
+    <input id="dStyle" placeholder="Стиль: Мед • класичний" maxlength="40">
+    <div class="two"><input id="dAbv" placeholder="Алкоголь: 12%" maxlength="10"><input id="dVol" placeholder="Об'єм: 0,375 л" maxlength="12"></div>
+    <textarea id="dText" rows="3" placeholder="Коротко про смак" maxlength="400"></textarea>
+    ${msg ? `<p class="err">${esc(msg)}</p>` : ''}
+    <div class="acts"><button type="button" id="dCancel">Скасувати</button><button class="primary" id="dSave">Додати</button></div></div></form>`;
+  let photo = '';
+  document.getElementById('dPhoto').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { photo = await shrinkPhoto(f); document.getElementById('dPhotoView').innerHTML = `<img src="${photo}" alt="">`; }
+    catch (err) { photo = ''; document.getElementById('dPhotoView').textContent = 'Не вдалося відкрити фото'; }
+  };
+  document.getElementById('dCancel').onclick = renderDrinks;
+  document.getElementById('dform').onsubmit = async e => {
+    e.preventDefault();
+    const v = id => document.getElementById(id).value.trim(), btn = document.getElementById('dSave');
+    btn.disabled = true; btn.textContent = 'Зберігаю…';
+    const r = await api('drink-add', { title: v('dTitle'), style: v('dStyle'), abv: v('dAbv'), volume: v('dVol'), text: v('dText'), photo });
+    if (!r.ok) { btn.disabled = false; btn.textContent = 'Додати'; say(r.error, 9000); return; }
+    drinks = await loadDrinks(); renderDrinks(); say(`«${r.drink.title}» додано: його вже бачать усі.`, 6000);
+  };
+  document.getElementById('dTitle').focus();
+}
+aboutBody.addEventListener('click', async e => {
+  if (e.target.closest('#drinkAdd')) return drinkForm();
+  const del = e.target.closest('[data-del]'); if (!del) return;
+  const d = drinks.find(x => x.id === del.dataset.del);
+  if (!d || !confirm(`Прибрати «${d.title}» з карти?`)) return;
+  const r = await api('drink-remove', { id: d.id });
+  if (!r.ok) { say(r.error, 9000); return; }
+  drinks = drinks.filter(x => x !== d); renderDrinks();
+});
+document.getElementById('aboutClose').onclick = () => aboutDlg.close();
+aboutDlg.addEventListener('click', e => { if (e.target === aboutDlg) aboutDlg.close(); }); // клік повз вікно закриває
+if (cfg.about) ['aboutBtn', 'aboutMini'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = () => openAbout(); });
 
 /* ---------- статистика для пивоварні (лише власник, за 30 днів) ---------- */
 const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c; };
