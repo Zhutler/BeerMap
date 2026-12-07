@@ -51,8 +51,10 @@ const contact = env => env.CONTACT || 'https://t.me/Zhuuk';
 
 async function listClientIds(env) {
   const repo = env.REPO || 'zhutler/BeerMap', branch = env.BRANCH || 'main';
-  const r = await fetch(`https://api.github.com/repos/${repo}/contents/clients?ref=${branch}`, { headers: { 'User-Agent': 'beermap-edit', Accept: 'application/vnd.github+json' } });
-  if (!r.ok) throw new Error(`github contents ${r.status}`);
+  // без токена GitHub режет анонимные запросы с общих адресов Cloudflare (60 в час на всех): берём токен сборки
+  const headers = { 'User-Agent': 'beermap-edit', Accept: 'application/vnd.github+json', ...(env.DISPATCH_TOKEN && { Authorization: `Bearer ${env.DISPATCH_TOKEN}` }) };
+  const r = await fetch(`https://api.github.com/repos/${repo}/contents/clients?ref=${branch}`, { headers });
+  if (!r.ok) throw new Error(`github contents ${r.status}: ${(await r.text()).slice(0, 200)}`);
   return (await r.json()).filter(x => x.type === 'dir').map(x => x.name);
 }
 
@@ -97,7 +99,7 @@ export async function handle(request, env) {
   let body;
   try { body = await request.json(); } catch { return fail('bad json'); }
   if (path.startsWith('/api/admin/')) {
-    try { return await admin(path, body, env); } catch (e) { console.error(e); return fail('Технічна помилка.', 502); }
+    try { return await admin(path, body, env); } catch (e) { console.error(e); return fail(`Технічна помилка: ${String(e.message).slice(0, 160)}`, 502); } // админке можно видеть причину
   }
   const client = await loadClient(body.client, env);
   if (!client) return fail('Карту не знайдено', 404);

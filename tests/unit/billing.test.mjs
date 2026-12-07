@@ -12,11 +12,13 @@ function d1() {
 
 async function setup() {
   const db = d1();
-  const env = { STATS: db, ADMIN_KEY_HASH: await hashKey('boss') };
+  const env = { STATS: db, ADMIN_KEY_HASH: await hashKey('boss'), DISPATCH_TOKEN: 'gh-token' };
   const configs = { 'loca-deserta': { name: 'Loca Deserta', editKeyHash: await hashKey('k1') }, honir: { name: 'Гонір', editKeyHash: await hashKey('k2') } };
   const real = globalThis.fetch;
-  globalThis.fetch = async url => {
+  globalThis.fetch = async (url, init = {}) => {
     const u = String(url);
+    // как в жизни: анонимные запросы с общих адресов Cloudflare GitHub режет лимитом
+    if (u.includes('/contents/clients') && init.headers?.Authorization !== 'Bearer gh-token') return new Response('{"message":"API rate limit exceeded"}', { status: 403 });
     if (u.includes('/contents/clients')) return new Response(JSON.stringify(Object.keys(configs).map(name => ({ name, type: 'dir' })).concat({ name: 'README.md', type: 'file' })));
     const m = u.match(/\/clients\/([^/]+)\/client\.json/);
     return m && configs[m[1]] ? new Response(JSON.stringify(configs[m[1]])) : new Response('404', { status: 404 });
