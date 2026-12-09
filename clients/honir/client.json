@@ -58,5 +58,9 @@
     "Львів",
     "Київ"
   ],
-  "editKeyHash": "230d05bd3547fcd4c3a3b0045fd558b6c0798582923f517db632eddc56dc13b3"
+  "editKeyHash": "230d05bd3547fcd4c3a3b0045fd558b6c0798582923f517db632eddc56dc13b3",
+  "order": {
+    "url": "https://honir.app.link/uyMW3tQNSUb",
+    "label": "Замовити з доставкою"
+  }
 }
