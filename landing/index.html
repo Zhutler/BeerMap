@@ -148,14 +148,18 @@ footer{background:var(--ink);color:#8C8678;padding-top:0}
   .chip{opacity:0;animation:chipin .55s cubic-bezier(.3,1.6,.5,1) forwards,bob 5s ease-in-out 2s infinite}
   .chip.c1{animation-delay:1.3s,2s}.chip.c2{animation-delay:1.6s,4.5s}
   @keyframes chipin{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
-  .js .rv{opacity:0;transform:translateY(28px);transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0s)}
-  .js .rv.in{opacity:1;transform:none}
-  .js .pain .card.bad.in{opacity:.78;filter:saturate(.6);transform:rotate(-1deg)}
-  .js .pain .card.good.rv{transform:translateY(28px) scale(.92)}
-  .js .pain .card.good.in{transform:none;transition-timing-function:cubic-bezier(.3,1.5,.5,1)}
-  .js .steps .card.in::before{animation:pop .5s cubic-bezier(.3,1.7,.5,1) both;animation-delay:calc(var(--d,0s) + .25s)}
-  .js .feat .card.in b{animation:pop .5s cubic-bezier(.3,1.7,.5,1) both;animation-delay:calc(var(--d,0s) + .2s)}
-  @keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+  @supports (animation-timeline: view()){
+    section h2,section .sub,.pain .card,.steps .card,.feat .card,.ex,.tiers .card,.price .card,details{animation:rvin linear both;animation-timeline:view();animation-range:entry 5% entry 55%}
+    .steps .card:nth-child(2),.feat .card:nth-child(3n+2),.tiers .card:nth-child(2),.price .card:nth-child(2),.pain .card:nth-child(2){animation-range:entry 15% entry 65%}
+    .steps .card:nth-child(3),.feat .card:nth-child(3n),.tiers .card:nth-child(3){animation-range:entry 25% entry 75%}
+    @keyframes rvin{from{opacity:0;translate:0 32px}to{opacity:1;translate:0 0}}
+    .pain .card.bad{animation-name:rvbad}
+    @keyframes rvbad{from{opacity:0;translate:0 32px}to{opacity:.8;filter:saturate(.6);translate:0 0;rotate:-1deg}}
+    .pain .card.good{animation-name:rvgood}
+    @keyframes rvgood{0%{opacity:0;translate:0 32px;scale:.9}70%{opacity:1;translate:0 0;scale:1.03}100%{opacity:1;translate:0 0;scale:1}}
+    .steps .card::before,.feat .card b{animation:popv linear both;animation-timeline:view();animation-range:entry 30% entry 70%}
+    @keyframes popv{0%{scale:0}70%{scale:1.2}100%{scale:1}}
+  }
   .feat .card:hover b{animation:wiggle .5s ease}
   @keyframes wiggle{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
   .tier.main{overflow:visible}
@@ -184,7 +188,7 @@ footer{background:var(--ink);color:#8C8678;padding-top:0}
 
   <div class="hero">
     <div>
-      <h1><span class="w">Карта,</span> <span class="w">де</span> <span class="w">купити</span> <em class="w">ваше пиво</em>.<br><span class="w">Нова точка</span> <span class="w">–&nbsp;за&nbsp;10&nbsp;секунд.</span></h1>
+      <h1><span class="w" style="--i:0">Карта,</span> <span class="w" style="--i:1">де</span> <span class="w" style="--i:2">купити</span> <em class="w" style="--i:3">ваше пиво</em>.<br><span class="w" style="--i:4">Нова точка</span> <span class="w" style="--i:5">–&nbsp;за&nbsp;10&nbsp;секунд.</span></h1>
       <p class="lead">Замість сторіс, що застарівають за місяць: жива карта точок продажу. Нову точку додаєте з телефона за 10 секунд, гість бачить найближчий бар і будує маршрут.</p>
       <div class="ctas">
         <a class="btn primary" href="https://t.me/Zhuuk" target="_blank" rel="noopener" data-contact>Хочу таку карту</a>
@@ -323,30 +327,5 @@ footer{background:var(--ink);color:#8C8678;padding-top:0}
 <footer>
   <div class="wrap">© 2026 Де купити · dekupyty.com</div>
 </footer>
-<script>
-(() => {
-  document.querySelectorAll('.hero h1 .w').forEach((w, i) => w.style.setProperty('--i', i));
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
-  document.documentElement.classList.add('js');
-  const groups = [['section h2', 0], ['section .sub', .08], ['.pain .card', .15], ['.steps .card', .12], ['.feat .card', .08], ['.ex', .1], ['.tiers .card', .12], ['.price .card', .12], ['details', .06], ['.final .btn', .2]];
-  const all = [];
-  groups.forEach(([sel, step]) => {
-    const byParent = new Map();
-    document.querySelectorAll(sel).forEach(el => { const k = el.parentNode; byParent.set(k, (byParent.get(k) || 0) + 1); el.classList.add('rv'); el.style.setProperty('--d', (byParent.get(k) - 1) * step + 's'); all.push(el); });
-  });
-  const count = el => {
-    const m = el.textContent.match(/^(\D*)(\d+)(\D*)$/); if (!m) return;
-    const [, a, n, b] = m, to = +n, t0 = performance.now();
-    const tick = t => { const k = Math.min(1, (t - t0) / 900), e = 1 - Math.pow(1 - k, 3); el.textContent = a + Math.round(to * e) + b; if (k < 1) requestAnimationFrame(tick); };
-    requestAnimationFrame(tick);
-  };
-  const io = new IntersectionObserver(es => es.forEach(e => {
-    if (!e.isIntersecting) return;
-    e.target.classList.add('in'); io.unobserve(e.target);
-    e.target.querySelectorAll && e.target.querySelectorAll('.big').forEach(b => setTimeout(() => count(b), 200));
-  }), { rootMargin: '0px 0px -8% 0px', threshold: .12 });
-  all.forEach(el => io.observe(el));
-})();
-</script>
 </body>
 </html>
