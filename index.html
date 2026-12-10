@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Де купити: карта точок продажу для пивоварень і медоварень</title>
-<meta name="description" content="Карта «де купити» для вашої броварні: оновлюється сама, точки додаєте з телефона за 10 секунд, гості бачать найближчу точку й будують маршрут.">
+<meta name="description" content="Карта «де купити» для вашої броварні: точки додаєте з телефона за 10 секунд, години роботи оновлюються самі, гості бачать найближчу точку й будують маршрут.">
 <meta property="og:title" content="Де купити: карта точок продажу для пивоварень">
 <meta property="og:description" content="Замість сторіс, що застарівають за місяць: жива карта, яку ви оновлюєте самі з телефона.">
 <meta property="og:url" content="https://dekupyty.com/">
@@ -103,7 +103,8 @@ footer{padding:28px 0 40px;color:var(--muted);font-size:14px;font-weight:600;tex
 .bubbles i:nth-child(6){left:50%;width:10px;height:10px;animation-duration:10s;animation-delay:-8s}
 @keyframes rise{0%{transform:translateY(0) translateX(0);opacity:0}10%{opacity:1}100%{transform:translateY(-760px) translateX(18px);opacity:0}}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-.foam{display:block;width:100%;height:28px;margin-bottom:-1px}
+.foam{display:block;width:100%;height:28px;margin-bottom:-1px;overflow:hidden}
+.foam svg{display:block;width:200%;height:100%}
 .foam.down{transform:scaleY(-1);margin:-1px 0 0}
 section.alt{position:relative}
 .card{transition:transform .15s ease,box-shadow .15s ease}
@@ -129,6 +130,44 @@ footer{background:var(--ink);color:#8C8678;padding-top:0}
   .stage .phone{transform:none}
   .ex{transform:none}
 }
+/* анимации: только если человек не выключил их в системе; без JS всё видно сразу */
+.final.dark{position:relative;overflow:hidden}.final.dark .wrap{position:relative;z-index:1}
+.final .bubbles i{border-color:rgba(232,145,47,.55);background:rgba(232,145,47,.12)}
+@media (prefers-reduced-motion:no-preference){
+  .foam svg{animation:drift 16s linear infinite}.foam.down svg{animation-duration:20s;animation-direction:reverse}
+  @keyframes drift{to{transform:translateX(-50%)}}
+  .hero h1 .w{display:inline-block;opacity:0;transform:translateY(.45em);animation:wordin .6s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(.08s * var(--i,0))}
+  .hero h1 em.w{background-size:0% 100%;background-repeat:no-repeat;background-image:linear-gradient(180deg,transparent 62%,rgba(224,137,43,.34) 62%);animation:wordin .6s cubic-bezier(.2,.8,.2,1) forwards,pour 1s cubic-bezier(.6,0,.2,1) forwards;animation-delay:calc(.08s * var(--i,0)),.9s}
+  @keyframes wordin{to{opacity:1;transform:none}}
+  @keyframes pour{to{background-size:100% 100%}}
+  .hero .lead,.hero .ctas{opacity:0;animation:fadeup .7s cubic-bezier(.2,.8,.2,1) forwards}
+  .hero .lead{animation-delay:.75s}.hero .ctas{animation-delay:.95s}
+  @keyframes fadeup{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  .stage .phone{animation:phonein 1.1s cubic-bezier(.3,1.35,.5,1) .35s both}
+  @keyframes phonein{from{opacity:0;transform:translateY(120px) rotate(9deg)}to{opacity:1}}
+  .chip{opacity:0;animation:chipin .55s cubic-bezier(.3,1.6,.5,1) forwards,bob 5s ease-in-out 2s infinite}
+  .chip.c1{animation-delay:1.3s,2s}.chip.c2{animation-delay:1.6s,4.5s}
+  @keyframes chipin{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+  @supports (animation-timeline: view()){
+    section h2,section .sub,.pain .card,.steps .card,.feat .card,.ex,.tiers .card,.price .card,details{animation:rvin linear both;animation-timeline:view();animation-range:entry 5% entry 55%}
+    .steps .card:nth-child(2),.feat .card:nth-child(3n+2),.tiers .card:nth-child(2),.price .card:nth-child(2),.pain .card:nth-child(2){animation-range:entry 15% entry 65%}
+    .steps .card:nth-child(3),.feat .card:nth-child(3n),.tiers .card:nth-child(3){animation-range:entry 25% entry 75%}
+    @keyframes rvin{from{opacity:0;translate:0 32px}to{opacity:1;translate:0 0}}
+    .pain .card.bad{animation-name:rvbad}
+    @keyframes rvbad{from{opacity:0;translate:0 32px}to{opacity:.8;filter:saturate(.6);translate:0 0;rotate:-1deg}}
+    .pain .card.good{animation-name:rvgood}
+    @keyframes rvgood{0%{opacity:0;translate:0 32px;scale:.9}70%{opacity:1;translate:0 0;scale:1.03}100%{opacity:1;translate:0 0;scale:1}}
+    .steps .card::before,.feat .card b{animation:popv linear both;animation-timeline:view();animation-range:entry 30% entry 70%}
+    @keyframes popv{0%{scale:0}70%{scale:1.2}100%{scale:1}}
+  }
+  .feat .card:hover b{animation:wiggle .5s ease}
+  @keyframes wiggle{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+  .tier.main{overflow:visible}
+  .tier.main::after{content:"";position:absolute;inset:0;border-radius:20px;pointer-events:none;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);background-size:250% 100%;background-position:150% 0;animation:shine 4.5s ease-in-out 1s infinite}
+  @keyframes shine{0%,55%{background-position:150% 0}100%{background-position:-60% 0}}
+  .final.dark .btn.primary{animation:nudge 3.2s ease-in-out 2s infinite}
+  @keyframes nudge{0%,86%,100%{transform:none}90%{transform:translateY(-4px) rotate(-1.5deg)}95%{transform:translateY(-2px) rotate(1.5deg)}}
+}
 @media (prefers-reduced-motion:reduce){.chip,.bubbles i{animation:none}.bubbles{display:none}}
 @media (max-width:860px){
   .hero{grid-template-columns:1fr;gap:32px;padding-top:8px}
@@ -149,7 +188,7 @@ footer{background:var(--ink);color:#8C8678;padding-top:0}
 
   <div class="hero">
     <div>
-      <h1>Карта, де купити <em>ваше пиво</em>. Оновлюється сама.</h1>
+      <h1><span class="w" style="--i:0">Карта,</span> <span class="w" style="--i:1">де</span> <span class="w" style="--i:2">купити</span> <em class="w" style="--i:3">ваше пиво</em>.<br><span class="w" style="--i:4">Нова точка</span> <span class="w" style="--i:5">–&nbsp;за&nbsp;10&nbsp;секунд.</span></h1>
       <p class="lead">Замість сторіс, що застарівають за місяць: жива карта точок продажу. Нову точку додаєте з телефона за 10 секунд, гість бачить найближчий бар і будує маршрут.</p>
       <div class="ctas">
         <a class="btn primary" href="https://t.me/Zhuuk" target="_blank" rel="noopener" data-contact>Хочу таку карту</a>
@@ -165,7 +204,7 @@ footer{background:var(--ink);color:#8C8678;padding-top:0}
 </div>
 </div>
 
-<svg class="foam" viewBox="0 0 1440 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28V14c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0V28z" fill="#F2ECE0"/></svg>
+<div class="foam" aria-hidden="true"><svg viewBox="0 0 2880 28" preserveAspectRatio="none"><path d="M0 28V14c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0h0c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0V28z" fill="#F2ECE0"/></svg></div>
 <section class="alt">
   <div class="wrap">
     <h2>Знайома ситуація?</h2>
@@ -176,7 +215,7 @@ footer{background:var(--ink);color:#8C8678;padding-top:0}
     </div>
   </div>
 </section>
-<svg class="foam down" viewBox="0 0 1440 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28V14c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0V28z" fill="#F2ECE0"/></svg>
+<div class="foam down" aria-hidden="true"><svg viewBox="0 0 2880 28" preserveAspectRatio="none"><path d="M0 28V14c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0h0c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0V28z" fill="#F2ECE0"/></svg></div>
 
 <section>
   <div class="wrap">
@@ -190,7 +229,7 @@ footer{background:var(--ink);color:#8C8678;padding-top:0}
   </div>
 </section>
 
-<svg class="foam" viewBox="0 0 1440 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28V14c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0V28z" fill="#F2ECE0"/></svg>
+<div class="foam" aria-hidden="true"><svg viewBox="0 0 2880 28" preserveAspectRatio="none"><path d="M0 28V14c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0h0c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0V28z" fill="#F2ECE0"/></svg></div>
 <section class="alt">
   <div class="wrap">
     <h2>Що вміє карта</h2>
@@ -217,7 +256,7 @@ footer{background:var(--ink);color:#8C8678;padding-top:0}
   </div>
 </section>
 
-<svg class="foam" viewBox="0 0 1440 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28V14c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0V28z" fill="#F2ECE0"/></svg>
+<div class="foam" aria-hidden="true"><svg viewBox="0 0 2880 28" preserveAspectRatio="none"><path d="M0 28V14c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0h0c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0V28z" fill="#F2ECE0"/></svg></div>
 <section class="alt" id="price">
   <div class="wrap">
     <h2>Скільки коштує</h2>
@@ -262,7 +301,7 @@ footer{background:var(--ink);color:#8C8678;padding-top:0}
     </div>
   </div>
 </section>
-<svg class="foam down" viewBox="0 0 1440 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28V14c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0V28z" fill="#F2ECE0"/></svg>
+<div class="foam down" aria-hidden="true"><svg viewBox="0 0 2880 28" preserveAspectRatio="none"><path d="M0 28V14c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0h0c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0V28z" fill="#F2ECE0"/></svg></div>
 
 <section>
   <div class="wrap">
@@ -275,8 +314,9 @@ footer{background:var(--ink);color:#8C8678;padding-top:0}
   </div>
 </section>
 
-<svg class="foam" viewBox="0 0 1440 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28V14c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0V28z" fill="#1F2430"/></svg>
+<div class="foam" aria-hidden="true"><svg viewBox="0 0 2880 28" preserveAspectRatio="none"><path d="M0 28V14c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0h0c60-12 120-12 180 0s120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0 120-12 180 0 120 12 180 0V28z" fill="#1F2430"/></svg></div>
 <section class="final dark hexbg" id="contact">
+  <div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="wrap">
     <h2>Покажемо <em>вашу</em> карту</h2>
     <p class="sub">Напишіть назву броварні й посилання на Instagram. Зробимо карту з вашими точками, і ви вирішите, чи вона вам потрібна.</p>
