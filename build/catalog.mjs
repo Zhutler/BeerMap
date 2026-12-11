@@ -95,6 +95,50 @@ export function catalogClients(explicit) {
   return ids.map(id => { const c = loadClient(id); return { id, name: c.name }; });
 }
 
+// Киев и Севастополь на стартовой карте – вместе со своей областью (маленькие, иначе не ткнуть)
+const MERGE = { 'UA-30': 'UA-32', 'UA-40': 'UA-43' };
+const mercY = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
+const ringArea = r => r.reduce((s, [x1, y1], i) => { const [x2, y2] = r[(i + 1) % r.length]; return s + x1 * y2 - x2 * y1; }, 0) / 2;
+function ringCentroid(r) {
+  let a = 0, cx = 0, cy = 0;
+  r.forEach(([x1, y1], i) => { const [x2, y2] = r[(i + 1) % r.length], f = x1 * y2 - x2 * y1; a += f; cx += (x1 + x2) * f; cy += (y1 + y2) * f; });
+  return a ? [cx / (3 * a), cy / (3 * a)] : r[0];
+}
+const escAttr = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[ch]));
+const mix = (a, b, k) => '#' + [0, 2, 4].map(i => Math.round(parseInt(a.slice(1 + i, 3 + i), 16) * (1 - k) + parseInt(b.slice(1 + i, 3 + i), 16) * k).toString(16).padStart(2, '0')).join('');
+
+/** Стартовая «плакатная» карта Украины: области-кнопки и значок-кружка с числом броварень. */
+export function startMap(regions, counts) {
+  const n = {}; for (const [id, c] of Object.entries(counts)) { const k = MERGE[id] || id; n[k] = (n[k] || 0) + c; }
+  const max = Math.max(1, ...Object.values(n));
+  const all = regions.features.flatMap(f => (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates).map(p => p[0])).flat();
+  const minX = Math.min(...all.map(p => p[0])), maxX = Math.max(...all.map(p => p[0]));
+  const minY = Math.min(...all.map(p => mercY(p[1]))), maxY = Math.max(...all.map(p => mercY(p[1])));
+  const W = 1000, k = W / (maxX - minX), H = Math.round((maxY - minY) * k * 180 / Math.PI);
+  const kx = W / (maxX - minX), ky = H / (maxY - minY);
+  const pt = ([lng, lat]) => [(lng - minX) * kx, (maxY - mercY(lat)) * ky];
+  const groups = new Map();
+  for (const f of regions.features) {
+    const id = MERGE[f.properties.id] || f.properties.id;
+    const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    const g = groups.get(id) || { id, name: '', d: '', best: null }; groups.set(id, g);
+    if (!MERGE[f.properties.id]) g.name = f.properties.name;
+    for (const p of polys) {
+      const rings = p.map(r => r.map(pt));
+      g.d += rings.map(r => 'M' + r.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L') + 'Z').join('');
+      const a = Math.abs(ringArea(rings[0]));
+      if (!g.best || a > g.best.a) g.best = { a, c: ringCentroid(rings[0]) };
+    }
+  }
+  const svg = [...groups.values()].map((g, i) => {
+    const c = n[g.id] || 0, [x, y] = g.best.c;
+    const fill = c ? mix('#F6D9AE', '#E8912F', c / max) : '#EFE8DA';
+    const badge = c ? `<g class="mug" transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><g class="mugi"><path d="M-13 -9h20v15a6 6 0 0 1-6 6h-8a6 6 0 0 1-6-6z" fill="#fff" stroke="#1F2430" stroke-width="3"/><path d="M7 -5h4a4 4 0 0 1 0 8h-4" fill="none" stroke="#1F2430" stroke-width="3"/><path d="M-15 -9a5 5 0 0 1 6-6a6 6 0 0 1 10 0a5 5 0 0 1 8 6z" fill="#fff" stroke="#1F2430" stroke-width="3"/><text x="-3" y="8" text-anchor="middle">${c}</text></g></g>` : '';
+    return `<g class="reg${c ? ' has' : ''}" data-id="${g.id}" tabindex="0" role="button" aria-label="${escAttr(g.name)}: ${c}" style="--i:${i}"><path d="${g.d}" fill="${fill}"/>${badge}</g>`;
+  }).join('');
+  return { svg: `<svg viewBox="-10 -10 ${W + 20} ${H + 20}" class="ua" role="group" aria-label="Карта України: оберіть область">${svg}</svg>`, merge: MERGE };
+}
+
 export function buildCatalog({ breweries, regions, clients, outDir, dist = 'dist', launched = false }) {
   // кнопка «Де купити»: только если у клиента реально собрана карта
   const maps = new Map();
@@ -108,14 +152,15 @@ export function buildCatalog({ breweries, regions, clients, outDir, dist = 'dist
   }).sort((a, z) => a.name.localeCompare(z.name, 'uk')); // по алфавиту, не по оплате
   const withPlaces = clients.map(c => ({ ...c, places: readClientMap(c.id, dist)?.places || [] })).filter(c => c.places.length);
   const bars = barsFromClients(withPlaces);
-  const data = { breweries: list, bars, regions, counts, kinds: KINDS, mask: buildMask(['UKR']), contact: 'https://t.me/Zhuuk', siteUrl: SITE_URL };
+  const start = startMap(regions, counts);
+  const data = { breweries: list, bars, regions, counts, merge: start.merge, kinds: KINDS, mask: buildMask(['UKR']), contact: 'https://t.me/Zhuuk', siteUrl: SITE_URL };
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
   for (const [name, [src, files]] of Object.entries(VENDOR)) for (const f of files) cpSync(join(src, f), join(outDir, 'vendor', name, f), { recursive: true });
   const html = fill(readFileSync('catalog/index.html', 'utf8'), {
     robots: launched ? 'index,follow' : 'noindex,nofollow',
     pageUrl: `${SITE_URL}/brovarni/`, vendor: 'vendor',
-    total: String(list.length),
+    total: String(list.length), startSvg: start.svg,
     css: readFileSync('catalog/app.css', 'utf8'), js: readFileSync('catalog/app.js', 'utf8'),
     data: JSON.stringify(data).replace(/</g, '\\u003c'),
   });

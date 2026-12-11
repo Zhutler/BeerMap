@@ -7,6 +7,7 @@ test('броварни на карте; у клиента «Де купити» 
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.goto('/brovarni/'); await page.waitForFunction(() => window.__catalog);
   const n = await page.evaluate(() => __catalog.breweries.length);
+  await page.evaluate(() => __catalog.openRegion('UA-46'));
   expect(await page.locator('.bm').count()).toBe(n);
   await page.evaluate(() => __catalog.brewMarkers[__catalog.breweries.find(b => b.map).id].fire('click'));
   await expect(page.locator('#card .buy')).toHaveAttribute('href', /^\/[a-z0-9-]+\/$/);
@@ -35,4 +36,18 @@ test('ссылка на карточку броварни ?b= открывает
   const b = await page.evaluate(() => __catalog.breweries[0]);
   await page.goto(`/brovarni/?b=${b.id}`); await page.waitForFunction(() => window.__catalog);
   await expect(page.locator('#card h2')).toHaveText(b.name);
+});
+
+test('стартовый экран: области-кнопки с числом броварень, тап – карта области, «Уся Україна» – назад', async ({ page }) => {
+  await page.goto('/brovarni/'); await page.waitForFunction(() => window.__catalog);
+  await expect(page.locator('#start')).toBeVisible();
+  await expect(page.locator('#start .reg.has')).not.toHaveCount(0);
+  expect(await page.locator('#start').evaluate(el => /\p{Lu}<\/div>/u.test(el.innerHTML))).toBe(false); // без кружков с буквами
+  await page.locator('.reg[data-id="UA-46"] > path').click();
+  await expect(page.locator('#start')).toBeHidden();
+  const z = await page.evaluate(() => __catalog.map.getZoom());
+  expect(z).toBeGreaterThanOrEqual(7);
+  await expect(page).toHaveURL(/\?r=UA-46/);
+  await page.click('#back');
+  await expect(page.locator('#start')).toBeVisible();
 });
