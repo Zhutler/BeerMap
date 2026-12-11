@@ -32,14 +32,23 @@ map.setMaxBounds(UA.pad(.35));
 const regions = L.geoJSON(D.regions, { interactive: false, style: { color: '#1F2430', weight: 1.2, opacity: .3, fill: false } }).addTo(map);
 
 /* ---------- броварні ---------- */
-const brewLayer = L.layerGroup();
+// броварні одного міста не налазять одна на одну: група-кухоль із числом, тап – наближення (на макс. зумі – віялом)
+const brewLayer = L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 36, spiderfyOnMaxZoom: true,
+  iconCreateFunction: c => { const n = c.getChildCount(), has = c.getAllChildMarkers().some(m => m.options.client);
+    return L.divIcon({ html: `<div class="bmc${has ? ' has' : ''}" data-n="${n}">${n}</div>`, className: '', iconSize: [40, 40], iconAnchor: [20, 20] }); } });
 const brewMarkers = {};
 // мітка-кухоль: у клієнтів (є своя карта) бурштиновий з піною і більший; без літер і рейтингів
-const mugSvg = (has, s) => `<svg width="${s}" height="${s}" viewBox="0 0 40 40"><path d="M27 15h4a5 5 0 0 1 0 10h-4" fill="none" stroke="#1F2430" stroke-width="3.5"/><path d="M7 12h20v18a6 6 0 0 1-6 6h-8a6 6 0 0 1-6-6z" fill="${has ? '#E8912F' : '#fff'}" stroke="#1F2430" stroke-width="3.5"/><path d="M5 12a5 5 0 0 1 6-6a7 7 0 0 1 12 0a5 5 0 0 1 6 6z" fill="#fff" stroke="#1F2430" stroke-width="3.5"/></svg>`;
+// мітка-бокал (з логотипу-ескізу Nano Banana): у клієнтів (є своя карта) з піною і більша; без літер і рейтингів
+let gid = 0;
+const mugSvg = (has, w) => { const id = 'g' + (++gid);
+  return `<svg width="${w}" height="${Math.round(w * 1.25)}" viewBox="0 0 200 250"><defs><clipPath id="${id}"><path d="M62 64 L138 64 L136 92 C134 100 132 104 131 110 L124 198 C123 204 119 207 113 207 L87 207 C81 207 77 204 76 198 L69 110 C68 104 66 100 64 92 Z"/></clipPath></defs>`
+  + `<path d="M100 236 C96 236 93 233 90 229 L38 150 C29 136 24 120 24 102 A76 76 0 0 1 176 102 C176 120 171 136 162 150 L110 229 C107 233 104 236 100 236Z" fill="#1F2430"/><path d="M62 64 L138 64 L136 92 C134 100 132 104 131 110 L124 198 C123 204 119 207 113 207 L87 207 C81 207 77 204 76 198 L69 110 C68 104 66 100 64 92 Z" fill="#E0892B" stroke="#FBF8F2" stroke-width="6" stroke-linejoin="round"/>`
+  + `<g clip-path="url(#${id})"><path d="M0 0 H200 V84 C186 92 172 80 158 88 C144 96 130 82 116 90 C102 98 88 84 74 92 C60 100 46 86 0 92Z" fill="#FBF8F2"/><path d="M76 104 Q78 150 86 190" fill="none" stroke="#FBF8F2" stroke-width="6" stroke-linecap="round" opacity=".45"/><circle cx="114" cy="170" r="6" fill="#FBF8F2" opacity=".8"/><circle cx="106" cy="190" r="4" fill="#FBF8F2" opacity=".8"/></g>`
+  + (has ? `<g fill="#FBF8F2"><circle cx="66" cy="62" r="14"/><circle cx="88" cy="50" r="17"/><circle cx="114" cy="48" r="16"/><circle cx="136" cy="58" r="13"/><path d="M56 60 H146 V78 H56Z"/></g>` : '') + '</svg>'; };
 for (const b of D.breweries) {
-  const s = b.map ? 40 : 32;
-  const m = L.marker(b.c, { icon: L.divIcon({ html: `<div class="bm">${mugSvg(!!b.map, s)}</div>`, className: '', iconSize: [s, s], iconAnchor: [s / 2, s / 2] }), title: b.name, keyboard: true, zIndexOffset: b.map ? 500 : 0 });
-  m.bindTooltip(esc(b.name), { direction: 'top', offset: [0, -s / 2] });
+  const s = b.map ? 40 : 30, h = Math.round(s * 1.25);
+  const m = L.marker(b.c, { icon: L.divIcon({ html: `<div class="bm">${mugSvg(!!b.map, s)}</div>`, className: '', iconSize: [s, h], iconAnchor: [s / 2, h - 2] }), title: b.name, keyboard: true, zIndexOffset: b.map ? 500 : 0, client: !!b.map });
+  m.bindTooltip(esc(b.name), { direction: 'top', offset: [0, -h + 4] });
   m.on('click', () => openBrewery(b));
   m.addTo(brewLayer); brewMarkers[b.id] = m;
 }
@@ -122,4 +131,4 @@ if (qb) { start.hidden = true; back.hidden = false; map.setView(qb.c, 12, { anim
 const qr = new URLSearchParams(location.search).get('r');
 if (!qb && qr && start.querySelector(`.reg[data-id="${CSS.escape(qr)}"]`)) openRegion(qr);
 
-window.__catalog = { map, breweries: D.breweries, bars: D.bars, brewMarkers, mode, openRegion, showStart };
+window.__catalog = { map, breweries: D.breweries, bars: D.bars, brewMarkers, brewLayer, mode, openRegion, showStart };
