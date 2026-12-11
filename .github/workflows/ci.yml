@@ -18,6 +18,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       e2e: ${{ steps.changes.outputs.e2e }}
+      clients: ${{ steps.changes.outputs.clients }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -29,6 +30,11 @@ jobs:
           files=$(git diff --name-only "$base" HEAD || echo all)
           echo "$files"
           if [ -n "$files" ] && ! echo "$files" | grep -qvE '(\.md$|^\.claude/|^LICENSE$)'; then echo "e2e=false" >> "$GITHUB_OUTPUT"; else echo "e2e=true" >> "$GITHUB_OUTPUT"; fi
+          # клиенты, которых трогает PR (и которые ещё есть в ветке): их соберём на живой таблице
+          clients=$(echo "$files" | sed -n 's#^clients/\([^/]*\)/.*#\1#p' | sort -u | while read c; do if [ -f "clients/$c/client.json" ]; then echo "$c"; fi; done | paste -sd' ' -)
+          # правка самих проверок: живая сборка проверяет себя на самой маленькой карте
+          if [ -z "$clients" ] && echo "$files" | grep -q '^\.github/workflows/ci\.yml$'; then clients=loca-deserta; fi
+          echo "clients=$clients" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -78,12 +84,52 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # Живые данные до влития (правило из CLAUDE.md): клиент, которого трогает PR, собираем на его настоящей таблице
+  # с геокодером и карточками Google и гоняем map.spec. Ничего не публикуем, в таблицу не пишем (нет ключа сервисного
+  # аккаунта), кеш не коммитим. Ловит то, чего нет в фикстурах: ненайденные адреса, новые форматы ссылок и т.п.
+  live:
+    needs: unit
+    if: needs.unit.outputs.clients != '' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Сборка на живой таблице (${{ needs.unit.outputs.clients }})
+        env:
+          VISICOM_API_KEY: ${{ secrets.VISICOM_API_KEY }}
+          MAPTILER_API_KEY: ${{ secrets.MAPTILER_API_KEY }}
+          NOMINATIM_USER_AGENT: ${{ vars.NOMINATIM_USER_AGENT }}
+          GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
+          BEERMAP_EDIT_API: https://edit.test
+        run: node build/build.mjs ${{ needs.unit.outputs.clients }}
+      - name: Кеш браузера Playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - name: map.spec на живых данных
+        run: CLIENTS=$(echo "${{ needs.unit.outputs.clients }}" | tr ' ' ',') npx playwright test tests/e2e/map.spec.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-live
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
   # одна итоговая галочка с прежним именем: зелёная, если unit прошли и браузерные прошли или не понадобились
   test:
-    needs: [unit, e2e]
+    needs: [unit, e2e, live]
     if: always()
     runs-on: ubuntu-24.04
     steps:
       - run: |
-          echo "unit: ${{ needs.unit.result }}, e2e: ${{ needs.e2e.result }}"
-          [ "${{ needs.unit.result }}" = success ] && { [ "${{ needs.e2e.result }}" = success ] || [ "${{ needs.e2e.result }}" = skipped ]; }
+          echo "unit: ${{ needs.unit.result }}, e2e: ${{ needs.e2e.result }}, live: ${{ needs.live.result }}"
+          ok() { [ "$1" = success ] || [ "$1" = skipped ]; }
+          [ "${{ needs.unit.result }}" = success ] && ok "${{ needs.e2e.result }}" && ok "${{ needs.live.result }}"
