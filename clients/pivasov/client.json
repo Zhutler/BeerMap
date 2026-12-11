@@ -1,0 +1,74 @@
+{
+  "name": "ПивасовЪ",
+  "sheetCsvUrl": "https://docs.google.com/spreadsheets/d/1-JpJkHwiWYaA12_IUh1Xxk67DFurpMvf7Z1TYUDt2sM/export?format=csv",
+  "cloudflareProject": "pivasov-map",
+  "githubPages": true,
+  "countries": [
+    "UKR"
+  ],
+  "texts": {
+    "title": "Де найближчий ПивасовЪ · магазини пива",
+    "heading": "Де найближчий ПивасовЪ?",
+    "subheading": "Магазини пива «ПивасовЪ» з 2009 року",
+    "panelLabel": "Магазини ПивасовЪ",
+    "logoAlt": "ПивасовЪ – магазини пива",
+    "mobileHeading": "Де ПивасовЪ?"
+  },
+  "images": {
+    "logo": "logo.jpg",
+    "markerShop": "marker.png",
+    "markerBar": "marker.png"
+  },
+  "font": {
+    "family": "Montserrat",
+    "googleWeights": [
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "fallback": "'Segoe UI', Roboto, Arial, sans-serif"
+  },
+  "colors": {
+    "cream": "#FBF7EA",
+    "paper": "#FFFCEB",
+    "navy": "#2A2116",
+    "navy2": "#4B3F2C",
+    "orange": "#E8741C",
+    "gold": "#B8860B",
+    "line": "#EFE09A",
+    "muted": "#6E6650"
+  },
+  "basemap": {
+    "background": "#F7F2E2",
+    "water": "#C4DCE2",
+    "park": "#E4E7C9",
+    "building": "#EDE6CE",
+    "label": "#4B3F2C"
+  },
+  "marker": {
+    "shape": "cap",
+    "text": "П",
+    "colors": {
+      "shop": "#F2CE0B",
+      "bar": "#E8741C"
+    }
+  },
+  "cityOrder": [
+    "Одеса",
+    "Чорноморськ",
+    "Південне",
+    "Миколаїв",
+    "Авангард",
+    "Крижанівка",
+    "Лиманка",
+    "Чорноморське"
+  ],
+  "editKeyHash": "e975b18c674a145ebcd3e2887a7044a6b661517b1db8f417982d190f25642906",
+  "typeLabels": {
+    "shop": "Магазин пива",
+    "bar": "Бар"
+  },
+  "focusCity": "Одеса"
+}

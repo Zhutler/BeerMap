@@ -157,7 +157,9 @@ map.fitBounds(COUNTRY_BOUNDS, { ...pad(10), animate: false });
 let filter = 'all', query = '', me = null, meMarker = null, activeIdx = null, editOn = false;
 // Стартовий переліт до міста скасовується будь-якою дією користувача, інакше він перебиває його переліт
 let introTimer = null;
-const cancelIntro = () => { if (introTimer) { clearTimeout(introTimer); introTimer = null; } };
+let introDone = false; // стартовий переліт закінчився (для тестів: __beermap.introDone)
+let userMoved = false; // людина вже сама крутить карту: стартові підлаштування більше не чіпають вид
+const cancelIntro = () => { userMoved = true; if (introTimer) { clearTimeout(introTimer); introTimer = null; } };
 ['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, cancelIntro, { capture: true, passive: true }));
 const statusEl = document.getElementById('status');
 const toastEl = document.getElementById('toast'); let toastT;
@@ -433,7 +435,30 @@ applyFilterToMarkers();
 if (PLACES.length) map.fitBounds(L.latLngBounds(PLACES.map(p => p.c)), { ...pad(40), animate: false });
 // одразу показуємо місто, де найбільше точок (або focusCity з конфігу)
 const focus = PLACES.filter(p => p.city === FOCUS_CITY).map(p => p.c);
-if (focus.length) introTimer = setTimeout(() => { introTimer = null; map.flyToBounds(focus, { ...pad(50), duration: 1.2 }); }, 600);
+if (!focus.length) introDone = true;
+if (focus.length) introTimer = setTimeout(() => { introTimer = null;
+  // після перельоту й перебудови груп перевіряємо, чи не сховалась мітка (під навантаженням переліт довший – чекаємо, а не таймер)
+  let done = false;
+  const after = () => { if (done) return; if (map._animatingZoom) { setTimeout(after, 150); return; } done = true; unhide(focus, 3); };
+  map.flyToBounds(focus, { ...pad(50), duration: 1.2 });
+  map.once('zoomend', () => cluster.once('animationend', after));
+  map.once('moveend', () => setTimeout(after, 450)); }, 600);
+// телефон: точки поруч з містом (інше місто, група) не мають ховатися під шторкою чи плашкою –
+// якщо після перельоту якась мітка під ними, один-два рази розширюємо рамку, щоб вона влізла
+function unhide(bounds, tries) {
+  if (!isMobile() || !tries || userMoved) { introDone = true; return; }
+  const top = document.querySelector('.mhead')?.getBoundingClientRect().bottom || 0, bottom = panel.getBoundingClientRect().top;
+  const box = map.getContainer().getBoundingClientRect(), extra = [];
+  for (const el of document.querySelectorAll('.leaflet-marker-icon')) {
+    const b = el.getBoundingClientRect();
+    if (b.right <= 0 || b.left >= innerWidth || !(b.bottom > bottom || b.top < top) || b.top >= innerHeight || b.bottom <= 0) continue;
+    extra.push(map.containerPointToLatLng([b.left + b.width / 2 - box.left, b.top + b.height / 2 - box.top]));
+  }
+  if (!extra.length) { introDone = true; return; }
+  const next = L.latLngBounds(bounds).extend(L.latLngBounds(extra));
+  map.fitBounds(next, { ...pad(50), animate: false });
+  requestAnimationFrame(() => unhide(next, tries - 1));
+}
 
 /* ---------- «Додати точку»: тільки за особистим посиланням власника ?edit=ключ ---------- */
 // Ключ запам'ятовуємо в браузері й одразу прибираємо з адреси: переслана з відкритої карти ссилка його не віддасть
@@ -806,5 +831,5 @@ const placeIdx = URL_PLACE ? PLACES.findIndex(p => p.id === URL_PLACE) : -1;
 if (placeIdx >= 0) { cancelIntro(); setActive(placeIdx, true); }
 
 // для автотестів
-window.__beermap = { map, cluster, markers, places: PLACES, cities, pad };
+window.__beermap = { map, cluster, markers, places: PLACES, cities, pad, get introDone() { return introDone || userMoved; } };
 })();
