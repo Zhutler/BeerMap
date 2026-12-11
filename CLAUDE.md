@@ -88,6 +88,11 @@
 - Перед PR: `npm test` и Playwright по всем фикстурам:
   `for c in $(ls tests/fixtures/*.csv | xargs -n1 basename | sed 's/.csv$//'); do node build/build.mjs $c --offline --csv tests/fixtures/$c.csv --cache tests/fixtures/geocache.json --cities tests/fixtures/cities.json --hours tests/fixtures/hours.json; done; node build/catalog.mjs --csv tests/fixtures/catalog/breweries.csv --clients loca-deserta,honir; FIXTURE_HOURS=1 npx playwright test`
 - Баг из жизни → сначала тест, который его ловит (убедиться, что на старом коде падает), потом фикс.
+- **Живые данные до влития (решение владельца, после Гамбринуса: 3 падения публикации подряд).** PR, который трогает
+  клиента (новый клиент, его `client.json`, таблица), до влития собирается на его **настоящей** таблице с Google и проходит
+  Playwright без публикации. Падения из-за данных (адрес не найден, новый формат ссылки, переименованная улица) ловим в PR, а не после.
+  Найденный «трудный случай» сразу добавляем в фикстуры (`tests/fixtures/*.csv`), чтобы шаблон проверялся и на нём.
+- Владельцу «готово, можно отправлять клиенту» говорим только после **зелёной публикации** и открытой живой ссылки, не после влития.
 - Сценарии людей: `tests/e2e/scenarios.spec.mjs` (фестиваль во Львове/Одессе, дома далеко от точек, отказ в геолокации, QR `?city=`).
 - Из песочницы закрыты Google, Nominatim, Visicom, тайлы и сами сайты: живые проверки делает CI
   (сборка после публикации сама открывает сайт). Логи: GitHub MCP `get_job_logs`.
