@@ -46,7 +46,7 @@
 
 - В браузере посетителя нет геокодинга: координаты только из сборки, карта открывается мгновенно.
 - Геокодер в сборке: сначала заведение по названию (Nominatim POI) на нашей улице, потом адрес:
-  Visicom → (MapTiler) → Nominatim; `street`, потом `old_street`. Принимаем только дом (или тот же номер
+  (Visicom, сейчас выключен: нет ключа) → (MapTiler) → Nominatim; `street`, потом `old_street`. Принимаем только дом (или тот же номер
   без литеры) на нашей улице внутри bbox города; «центр города/улицы» отбрасываем. Не нашли: клиент не публикуется,
   в сводке список «проверь эти строки». Ручные `lat/lng` из таблицы главнее всего.
 - Google: `place_id`/ссылки для кнопки «Прокласти маршрут» (ведёт на карточку заведения).
@@ -101,7 +101,7 @@
 
 - `template/` разметка, стили, логика карты; `build/` сборка, геокодер, карточки Google, публикация.
 - `data/geocache.json`, `data/placeids.json`, `data/cities.json`, `data/hours.json` (часы работы из карточек Google, раз в 7 дней): кеши, их коммитит CI. `data/masks/` контуры стран.
-- Секреты GitHub: `VISICOM_API_KEY`, `GOOGLE_PLACES_API_KEY`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `CLOUDFLARE_API_TOKEN` (Pages + Workers Scripts: Edit),
+- Секреты GitHub: `GOOGLE_PLACES_API_KEY`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `CLOUDFLARE_API_TOKEN` (Pages + Workers Scripts: Edit),
   `CLOUDFLARE_ACCOUNT_ID`, `DISPATCH_TOKEN` (fine-grained, Actions: Read and write): после «Додати точку» воркер запускает быструю сборку
   одного клиента (без публикации воркера, короткая проверка `map.spec`), ~2 минуты. Ручные правки таблиц подхватит ночная сборка.
 - `worker/` воркер «Додати точку», публикует job `worker` в build-deploy; `build/google.mjs` (Sheets/Places без node-зависимостей),

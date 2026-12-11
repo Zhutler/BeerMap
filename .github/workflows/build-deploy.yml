@@ -86,7 +86,6 @@ jobs:
       - name: Сборка (таблица → геокодинг → страницы)
         id: build
         env:
-          VISICOM_API_KEY: ${{ secrets.VISICOM_API_KEY }}
           MAPTILER_API_KEY: ${{ secrets.MAPTILER_API_KEY }}
           NOMINATIM_USER_AGENT: ${{ vars.NOMINATIM_USER_AGENT }}
           GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}

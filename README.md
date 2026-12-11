@@ -98,7 +98,7 @@ founded, about своими словами, client – id клиента для 
 |---|---|---|
 | `CLOUDFLARE_API_TOKEN` | Cloudflare → My Profile → API Tokens → Create Token → Custom token → Permissions: *Account · Cloudflare Pages · Edit*, *Account · Workers · Edit + Admin*, *Zone dekupyty.com · DNS · Edit* и *Workers Routes · Edit* | да |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare → Workers & Pages → справа «Account ID» | да |
-| `VISICOM_API_KEY` | api.visicom.ua → регистрация → ключ Data API | желательно |
+| `VISICOM_API_KEY` | api.visicom.ua → ключ Data API. **Сейчас не используется** (ключ умер, хватает Nominatim + ручных координат); чтобы вернуть – добавить секрет и строку `VISICOM_API_KEY` в env сборки | нет |
 | `GOOGLE_PLACES_API_KEY` | Google Cloud → APIs → Places API (New) → ключ | для карточек и «Додати точку» |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | сервисный аккаунт `beermap-bot`, редактор таблиц клиентов | для записи в таблицу |
 | `DISPATCH_TOKEN` | GitHub → Settings → Developer settings → Fine-grained tokens: репозиторий BeerMap, *Actions: Read and write* | для «Додати точку»: сборка сразу (без него точка появится после ночной сборки) |
