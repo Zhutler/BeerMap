@@ -65,6 +65,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     mkdirSync(join(site, 'landing'), { recursive: true });
     writeFileSync(join(site, 'landing', 'index.html'), redirectHtml(`${SITE_URL}/`));
   }
+  // Каталог «Крафтові броварні України» (dekupyty.com/brovarni/): собирается после клиентов, если есть броварни
+  if (existsSync(join('dist', 'brovarni', 'index.html'))) {
+    rmSync(join(site, 'brovarni'), { recursive: true, force: true });
+    cpSync(join('dist', 'brovarni'), join(site, 'brovarni'), { recursive: true });
+    rmSync(join(site, 'brovarni', '_headers'), { force: true });
+  }
   // Админка сервиса (dekupyty.com/admin/): список клиентов и заморозка за неуплату; ключ только у владельца сервиса
   if (existsSync('admin/index.html')) {
     rmSync(join(site, 'admin'), { recursive: true, force: true });

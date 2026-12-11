@@ -135,6 +135,11 @@ jobs:
           done
           echo "passed=$passed" >> "$GITHUB_OUTPUT"
 
+      # Каталог броварень: только при полной сборке (нужны карты всех клиентов, давших согласие). Сбой каталога не мешает картам
+      - name: Каталог «Крафтові броварні України»
+        if: needs.changes.outputs.quick != 'true' && steps.e2e.outputs.passed != ''
+        run: node build/catalog.mjs || echo "::warning::Каталог не собрался"
+
       - name: Ветка site и переадресации со старых адресов (GitHub Pages)
         if: steps.e2e.outputs.passed != ''
         run: node build/deploy-ghpages.mjs ${{ steps.e2e.outputs.passed }}

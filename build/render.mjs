@@ -7,7 +7,7 @@ import { translit } from './places.mjs';
 export const SITE_URL = 'https://dekupyty.com';
 
 const TEMPLATE = 'template';
-const VENDOR = {
+export const VENDOR = {
   leaflet: ['node_modules/leaflet/dist', ['leaflet.js', 'leaflet.css', 'images']],
   'leaflet.markercluster': ['node_modules/leaflet.markercluster/dist', ['leaflet.markercluster.js', 'MarkerCluster.css']],
   'maplibre-gl': ['node_modules/maplibre-gl/dist', ['maplibre-gl.js', 'maplibre-gl.css']],

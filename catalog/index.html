@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Крафтові броварні України: карта</title>
+<meta name="description" content="Карта крафтових броварень, медоварень і сидрерень України: історія, таплуми, де купити і де випити.">
+<meta name="robots" content="{{robots}}">
+<link rel="canonical" href="{{pageUrl}}">
+<meta property="og:title" content="Крафтові броварні України: карта">
+<meta property="og:url" content="{{pageUrl}}">
+<meta name="theme-color" content="#1F2430">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{vendor}}/leaflet/leaflet.css">
+<link rel="stylesheet" href="{{vendor}}/leaflet.markercluster/MarkerCluster.css">
+<link rel="stylesheet" href="{{vendor}}/maplibre-gl/maplibre-gl.css">
+<style>{{{css}}}</style>
+</head>
+<body>
+<header class="hdr">
+  <a class="brand" href="/" aria-label="dekupyty"><b>de<span>kupyty</span></b></a>
+  <div class="ttl"><h1>Крафтові броварні України</h1><small><span id="total">{{total}}</span> броварень, медоварень і сидрерень</small></div>
+</header>
+<div class="modes" role="tablist" aria-label="Що показати">
+  <button role="tab" id="mBrew" aria-selected="true">Броварні</button>
+  <button role="tab" id="mBars" aria-selected="false">Де випити</button>
+</div>
+<main id="map" aria-label="Карта"></main>
+<aside class="card" id="card" hidden aria-live="polite"><button class="x" id="cardX" aria-label="Закрити">×</button><div id="cardBody"></div></aside>
+<script id="cat-data" type="application/json">{{{data}}}</script>
+<script src="{{vendor}}/leaflet/leaflet.js"></script>
+<script src="{{vendor}}/leaflet.markercluster/leaflet.markercluster.js"></script>
+<script src="{{vendor}}/maplibre-gl/maplibre-gl.js"></script>
+<script src="{{vendor}}/maplibre-gl-leaflet/leaflet-maplibre-gl.js"></script>
+<script>{{{js}}}</script>
+</body>
+</html>
