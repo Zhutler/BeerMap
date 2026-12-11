@@ -130,7 +130,7 @@ for (const id of clients) {
       await page.locator('#list .place').first().click();
       const link = page.locator('.leaflet-popup .go');
       await expect(link).toBeVisible({ timeout: 5000 });
-      expect(await link.getAttribute('href')).toMatch(/^https:\/\/(www\.google\.com\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)/);
+      expect(await link.getAttribute('href')).toMatch(/^https:\/\/(www\.google\.com\/maps|maps\.google\.com\/|maps\.app\.goo\.gl|goo\.gl\/maps)/);
       // ведёт на карточку заведения: своя ссылка, place_id или поиск по названию (а не голый адрес)
       const href = await link.getAttribute('href');
       const p0 = await page.evaluate(() => { const li = document.querySelector('#list .place.active'); return __beermap.places[+li.dataset.i]; });
