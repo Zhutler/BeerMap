@@ -445,19 +445,25 @@ if (focus.length) introTimer = setTimeout(() => { introTimer = null;
   map.once('moveend', () => setTimeout(after, 450)); }, 600);
 // телефон: точки поруч з містом (інше місто, група) не мають ховатися під шторкою чи плашкою –
 // якщо після перельоту якась мітка під ними, один-два рази розширюємо рамку, щоб вона влізла
-function unhide(bounds, tries) {
+function unhide(bounds, tries, confirm = 1) {
   if (!isMobile() || !tries || userMoved) { introDone = true; return; }
+  // рахуємо за координатами видимих міток/груп (а не за DOM-картинками: ті ще можуть бути посеред анімації)
   const top = document.querySelector('.mhead')?.getBoundingClientRect().bottom || 0, bottom = panel.getBoundingClientRect().top;
-  const box = map.getContainer().getBoundingClientRect(), extra = [];
-  for (const el of document.querySelectorAll('.leaflet-marker-icon')) {
-    const b = el.getBoundingClientRect();
-    if (b.right <= 0 || b.left >= innerWidth || !(b.bottom > bottom || b.top < top) || b.top >= innerHeight || b.bottom <= 0) continue;
-    extra.push(map.containerPointToLatLng([b.left + b.width / 2 - box.left, b.top + b.height / 2 - box.top]));
+  const box = map.getContainer().getBoundingClientRect(), R = 24, seen = new Set(), extra = [];
+  for (const m of markers) {
+    const v = cluster.getVisibleParent(m); if (!v || seen.has(v)) continue; seen.add(v);
+    const pt = map.latLngToContainerPoint(v.getLatLng()), x = pt.x + box.left, y = pt.y + box.top;
+    if (x + R <= 0 || x - R >= innerWidth || y - R >= innerHeight || y + R <= 0) continue; // не на екрані
+    if (y + R > bottom || y - R < top) extra.push(v.getLatLng());
   }
-  if (!extra.length) { introDone = true; return; }
+  if (!extra.length) {
+    // групи могли ще не перебудуватись: перевіряємо ще раз трохи згодом, тоді вже «готово»
+    if (confirm > 0) { setTimeout(() => unhide(bounds, tries, confirm - 1), 350); return; }
+    introDone = true; return;
+  }
   const next = L.latLngBounds(bounds).extend(L.latLngBounds(extra));
   map.fitBounds(next, { ...pad(50), animate: false });
-  requestAnimationFrame(() => unhide(next, tries - 1));
+  setTimeout(() => unhide(next, tries - 1, 1), 120);
 }
 
 /* ---------- «Додати точку»: тільки за особистим посиланням власника ?edit=ключ ---------- */
