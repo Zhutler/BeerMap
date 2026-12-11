@@ -32,13 +32,16 @@ map.setMaxBounds(UA.pad(.35));
 const regions = L.geoJSON(D.regions, { interactive: false, style: { color: '#1F2430', weight: 1.2, opacity: .3, fill: false } }).addTo(map);
 
 /* ---------- броварні ---------- */
-const brewLayer = L.layerGroup();
+// броварні одного міста не налазять одна на одну: група-кухоль із числом, тап – наближення (на макс. зумі – віялом)
+const brewLayer = L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 36, spiderfyOnMaxZoom: true,
+  iconCreateFunction: c => { const n = c.getChildCount(), has = c.getAllChildMarkers().some(m => m.options.client);
+    return L.divIcon({ html: `<div class="bmc" data-n="${n}">${mugSvg(has, 42)}<b>${n}</b></div>`, className: '', iconSize: [42, 42], iconAnchor: [21, 21] }); } });
 const brewMarkers = {};
 // мітка-кухоль: у клієнтів (є своя карта) бурштиновий з піною і більший; без літер і рейтингів
 const mugSvg = (has, s) => `<svg width="${s}" height="${s}" viewBox="0 0 40 40"><path d="M27 15h4a5 5 0 0 1 0 10h-4" fill="none" stroke="#1F2430" stroke-width="3.5"/><path d="M7 12h20v18a6 6 0 0 1-6 6h-8a6 6 0 0 1-6-6z" fill="${has ? '#E8912F' : '#fff'}" stroke="#1F2430" stroke-width="3.5"/><path d="M5 12a5 5 0 0 1 6-6a7 7 0 0 1 12 0a5 5 0 0 1 6 6z" fill="#fff" stroke="#1F2430" stroke-width="3.5"/></svg>`;
 for (const b of D.breweries) {
   const s = b.map ? 40 : 32;
-  const m = L.marker(b.c, { icon: L.divIcon({ html: `<div class="bm">${mugSvg(!!b.map, s)}</div>`, className: '', iconSize: [s, s], iconAnchor: [s / 2, s / 2] }), title: b.name, keyboard: true, zIndexOffset: b.map ? 500 : 0 });
+  const m = L.marker(b.c, { icon: L.divIcon({ html: `<div class="bm">${mugSvg(!!b.map, s)}</div>`, className: '', iconSize: [s, s], iconAnchor: [s / 2, s / 2] }), title: b.name, keyboard: true, zIndexOffset: b.map ? 500 : 0, client: !!b.map });
   m.bindTooltip(esc(b.name), { direction: 'top', offset: [0, -s / 2] });
   m.on('click', () => openBrewery(b));
   m.addTo(brewLayer); brewMarkers[b.id] = m;
@@ -122,4 +125,4 @@ if (qb) { start.hidden = true; back.hidden = false; map.setView(qb.c, 12, { anim
 const qr = new URLSearchParams(location.search).get('r');
 if (!qb && qr && start.querySelector(`.reg[data-id="${CSS.escape(qr)}"]`)) openRegion(qr);
 
-window.__catalog = { map, breweries: D.breweries, bars: D.bars, brewMarkers, mode, openRegion, showStart };
+window.__catalog = { map, breweries: D.breweries, bars: D.bars, brewMarkers, brewLayer, mode, openRegion, showStart };

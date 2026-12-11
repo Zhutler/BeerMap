@@ -15,6 +15,8 @@ body{font-family:Montserrat,'Segoe UI',Roboto,Arial,sans-serif;color:var(--ink);
 .reg-tip{font:700 13px Montserrat,sans-serif;border-radius:10px;border:2px solid var(--ink);box-shadow:none}
 .pm{width:16px;height:16px;border-radius:50%;background:var(--amber);border:2.5px solid #fff;box-shadow:0 0 0 2px var(--ink)}
 .pm.t-shop{background:var(--ink)}
+.bmc{position:relative;width:42px;height:42px;cursor:pointer;filter:drop-shadow(0 2px 0 rgba(31,36,48,.25))}
+.bmc b{position:absolute;left:7px;right:12px;top:15px;text-align:center;font:900 13px Montserrat,sans-serif;color:var(--ink)}
 .cl{width:38px;height:38px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:900;font-size:14px;border:3px solid var(--amber)}
 /* карточка: шторка снизу на телефоне, панель справа на компьютере */
 .card{position:absolute;z-index:1100;left:0;right:0;bottom:0;max-height:72vh;overflow:auto;background:#fff;border-top:3px solid var(--ink);border-radius:22px 22px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(31,36,48,.18)}
@@ -67,6 +69,6 @@ body{font-family:Montserrat,'Segoe UI',Roboto,Arial,sans-serif;color:var(--ink);
 }
 .back{position:absolute;z-index:620;left:56px;top:76px;font:800 14px Montserrat,sans-serif;background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:999px;padding:9px 14px;box-shadow:0 3px 0 var(--ink);cursor:pointer}
 .back[hidden]{display:none}
-@media (max-width:860px){.back{left:12px;top:124px}.modes{top:76px}}
+@media (max-width:860px){.back{left:12px;top:124px}.modes{top:76px}.ttl small{display:none}}
 /* мітки броварень: кухоль (у клієнтів – бурштиновий з піною) */
 .bm svg{display:block;filter:drop-shadow(0 2px 0 rgba(31,36,48,.35))}

@@ -8,7 +8,10 @@ test('броварни на карте; у клиента «Де купити» 
   await page.goto('/brovarni/'); await page.waitForFunction(() => window.__catalog);
   const n = await page.evaluate(() => __catalog.breweries.length);
   await page.evaluate(() => __catalog.openRegion('UA-46'));
-  expect(await page.locator('.bm').count()).toBe(n);
+  // все броварни на карте (отдельной меткой или в группе с числом; группы рисуются только в кадре)
+  expect(await page.evaluate(() => __catalog.brewLayer.getLayers().length)).toBe(n);
+  await page.waitForTimeout(800); // анимация групп
+  await expect(page.locator('.bm, .bmc').first()).toBeVisible();
   await page.evaluate(() => __catalog.brewMarkers[__catalog.breweries.find(b => b.map).id].fire('click'));
   await expect(page.locator('#card .buy')).toHaveAttribute('href', /^\/[a-z0-9-]+\/$/);
   await page.evaluate(() => __catalog.brewMarkers[__catalog.breweries.find(b => !b.map).id].fire('click'));
@@ -50,4 +53,18 @@ test('стартовый экран: области-кнопки с числом
   await expect(page).toHaveURL(/\?r=UA-46/);
   await page.click('#back');
   await expect(page.locator('#start')).toBeVisible();
+});
+
+test('броварни в одном городе не налезают друг на друга: группа с числом, тап – приближение, обе видны', async ({ page }) => {
+  await page.goto('/brovarni/?r=UA-46'); await page.waitForFunction(() => window.__catalog);
+  await page.waitForTimeout(600);
+  // на уровне области метки не перекрываются: любые две видимые метки дальше 20 px
+  const close = await page.evaluate(() => { const r = [...document.querySelectorAll('.bm, .bmc')].map(e => e.getBoundingClientRect()).map(b => [b.x + b.width / 2, b.y + b.height / 2]);
+    let k = 0; for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) if (Math.hypot(r[i][0] - r[j][0], r[i][1] - r[j][1]) < 20) k++; return k; });
+  expect(close).toBe(0);
+  const grp = page.locator('.bmc').first();
+  await expect(grp).toBeVisible();
+  const z0 = await page.evaluate(() => __catalog.map.getZoom());
+  await grp.click();
+  await expect.poll(() => page.evaluate(() => __catalog.map.getZoom())).toBeGreaterThan(z0);
 });
