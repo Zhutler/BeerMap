@@ -135,7 +135,8 @@ for (const id of clients) {
       const href = await link.getAttribute('href');
       const p0 = await page.evaluate(() => { const li = document.querySelector('#list .place.active'); return __beermap.places[+li.dataset.i]; });
       if (!p0.gmaps) expect(href).toContain(encodeURIComponent(p0.name));
-      if (p0.placeId) expect(href).toContain(p0.placeId);
+      if (p0.gmaps) expect(href).toBe(p0.gmaps); // своя ссылка карточки главнее place_id
+      else if (p0.placeId) expect(href).toContain(p0.placeId);
     });
 
     for (const delay of [0, 900]) test(`тап через ${delay} мс после загрузки не перебивается стартовым облётом`, async ({ page, isMobile }) => {
