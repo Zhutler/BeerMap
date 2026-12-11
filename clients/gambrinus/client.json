@@ -1,6 +1,5 @@
 {
   "name": "Гамбринус",
-  "draft": true,
   "sheetCsvUrl": "https://docs.google.com/spreadsheets/d/16ITaFR9ddnMn46H73yTD3yoYqWceRIRXwX3BUslOSok/export?format=csv",
   "cloudflareProject": "gambrinus-map",
   "githubPages": true,
@@ -16,7 +15,9 @@
     "mobileHeading": "Де Гамбринус?"
   },
   "images": {
-    "logo": "logo.jpg"
+    "logo": "logo.jpg",
+    "markerShop": "marker.png",
+    "markerBar": "marker.png"
   },
   "font": {
     "family": "Rubik",
