@@ -101,7 +101,6 @@ jobs:
       - run: npm ci
       - name: Сборка на живой таблице (${{ needs.unit.outputs.clients }})
         env:
-          VISICOM_API_KEY: ${{ secrets.VISICOM_API_KEY }}
           MAPTILER_API_KEY: ${{ secrets.MAPTILER_API_KEY }}
           NOMINATIM_USER_AGENT: ${{ vars.NOMINATIM_USER_AGENT }}
           GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
