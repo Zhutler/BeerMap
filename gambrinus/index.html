@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Де купити Гамбринус · фірмові крамниці пивзаводу</title>
+<meta name="description" content="Фірмові крамниці пивзаводу «Гамбринус»">
+<meta property="og:title" content="Де купити Гамбринус · фірмові крамниці пивзаводу">
+<meta property="og:description" content="Фірмові крамниці пивзаводу «Гамбринус»">
+<meta property="og:image" content="https://dekupyty.com/gambrinus/logo.jpg">
+<meta property="og:url" content="https://dekupyty.com/gambrinus/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://dekupyty.com/gambrinus/">
+<meta name="theme-color" content="#1B2B23">
+<link rel="icon" href="logo.jpg">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="vendor/leaflet.markercluster/MarkerCluster.css">
+<link rel="stylesheet" href="vendor/maplibre-gl/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700;800;900&family=Ruslan+Display&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#FCEFC9;--paper:#FFF9EA;--navy:#1B2B23;--navy-2:#3E4B42;--orange:#E9902A;--gold:#9A3B1F;--line:#EED9A6;--muted:#6E6A58;
+  --font:'Rubik', 'Segoe UI', Roboto, Arial, sans-serif;--font-head:'Ruslan Display', 'Rubik', 'Segoe UI', Roboto, Arial, sans-serif}
+/* Стили карты. Цвета и шрифт приходят из client.json через CSS-переменные в :root (см. render.mjs). */
+:root{box-sizing:border-box}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0}
+body{font-family:var(--font);color:var(--navy);background:var(--cream);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+
+.app{display:grid;grid-template-columns:380px 1fr;height:100%}
+#map{height:100%;background:var(--cream)}
+.leaflet-container{font-family:var(--font)}
+
+/* ---------- panel ---------- */
+.panel{background:var(--paper);border-right:2px solid var(--navy);display:flex;flex-direction:column;min-height:0;z-index:500;
+  padding-top:env(safe-area-inset-top,0px)}
+.head{display:flex;align-items:center;gap:14px;padding:20px 22px 14px}
+.head img{width:72px;height:72px;border-radius:50%;flex:none}
+.head h1{font-family:var(--font-head);font-size:25px;line-height:1.05;font-weight:900;margin:0;letter-spacing:-.01em}
+.head p{margin:5px 0 0;font-size:13px;font-weight:600;color:var(--gold)}
+
+.tools{padding:4px 22px 14px;display:flex;flex-direction:column;gap:10px;border-bottom:2px solid var(--navy)}
+.search{position:relative;color:var(--navy)}
+.search input{width:100%;border:2px solid var(--navy);border-radius:999px;background:#fff;padding:11px 16px 11px 42px;font-weight:600;font-size:14px}
+.search input::placeholder{color:#9A9CAE;font-weight:500}
+.search svg{position:absolute;left:15px;top:50%;transform:translateY(-50%)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:2px solid var(--navy);background:transparent;border-radius:999px;padding:6px 13px;font-size:13px;font-weight:700;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--navy);color:var(--cream)}
+.near{display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:999px;background:var(--orange);color:#fff;
+  padding:12px 16px;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 3px 0 var(--navy)}
+.near:active{transform:translateY(2px);box-shadow:0 1px 0 var(--navy)}
+.near img{width:26px;height:26px;border-radius:50%;background:#fff}
+.near[aria-busy="true"]{opacity:.7;cursor:progress}
+.order{display:flex;align-items:center;justify-content:center;border:2px solid var(--navy);border-radius:999px;padding:10px 16px;font-weight:800;font-size:14px;color:var(--navy);text-decoration:none;background:var(--paper)}
+.order[hidden]{display:none}
+.status a.act,.toast a.act{color:inherit;font-weight:800;text-decoration:underline}
+.toast.has-act{pointer-events:auto}
+.toast a.act{display:inline-block;margin-top:6px;background:var(--orange);color:#fff;text-decoration:none;border-radius:999px;padding:6px 12px}
+
+.list{overflow-y:auto;flex:1;padding:6px 0 calc(20px + env(safe-area-inset-bottom,0px))}
+.city{border-bottom:1px solid var(--line)}
+.city>button{width:100%;display:flex;align-items:center;justify-content:space-between;background:none;border:0;padding:15px 22px;cursor:pointer;text-align:left}
+.city>button h2{font-family:var(--font-head);margin:0;font-size:17px;font-weight:800}
+.count{min-width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;background:var(--gold);color:#fff;font-size:13px;font-weight:800;margin-right:10px}
+.city>button .chev{transition:transform .2s}
+.city[data-open="false"] .chev{transform:rotate(-90deg)}
+.city[data-open="false"] ul{display:none}
+.city ul{list-style:none;margin:0;padding:0 12px 10px}
+.place{display:flex;gap:12px;padding:11px 10px;border-radius:14px;cursor:pointer;align-items:flex-start}
+.place:hover,.place.active{background:var(--cream)}
+.place .dot{flex:none;margin-top:2px}
+.place b{font-family:var(--font-head);display:block;font-size:15px;font-weight:700}
+.place small{display:block;font-size:13px;color:var(--muted);font-weight:500;margin-top:2px}
+.place .km{margin-left:auto;font-size:13px;font-weight:800;color:var(--orange);white-space:nowrap}
+.empty{padding:24px 22px;color:var(--muted);font-weight:600;font-size:14px}
+.status{padding:0 22px 8px;font-size:12px;color:var(--muted);font-weight:600;min-height:8px}
+.nearhead{display:flex;justify-content:space-between;align-items:center;padding:14px 22px 6px}
+.nearhead h2{margin:0;font-size:17px;font-weight:800}
+.nearhead button{border:0;background:none;font-weight:700;font-size:13px;color:var(--navy-2);text-decoration:underline;cursor:pointer}
+
+.addbtn{border:2px dashed var(--navy);background:transparent;border-radius:999px;padding:10px 16px;font-weight:800;font-size:14px;cursor:pointer}
+.addbtn[hidden],#embedBtn[hidden],.fab-add[hidden],.fab-stats[hidden]{display:none!important}
+.ed .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.ed .stat{border:2px solid var(--line);border-radius:14px;padding:10px 12px}
+.ed .stat b{display:block;font-size:26px;font-weight:900;line-height:1.1}
+.ed .stat small{font-size:12px;color:var(--muted);font-weight:700}
+.ed .bars{display:flex;align-items:flex-end;gap:2px;height:60px;margin-bottom:12px;border-bottom:2px solid var(--line)}
+.ed .bars i{flex:1;background:var(--orange);border-radius:3px 3px 0 0;min-width:3px}
+.ed h3.sh{font-size:14px;font-weight:800;margin:0 0 6px}
+.ed ol.top{margin:0 0 12px;padding-left:20px;font-size:14px}
+.ed ol.top li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line)}
+.ed ol.top li small{display:block;color:var(--muted);font-size:12px}
+.ed ol.top li b{font-weight:900}
+
+/* ---------- додати точку ---------- */
+.ed{border:2px solid var(--navy);border-radius:22px;box-shadow:0 6px 0 var(--navy);background:var(--paper);color:var(--navy);
+  width:min(440px,calc(100vw - 24px));padding:20px 20px 18px;font-family:var(--font);margin:24px 24px auto auto}
+/* точку-превью на карті має бути видно: легке затемнення, вікно збоку */
+.ed::backdrop{background:color-mix(in srgb,var(--navy) 12%,transparent)}
+.ed h2{margin:0 0 6px;font-size:21px;font-weight:900}
+.ed p{margin:0 0 12px;font-size:14px;line-height:1.4;font-weight:500}
+.ed .hint{color:var(--muted)}
+.ed .err{color:#B3261E;font-weight:700}
+.ed .warn{background:color-mix(in srgb,var(--orange) 14%,transparent);border-radius:12px;padding:9px 12px;font-weight:600}
+.ed input{width:100%;border:2px solid var(--navy);border-radius:14px;background:#fff;padding:12px 14px;font-size:16px;font-weight:600;margin-bottom:12px}
+.ed .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
+.ed .acts button,.ed .cand{border-radius:999px;padding:11px 18px;font-weight:800;font-size:14px;cursor:pointer;border:2px solid var(--navy);background:transparent}
+.ed .acts .primary{background:var(--orange);border-color:var(--orange);color:#fff;box-shadow:0 3px 0 var(--navy)}
+.ed .acts .primary:disabled{opacity:.6;cursor:progress}
+.ed .card{border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.ed .card b{display:block;font-size:17px;font-weight:800}
+.ed .card small{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-top:3px}
+.ed .row{margin-bottom:12px}
+.ed textarea{width:100%;border:2px solid var(--navy);border-radius:14px;background:#fff;padding:10px 12px;font:600 14px/1.4 var(--font);margin-bottom:12px;resize:vertical}
+.ed .more{margin:10px 0 0;text-align:center}
+.ed button.link{border:0;background:none;color:var(--navy);font-weight:700;font-size:13px;text-decoration:underline;cursor:pointer;padding:4px}
+.ed .progress{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-bottom:8px}
+.ed .progress i{display:block;height:100%;background:var(--orange)}
+.ed ol.bulk{list-style:none;margin:0 0 12px;padding:0;max-height:min(52vh,460px);overflow:auto;border:2px solid var(--line);border-radius:14px}
+.ed ol.bulk li{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-bottom:1px solid var(--line);font-size:14px}
+.ed ol.bulk li:last-child{border-bottom:0}
+.ed ol.bulk li>div{flex:1;min-width:0}
+.ed ol.bulk b{display:block;font-weight:800;overflow-wrap:anywhere}
+.ed ol.bulk small{display:block;color:var(--muted);font-weight:600;font-size:12px}
+.ed ol.bulk small.warn{color:#B3261E}
+.ed ol.bulk li>span{width:20px;text-align:center;font-weight:900}
+.ed ol.bulk li.bad{opacity:.75}.ed ol.bulk li.bad>span{color:#B3261E}
+.ed ol.bulk li.dup{opacity:.6}
+.ed ol.bulk select{border:2px solid var(--line);border-radius:10px;padding:4px 6px;font:600 12px var(--font);background:#fff;max-width:100%}
+.ed ol.bulk li>div select{margin-top:4px;width:100%}
+.ed ol.bulk input[type=checkbox]{width:20px;height:20px;margin-top:2px;accent-color:var(--orange)}
+.ed .cand{display:block;width:100%;text-align:left;border-radius:14px;margin-bottom:8px}
+.ed .cand small{display:block;font-weight:500;color:var(--muted)}
+.pending .cap{opacity:.55}
+.pop button.rm{margin-top:10px;border:0;background:none;color:#B3261E;font-weight:700;font-size:13px;text-decoration:underline;cursor:pointer;padding:0}
+
+/* ---------- markers ---------- */
+.cap{width:38px;height:38px;filter:drop-shadow(0 2px 1px color-mix(in srgb,var(--navy) 35%,transparent));transition:transform .15s}
+.cap.big{transform:scale(1.25)}
+.me{width:30px;height:30px;border-radius:50%;border:2px solid var(--orange);background:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--orange) 25%,transparent)}
+.me img{width:100%;height:100%;border-radius:50%}
+.me-pic{width:44px;height:48px;object-fit:contain;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 3px 2px rgba(0,0,0,.3))}
+.cluster{width:46px;height:46px;border-radius:50%;background:var(--navy);color:var(--cream);display:grid;place-items:center;font-weight:900;font-size:16px;border:3px solid var(--gold)}
+/* своя картинка групи (images.cluster): число поверх картинки */
+.cluster.img{background:none;border:0;position:relative;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+.cluster.img img{position:absolute;inset:-2px;width:50px;height:50px;z-index:0}
+.cluster.img b{position:relative;z-index:2;font-weight:900;color:var(--cream);font-size:16px;display:block}
+img.cap{width:38px;height:38px;display:block}
+
+/* ---------- popup ---------- */
+.leaflet-popup-content-wrapper{border-radius:18px;border:2px solid var(--navy);box-shadow:0 5px 0 var(--navy);background:var(--paper)}
+.leaflet-popup-tip{background:var(--navy)}
+.leaflet-popup-content{margin:16px 18px;min-width:220px}
+.pop h3{font-family:var(--font-head);margin:0 0 2px;font-size:17px;font-weight:800;color:var(--navy)}
+.pop .type{font-size:12px;font-weight:700;color:var(--gold)}
+.pop .addr{margin:10px 0 0;font-size:14px;font-weight:600;line-height:1.35}
+.pop .old{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.pop .hours{margin:6px 0 0;font-size:13px;font-weight:800}
+.hours.on{color:#2E7D32}.hours.off{color:var(--muted)}
+.place small.hours{font-weight:700}
+.chip-open[aria-pressed="true"]{background:#2E7D32;border-color:#2E7D32;color:#fff}
+.chip-open[hidden]{display:none}
+.pop .note{margin:8px 0 0;font-size:13px;line-height:1.4;color:var(--navy-2)}
+.pop .acts{display:flex;gap:8px;margin-top:13px}
+.pop a{text-decoration:none;font-weight:800;font-size:13px;border-radius:999px;padding:8px 13px}
+.pop a.go{background:var(--orange);color:#fff}
+.pop a.ig{border:2px solid var(--navy);color:var(--navy);padding:6px 12px}
+.pop button.share{border:2px solid var(--line);background:none;color:var(--navy);border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;cursor:pointer}
+.pop .acts{flex-wrap:wrap}
+.pop input.share-url{flex:1 1 100%;border:2px solid var(--navy);border-radius:10px;padding:7px 9px;font-size:13px;font-weight:600;background:#fff}
+
+.leaflet-control-attribution{font-size:10px;background:color-mix(in srgb,var(--paper) 80%,transparent)!important}
+.leaflet-bar a{color:var(--navy)!important;border-color:var(--line)!important}
+
+.handle{display:none}
+
+/* ---------- mobile: bottom sheet ---------- */
+.mhead,.fab,.toast{display:none}
+@media (max-width:760px){
+  :root{--peek:92px}
+  .app{display:block;position:relative;overflow:hidden}
+  #map{position:absolute;inset:0;z-index:0}
+  .panel{position:absolute;left:0;right:0;bottom:0;height:72%;border-right:0;border-top:2px solid var(--navy);
+    border-radius:22px 22px 0 0;transform:translateY(calc(100% - var(--peek) - env(safe-area-inset-bottom,0px)));transition:transform .28s ease;
+    box-shadow:0 -6px 0 color-mix(in srgb,var(--navy) 12%,transparent);padding-top:0;z-index:700}
+  .panel[data-open="true"]{transform:translateY(0)}
+  .handle{display:block;width:100%;border:0;background:none;padding:10px 0 8px;cursor:pointer;touch-action:none}
+  .handle span{display:block;width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto}
+  .panel .head{display:none}
+  .near{display:none}
+  .tools{padding:0 14px 12px}
+  .search input{padding:12px 16px 12px 42px;font-size:16px}
+  .status{display:none}
+
+  .mhead{display:flex;align-items:center;gap:9px;position:absolute;z-index:650;left:12px;top:calc(env(safe-area-inset-top,0px) + 12px);
+    background:var(--paper);border:2px solid var(--navy);border-radius:999px;padding:4px 14px 4px 4px;box-shadow:0 3px 0 var(--navy)}
+  .mhead img{width:38px;height:38px;border-radius:50%}
+  .mhead b{font-family:var(--font-head);font-size:16px;font-weight:900;color:var(--navy)}
+
+  .fab{display:grid;place-items:center;position:absolute;z-index:650;right:14px;
+    bottom:calc(var(--peek) + env(safe-area-inset-bottom,0px) + 16px);width:62px;height:62px;border-radius:50%;
+    background:var(--orange);border:0;box-shadow:0 4px 0 var(--navy);cursor:pointer;transition:opacity .2s}
+  .fab img{width:46px;height:46px;border-radius:50%;background:#fff}
+  .fab[aria-busy="true"]{opacity:.6}
+  .panel[data-open="true"] ~ .fab{opacity:0;pointer-events:none}
+  .fab-add{bottom:calc(var(--peek) + env(safe-area-inset-bottom,0px) + 90px);width:52px;height:52px;right:19px;background:var(--paper);
+    border:2px solid var(--navy);color:var(--navy);font-size:30px;font-weight:700;line-height:1}
+  .addbtn{display:none}
+  .fab-stats{bottom:calc(var(--peek) + env(safe-area-inset-bottom,0px) + 152px);width:52px;height:52px;right:19px;background:var(--paper);
+    border:2px solid var(--navy);color:var(--navy)}
+  .ed{margin:auto auto 0;width:100vw;max-width:100vw;border-radius:22px 22px 0 0;border-bottom:0;box-shadow:none;
+    padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+
+  .toast{display:block;position:absolute;z-index:660;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 66px);
+    background:var(--navy);color:var(--cream);border-radius:14px;padding:11px 14px;font-size:13px;font-weight:600;line-height:1.35;
+    opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .2s;pointer-events:none}
+  .toast.show{opacity:1;transform:none}
+
+  .leaflet-control-zoom{display:none}
+  .leaflet-bottom{bottom:calc(var(--peek) + env(safe-area-inset-bottom,0px))}
+  .leaflet-control-attribution{font-size:9px}
+  .leaflet-popup-content{margin:14px 16px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- карта на сайті пивоварні (?embed=1) ---------- */
+.embed .panel .head{display:none}
+.embed .mhead{display:none}
+@media (max-width:760px){.embed .toast{top:calc(env(safe-area-inset-top,0px) + 12px)}}
+
+/* ---------- «Детальніше»: про компанію і напої (client.json → about) ---------- */
+.about-btn{display:inline-flex;align-items:center;gap:6px;margin-top:8px;border:2px solid var(--navy);background:transparent;color:var(--navy);
+  border-radius:999px;padding:5px 12px 5px 9px;font:800 13px var(--font);cursor:pointer}
+.about-btn[hidden],.about-mini[hidden],#drinkBtn[hidden]{display:none!important}
+.about-mini{border:0;background:none;color:var(--navy);padding:4px;margin-left:-2px;cursor:pointer;display:grid}
+.about{border:2px solid var(--navy);border-radius:24px;box-shadow:0 6px 0 var(--navy);background:var(--paper);color:var(--navy);font-family:var(--font);
+  width:min(820px,calc(100vw - 32px));max-height:min(88vh,900px);padding:0;overflow:hidden}
+.about[open]{display:flex;flex-direction:column}
+.about::backdrop{background:color-mix(in srgb,var(--navy) 30%,transparent)}
+.about-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 24px 8px}
+.about-top h2{margin:0;font-size:24px;font-weight:900}
+.about .x{border:0;background:none;font-size:32px;line-height:1;color:var(--navy);cursor:pointer;padding:0 4px}
+#aboutBody{overflow:auto;padding:4px 24px 24px;overscroll-behavior:contain}
+.about .co{display:flex;gap:16px;align-items:center;margin-bottom:14px}
+.about .co img{width:84px;height:84px;border-radius:50%;flex:none;border:2px solid var(--line)}
+.about .lead{margin:0;font-size:16px;font-weight:700;line-height:1.4}
+.about .facts{list-style:none;display:flex;flex-wrap:wrap;gap:0;margin:0 0 14px;padding:0}
+.about .facts li{display:flex;align-items:center;gap:9px;padding:4px 16px 4px 0;margin-right:16px;border-right:1px solid var(--line);font-size:13px;font-weight:700;max-width:220px}
+.about .facts li:last-child{border-right:0}
+.about .facts svg{color:var(--orange);flex:none}
+.about .atext{margin:0 0 18px;font-size:14px;line-height:1.5;font-weight:500}
+.drinks-sec h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:19px;font-weight:900}
+.drinks-sec h3 span{color:var(--orange)}
+.drinks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.drink{position:relative;display:flex;gap:12px;background:#fff;border:2px solid var(--line);border-radius:18px;padding:12px;text-align:left;color:var(--navy);font-family:var(--font)}
+.drink img,.drink .nophoto{width:72px;height:112px;object-fit:contain;flex:none;border-radius:10px}
+.drink .nophoto{background:var(--cream)}
+.drink h4{margin:0 0 6px;font-size:16px;font-weight:900}
+.drink .tag{display:inline-block;background:color-mix(in srgb,var(--orange) 14%,#fff);color:var(--orange);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;margin-bottom:6px}
+.drink .meta{margin:0 0 6px;font-size:13px;font-weight:800}
+.drink .meta i{font-style:normal;color:var(--line);margin:0 4px}
+.drink p{margin:0;font-size:13px;line-height:1.4;font-weight:500}
+.drink .del{position:absolute;top:6px;right:8px;border:0;background:none;font-size:22px;color:var(--muted);cursor:pointer;line-height:1}
+.drink.add{justify-content:center;align-items:center;min-height:136px;border-style:dashed;border-color:var(--navy);font-weight:800;font-size:15px;cursor:pointer;background:transparent}
+.dform{grid-column:1/-1;display:flex;gap:14px;background:#fff;border:2px solid var(--navy);border-radius:18px;padding:14px}
+.dform>div{flex:1;min-width:0}
+.dform input:not([type=file]),.dform textarea{width:100%;border:2px solid var(--line);border-radius:12px;padding:9px 12px;font:600 14px var(--font);margin-bottom:8px;color:var(--navy);background:#fff}
+.dform .two{display:flex;gap:8px}
+.dform .ph{flex:none;width:120px;height:170px;border:2px dashed var(--navy);border-radius:14px;display:grid;place-items:center;text-align:center;font-weight:800;font-size:13px;cursor:pointer;overflow:hidden}
+.dform .ph img{width:100%;height:100%;object-fit:contain}
+.dform .acts{display:flex;gap:10px;justify-content:flex-end}
+.dform .acts button{border-radius:999px;padding:9px 16px;font:800 14px var(--font);cursor:pointer;border:2px solid var(--navy);background:transparent;color:var(--navy)}
+.dform .acts .primary{background:var(--orange);border-color:var(--orange);color:#fff}
+.dform .err{color:#B3261E;font-weight:700;margin:0 0 8px}
+.about .hint{color:var(--muted);font-size:14px}
+@media (max-width:700px){
+  .about{margin:auto auto 0;width:100vw;max-width:100vw;max-height:90vh;border-radius:22px 22px 0 0;border-bottom:0;box-shadow:none}
+  .about-top{padding:16px 16px 6px}.about-top h2{font-size:20px}
+  #aboutBody{padding:4px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+  .about .co img{width:64px;height:64px}
+  .about .facts li{border-right:0;padding-right:0;margin-right:14px}
+  .drinks{grid-template-columns:1fr}
+  .dform{flex-direction:column}.dform .ph{width:100%;height:140px}
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="panel" id="panel" aria-label="Фірмові крамниці Гамбринус">
+    <button class="handle" id="handle" aria-label="Розгорнути список"><span></span></button>
+    <div class="head">
+      <img src="logo.jpg" alt="Пивзавод Гамбринус">
+      <div>
+        <h1>Де купити Гамбринус?</h1>
+        <p>Фірмові крамниці пивзаводу «Гамбринус»</p>
+        <button class="about-btn" id="aboutBtn" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.5"/></svg>Детальніше</button>
+      </div>
+    </div>
+    <div class="tools">
+      <label class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+        <input id="q" type="search" placeholder="Місто, вулиця або назва" aria-label="Пошук">
+      </label>
+      <div class="row" role="group" aria-label="Тип місця">
+        <button class="chip" data-f="all" aria-pressed="true">Усі</button>
+        <button class="chip" data-f="shop" aria-pressed="false">Магазини</button>
+        <button class="chip" data-f="bar" aria-pressed="false">Бари й паби</button>
+        <button class="chip chip-open" id="openNow" aria-pressed="false" hidden>Відкрито зараз</button>
+      </div>
+      <button class="near" id="near"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2326325A%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%224%22%2F%3E%3Cpath%20d%3D%22M12%202v3M12%2019v3M2%2012h3M19%2012h3%22%2F%3E%3C%2Fsvg%3E" alt="">Що поруч зі мною</button>
+      <a class="order" id="order" target="_blank" rel="noopener" hidden></a>
+      <button class="addbtn" id="addBtn" hidden>+ Додати точку</button>
+      <button class="addbtn" id="drinkBtn" hidden>+ Додати напій</button>
+      <button class="addbtn" id="statsBtn" hidden>Статистика</button>
+      <button class="addbtn" id="embedBtn" hidden>Карта на ваш сайт</button>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="status" id="status" aria-live="polite"></div>
+  </aside>
+  <div id="map" role="region" aria-label="Карта"></div>
+  <button class="fab" id="fab" aria-label="Що поруч зі мною"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2326325A%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%224%22%2F%3E%3Cpath%20d%3D%22M12%202v3M12%2019v3M2%2012h3M19%2012h3%22%2F%3E%3C%2Fsvg%3E" alt=""></button>
+  <button class="fab fab-add" id="fabAdd" aria-label="Додати точку" hidden>+</button>
+  <button class="fab fab-stats" id="fabStats" aria-label="Статистика" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="6" width="4" height="15" rx="1"/><rect x="17" y="9" width="4" height="12" rx="1"/></svg></button>
+  <div class="mhead"><img src="logo.jpg" alt="Гамбринус"><b>Де Гамбринус?</b><button class="about-mini" id="aboutMini" aria-label="Детальніше про компанію" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.5"/></svg></button></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+<!-- Додати точку: тільки за особистим посиланням власника (?edit=ключ) -->
+<dialog class="ed" id="edDlg" aria-labelledby="edTitle">
+  <h2 id="edTitle">Додати точку</h2>
+  <div id="edStep"></div>
+</dialog>
+
+<!-- «Детальніше»: про компанію і напої (client.json → about) -->
+<dialog class="about" id="aboutDlg" aria-labelledby="aboutTitle">
+  <div class="about-top"><h2 id="aboutTitle"></h2><button class="x" id="aboutClose" aria-label="Закрити">×</button></div>
+  <div id="aboutBody"></div>
+</dialog>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/leaflet.markercluster/leaflet.markercluster.js"></script>
+<script src="vendor/maplibre-gl/maplibre-gl.js"></script>
+<script src="vendor/maplibre-gl-leaflet/leaflet-maplibre-gl.js"></script>
+<script id="map-data" type="application/json">{"cfg":{"typeLabels":{"shop":"Фірмова крамниця","bar":"Бар"},"cityOrder":["Одеса","Черкаси","Золотоноша","Київ","Бровари","Бориспіль"],"focusCity":"Одеса","colors":{"cream":"#FCEFC9","paper":"#FFF9EA","navy":"#1B2B23","navy2":"#3E4B42","orange":"#E9902A","gold":"#9A3B1F","line":"#EED9A6","muted":"#6E6A58"},"basemap":{"background":"#F8F1E0","water":"#BFD8DD","park":"#E3E6C8","building":"#EEE4CC","label":"#3E4B42"},"marker":{"shape":"cap","text":"Г","colors":{"shop":"#E9902A","bar":"#9A3B1F"}},"markerImg":{"bar":"marker.png","shop":"marker.png"},"clusterImg":"","fontFamily":"Rubik","nearIcon":"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2326325A%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%224%22%2F%3E%3Cpath%20d%3D%22M12%202v3M12%2019v3M2%2012h3M19%2012h3%22%2F%3E%3C%2Fsvg%3E","meIcon":"","filterShop":"Магазини","filterBar":"Бари й паби","about":null,"order":null,"id":"gambrinus","pageUrl":"https://dekupyty.com/gambrinus/","editApi":"https://beermap-edit.beermap.workers.dev"},"cities":{"Одеса":[46.3,30.55,46.66,30.86],"Черкаси":[49.355,31.9489,49.5076,32.135],"Золотоноша":[49.6338,31.9961,49.7047,32.0968],"Бровари":[50.4723,30.7276,50.5471,30.8741],"Київ":[50.2032,30.2261,50.6008,30.8364],"Требухів":[50.4439,30.854,50.5225,30.9689],"Велика Димерка":[50.5536,30.851,50.6339,30.9633],"Леськи":[49.3031,32.1709,49.3594,32.2541],"Будище":[49.4746,31.7509,49.5746,31.8509],"Слобода":[49.3297,32.1005,49.4297,32.2005],"Бориспіль":[50.3079,30.8889,50.4236,31.0176]},"mask":[[[48.3893,22.2222],[48.3734,22.2164],[48.347,22.2192],[48.3382,22.2281],[48.3305,22.2562],[48.3051,22.2591],[48.2848,22.2699],[48.2242,22.3283],[48.2114,22.3602],[48.216,22.3976],[48.2099,22.4378],[48.2129,22.4644],[48.1636,22.5205],[48.0895,22.5637],[48.0725,22.5888],[48.0748,22.6932],[48.0851,22.738],[48.0691,22.7773],[48.0465,22.8101],[48.0283,22.8201],[48.0035,22.8103],[47.9871,22.794],[47.9676,22.7958],[47.9459,22.8154],[47.9215,22.8636],[47.9287,22.9206],[47.9489,22.9531],[47.9654,22.9625],[47.9564,23.0106],[47.9636,23.0454],[47.9949,23.0988],[48.0702,23.146],[48.0515,23.2207],[47.9703,23.3386],[47.9651,23.3892],[47.9444,23.4632],[47.9475,23.498],[47.9743,23.5348],[47.9779,23.5607],[47.9584,23.7049],[47.9602,23.7715],[47.935,23.8129],[47.9165,23.825],[47.9096,23.8389],[47.9095,23.892],[47.9347,23.9948],[47.9154,24.0717],[47.8902,24.1138],[47.8701,24.2294],[47.8931,24.3081],[47.8958,24.3619],[47.9254,24.4201],[47.9162,24.4862],[47.9168,24.5374],[47.8997,24.5854],[47.8826,24.6128],[47.8474,24.6224],[47.8225,24.6487],[47.8031,24.6914],[47.7776,24.7782],[47.7041,24.8441],[47.6837,24.8882],[47.698,25.0244],[47.7236,25.1079],[47.7564,25.1563],[47.8597,25.249],[47.8726,25.2764],[47.9078,25.7568],[47.9401,25.9134],[47.9381,25.9616],[47.9509,26.0355],[47.9515,26.1261],[47.9687,26.19],[47.9888,26.2167],[48.0236,26.2398],[48.0548,26.286],[48.0819,26.3071],[48.1505,26.337],[48.1825,26.3378],[48.1994,26.4037],[48.2014,26.4537],[48.225,26.6047],[48.2402,26.6469],[48.2755,26.6658],[48.2863,26.6913],[48.2616,26.7377],[48.2624,26.7905],[48.2882,26.8253],[48.3077,26.8306],[48.3459,26.8251],[48.36,26.8557],[48.3248,26.9357],[48.3313,27.0357],[48.346,27.0676],[48.359,27.073],[48.3366,27.1613],[48.3337,27.2063],[48.3498,27.2652],[48.4024,27.3325],[48.4065,27.3443],[48.3863,27.3888],[48.3875,27.4219],[48.3966,27.4466],[48.4454,27.5246],[48.4488,27.5689],[48.4336,27.589],[48.4243,27.6274],[48.425,27.7429],[48.4183,27.7643],[48.3821,27.8328],[48.3186,27.9006],[48.3038,27.9523],[48.2931,28.0511],[48.2858,28.0564],[48.2425,28.0383],[48.2235,28.054],[48.2121,28.0793],[48.2098,28.1137],[48.2167,28.1508],[48.1904,28.1751],[48.1818,28.2258],[48.1883,28.2607],[48.2104,28.3086],[48.212,28.3287],[48.203,28.3258],[48.1714,28.2836],[48.1469,28.2753],[48.1246,28.2803],[48.109,28.2984],[48.1004,28.3224],[48.1032,28.3572],[48.1132,28.3816],[48.064,28.4183],[48.0389,28.4689],[48.0386,28.4933],[48.0487,28.5217],[48.1286,28.5517],[48.1045,28.65],[48.0989,28.7557],[48.0935,28.7677],[48.0095,28.7993],[47.9318,28.8902],[47.9099,28.935],[47.8999,28.9885],[47.9082,29.0385],[47.9484,29.0874],[47.9529,29.1015],[47.9332,29.1167],[47.8817,29.1348],[47.8697,29.1478],[47.8566,29.1809],[47.827,29.1487],[47.7895,29.1377],[47.7707,29.1493],[47.7542,29.1886],[47.7207,29.1571],[47.6531,29.1523],[47.6226,29.144],[47.5758,29.0985],[47.5419,29.0795],[47.5276,29.0784],[47.4874,29.0914],[47.4411,29.118],[47.4268,29.1286],[47.4085,29.1577],[47.4037,29.1919],[47.4133,29.2149],[47.3935,29.2495],[47.3658,29.2654],[47.3549,29.2807],[47.3419,29.3217],[47.2945,29.3333],[47.2729,29.3543],[47.2604,29.3771],[47.2518,29.4216],[47.2564,29.4537],[47.274,29.4867],[47.3125,29.5082],[47.3072,29.5247],[47.2797,29.5396],[47.2659,29.5402],[47.2494,29.5112],[47.2373,29.5045],[47.209,29.501],[47.1605,29.5105],[47.1472,29.5074],[47.1414,29.4625],[47.1262,29.4434],[47.1118,29.4382],[47.0926,29.4459],[47.0411,29.4917],[47.0343,29.5325],[47.0513,29.5631],[47.0154,29.5333],[46.9604,29.5204],[46.9329,29.5239],[46.9133,29.5434],[46.9075,29.5871],[46.885,29.6347],[46.8815,29.6743],[46.8532,29.7021],[46.8363,29.7308],[46.828,29.7797],[46.8284,29.8271],[46.821,29.8401],[46.7934,29.8557],[46.78,29.8912],[46.7366,29.9122],[46.6674,29.9056],[46.62,29.892],[46.5815,29.909],[46.5697,29.8678],[46.5505,29.8598],[46.5283,29.8629],[46.5018,29.8856],[46.4856,29.9297],[46.4714,29.9447],[46.4652,29.9756],[46.4482,29.9804],[46.3989,30.059],[46.4,29.9102],[46.3947,29.8833],[46.3764,29.8457],[46.3998,29.8415],[46.4355,29.8127],[46.4922,29.7387],[46.4981,29.7114],[46.4955,29.6973],[46.4812,29.6778],[46.4498,29.6747],[46.4466,29.6361],[46.4319,29.6159],[46.4227,29.6099],[46.3896,29.6107],[46.4149,29.5915],[46.4331,29.5676],[46.4454,29.5176],[46.4743,29.5267],[46.4963,29.5141],[46.5045,29.5027],[46.5113,29.464],[46.5002,29.4177],[46.4604,29.3696],[46.4889,29.3469],[46.4976,29.3192],[46.4945,29.2852],[46.4564,29.2506],[46.4199,29.2467],[46.5027,29.246],[46.5295,29.2386],[46.5547,29.2152],[46.565,29.1844],[46.5615,29.1434],[46.5119,28.9984],[46.4771,28.9238],[46.4473,28.8924],[46.4087,28.8806],[46.364,28.8887],[46.3168,28.906],[46.2581,28.8945],[46.227,28.9194],[46.1848,28.9752],[46.148,28.9492],[46.1229,28.9173],[46.0978,28.9019],[46.0629,28.9024],[46.0189,28.9194],[45.9872,28.7477],[45.9658,28.7059],[45.9395,28.6904],[45.9228,28.6897],[45.8689,28.7075],[45.8525,28.7049],[45.8324,28.6444],[45.8132,28.6311],[45.7934,28.6329],[45.7847,28.556],[45.7571,28.5275],[45.7363,28.5232],[45.712,28.4759],[45.6684,28.4384],[45.6489,28.4377],[45.6212,28.4768],[45.5909,28.4844],[45.5631,28.4602],[45.5294,28.4656],[45.5306,28.4226],[45.5445,28.3449],[45.5474,28.2597],[45.5149,28.1941],[45.4786,28.1657],[45.4553,28.1622],[45.4332,28.1831],[45.4239,28.2044],[45.4243,28.2295],[45.4152,28.2456],[45.3921,28.2454],[45.3381,28.275],[45.3003,28.3094],[45.2717,28.386],[45.2536,28.4802],[45.2218,28.5686],[45.2006,28.7016],[45.2041,28.7797],[45.2173,28.8204],[45.2351,28.8387],[45.2546,28.838],[45.2707,28.8124],[45.2911,28.8279],[45.2807,28.8656],[45.2559,28.9104],[45.2538,28.9432],[45.2653,28.9789],[45.2807,28.9922],[45.2989,28.997],[45.3068,29.0354],[45.3364,29.0878],[45.35,29.1433],[45.3614,29.1627],[45.3638,29.1883],[45.3965,29.2374],[45.3986,29.3],[45.4131,29.3307],[45.4039,29.422],[45.3714,29.5495],[45.331,29.6171],[45.3061,29.6294],[45.2759,29.6334],[45.2523,29.6228],[45.2305,29.6266],[45.2186,29.6209],[45.2,29.6281],[45.1872,29.6665],[45.1999,29.7277],[45.229,29.766],[45.2519,29.7672],[45.3098,29.793],[45.3651,29.7923],[45.4033,29.7826],[45.4291,29.7943],[45.4484,29.7931],[45.4811,29.7765],[45.4994,29.7506],[45.502,29.7238],[45.4928,29.703],[45.5028,29.6819],[45.5663,29.744],[45.5927,29.8304],[45.6448,29.931],[45.7969,30.1575],[45.8369,30.2324],[45.8794,30.2925],[45.9801,30.4005],[46.0611,30.5212],[46.121,30.5581],[46.1322,30.5795],[46.2475,30.6884],[46.2913,30.7196],[46.3222,30.7248],[46.3424,30.7625],[46.3906,30.8107],[46.4224,30.8209],[46.4481,30.8373],[46.5116,30.7958],[46.5317,30.8168],[46.5298,30.8775],[46.5584,30.9406],[46.5575,30.9701],[46.5756,31.0076],[46.602,31.1658],[46.5915,31.24],[46.581,31.2673],[46.5754,31.349],[46.6165,31.4534],[46.6042,31.4777],[46.586,31.4691],[46.5453,31.4964],[46.4561,31.6305],[46.4204,31.6499],[46.4051,31.671],[46.405,31.7016],[46.411,31.7146],[46.4307,31.7257],[46.4651,31.725],[46.4735,31.7351],[46.4292,31.9044],[46.4259,31.9838],[46.4084,32.0025],[46.3765,31.953],[46.3687,31.8932],[46.3748,31.8124],[46.3637,31.7761],[46.3463,31.7471],[46.3228,31.7289],[46.2967,31.7344],[46.2702,31.7636],[46.2554,31.8051],[46.2845,31.633],[46.2963,31.6041],[46.3097,31.5888],[46.3754,31.5598],[46.3935,31.5366],[46.3981,31.4889],[46.3831,31.468],[46.3543,31.466],[46.3207,31.477],[46.2992,31.4886],[46.2624,31.5228],[46.2376,31.5663],[46.1956,31.7231],[46.141,32.0891],[46.123,32.1582],[46.1266,32.1872],[46.1338,32.1981],[46.1538,32.2047],[46.1684,32.1929],[46.1666,32.2065],[46.1109,32.2326],[46.0908,32.2917],[46.0502,32.4925],[46.0538,32.5497],[46.07,32.584],[46.0563,32.5809],[46.0456,32.5865],[46.0334,32.6132],[45.9855,33.0337],[45.9884,33.0585],[46.0172,33.0946],[46.0403,33.0896],[46.0598,33.0678],[46.0633,33.0159],[46.0794,32.9887],[46.0786,32.9512],[46.07,32.9185],[46.0824,32.8834],[46.0737,32.7818],[46.0856,32.6574],[46.0935,32.7209],[46.1084,32.7696],[46.0959,32.832],[46.0886,32.9197],[46.1011,33.0248],[46.1047,33.0386],[46.125,33.0638],[46.1087,33.1139],[46.1239,33.1769],[46.1075,33.1898],[46.1023,33.204],[46.1048,33.2544],[46.0818,33.2561],[46.0648,33.2893],[46.0608,33.3181],[46.0751,33.3459],[46.0371,33.3909],[46.0279,33.4108],[46.0194,33.5136],[46.0327,33.5498],[46.0421,33.5547],[46.0598,33.5495],[46.063,33.5747],[46.073,33.59],[46.02,33.603],[45.9945,33.5924],[45.9756,33.5981],[45.9573,33.5822],[45.9468,33.5815],[45.9292,33.5966],[45.9183,33.6224],[45.9237,33.6577],[45.9019,33.6529],[45.9088,33.6213],[45.9032,33.5875],[45.8686,33.5231],[45.8815,33.4822],[45.875,33.4521],[45.8446,33.3812],[45.8179,33.3475],[45.7799,33.2522],[45.7857,33.221],[45.8072,33.1899],[45.8101,33.1572],[45.7907,33.1259],[45.7712,33.1207],[45.7543,33.1273],[45.6849,32.9152],[45.6524,32.8465],[45.6269,32.81],[45.5919,32.787],[45.5912,32.751],[45.556,32.6894],[45.5431,32.6202],[45.4796,32.5018],[45.4446,32.4589],[45.4033,32.4441],[45.3317,32.4767],[45.3171,32.4939],[45.2946,32.5793],[45.2932,32.6631],[45.3027,32.6967],[45.3353,32.7433],[45.3277,32.8902],[45.3185,32.9226],[45.2533,33.0496],[45.2344,33.0656],[45.2171,33.0978],[45.177,33.1473],[45.1599,33.211],[45.1327,33.2405],[45.1301,33.2698],[45.1594,33.3648],[45.162,33.391],[45.1262,33.4482],[45.0974,33.511],[45.0818,33.5276],[45.0115,33.5484],[44.9799,33.5685],[44.9287,33.5816],[44.8946,33.5787],[44.8817,33.5731],[44.8715,33.5371],[44.853,33.5156],[44.8071,33.4936],[44.7949,33.4809],[44.7839,33.4783],[44.6997,33.51],[44.6613,33.481],[44.637,33.478],[44.6315,33.4266],[44.6154,33.3899],[44.6069,33.3435],[44.5865,33.3333],[44.5657,33.3376],[44.5425,33.3578],[44.4694,33.4941],[44.4636,33.5202],[44.4691,33.565],[44.4481,33.5877],[44.4211,33.5988],[44.4007,33.6293],[44.3698,33.7318],[44.3677,33.8067],[44.3744,33.8456],[44.3587,33.901],[44.3543,33.9429],[44.403,34.1241],[44.4309,34.1743],[44.4684,34.2036],[44.4735,34.2376],[44.4865,34.2667],[44.5186,34.2964],[44.5178,34.3343],[44.5247,34.3555],[44.5489,34.3765],[44.6197,34.4146],[44.6593,34.4464],[44.6978,34.4839],[44.7202,34.5225],[44.7406,34.6287],[44.7927,34.7606],[44.7853,34.8199],[44.7947,34.8646],[44.7916,34.897],[44.7966,34.9255],[44.8144,34.9547],[44.8127,34.9817],[44.7759,35.0175],[44.7672,35.0747],[44.7718,35.1029],[44.8106,35.1406],[44.8807,35.182],[44.8942,35.2403],[44.9138,35.2674],[44.9328,35.2805],[44.9349,35.3209],[44.9174,35.3571],[44.9166,35.3721],[44.9271,35.3977],[44.9474,35.4048],[44.9745,35.399],[44.976,35.4383],[44.9949,35.4708],[45.021,35.4708],[45.039,35.44],[45.0518,35.4443],[45.0878,35.5187],[45.0929,35.5875],[45.0705,35.6891],[45.0392,35.7552],[45.0176,35.78],[44.9819,35.7986],[44.9657,35.8431],[44.9743,35.9192],[44.973,36.0078],[44.9916,36.0367],[45.0166,36.0564],[45.0127,36.0836],[44.9951,36.1278],[44.9813,36.2339],[44.9897,36.2677],[45.0192,36.2884],[45.0235,36.381],[45.0421,36.4532],[45.0571,36.4799],[45.074,36.4914],[45.0978,36.4925],[45.1407,36.4503],[45.1518,36.4472],[45.2432,36.4625],[45.2614,36.4734],[45.2653,36.501],[45.2792,36.5242],[45.2996,36.5355],[45.3223,36.5248],[45.3079,36.5757],[45.3074,36.6006],[45.3146,36.641],[45.3286,36.6653],[45.348,36.6764],[45.3804,36.6686],[45.418,36.6497],[45.4385,36.6282],[45.454,36.5895],[45.4435,36.5384],[45.4659,36.5109],[45.4722,36.4779],[45.4647,36.407],[45.4809,36.3674],[45.4829,36.3359],[45.4992,36.3108],[45.503,36.2763],[45.4885,36.243],[45.489,36.1377],[45.4824,36.1048],[45.4431,36.0353],[45.4078,36.0171],[45.3924,36.0004],[45.3906,35.9884],[45.4297,35.8872],[45.464,35.898],[45.4848,35.8893],[45.4963,35.8609],[45.4972,35.8245],[45.4783,35.7845],[45.4579,35.7676],[45.4206,35.7545],[45.3977,35.718],[45.3749,35.7091],[45.3611,35.6908],[45.3228,35.5142],[45.324,35.4944],[45.3904,35.3601],[45.6837,35.0778],[45.8003,34.9937],[45.898,34.9413],[45.9347,34.9114],[46.0529,34.8766],[46.0817,34.8629],[46.1735,34.8523],[46.1864,34.865],[46.2094,34.9158],[46.2256,35.0402],[46.2482,35.0958],[46.2801,35.1379],[46.3442,35.1986],[46.3616,35.2227],[46.3308,35.2418],[46.3154,35.2679],[46.2028,35.171],[46.1624,35.0191],[46.1538,35.0095],[46.14,35.0063],[46.1052,34.956],[46.0741,34.9436],[46.0571,34.9573],[46.0467,35.0022],[46.1028,35.1745],[46.1272,35.2134],[46.1543,35.2413],[46.2271,35.2961],[46.3516,35.4111],[46.3867,35.4728],[46.4278,35.5178],[46.4787,35.6553],[46.5791,35.7938],[46.6256,35.9116],[46.6428,36.0628],[46.636,36.1286],[46.6419,36.1817],[46.6241,36.2026],[46.6104,36.204],[46.5927,36.2167],[46.584,36.2422],[46.5821,36.2921],[46.5945,36.3128],[46.6275,36.3222],[46.6431,36.3352],[46.701,36.4212],[46.7186,36.5031],[46.7319,36.5351],[46.7359,36.6107],[46.7511,36.6363],[46.7484,36.6941],[46.7401,36.7264],[46.7128,36.763],[46.6766,36.7506],[46.6687,36.716],[46.6599,36.7075],[46.6422,36.7045],[46.6216,36.7185],[46.6114,36.759],[46.6128,36.7855],[46.6421,36.8292],[46.6756,36.8509],[46.7211,36.8661],[46.7443,36.8856],[46.7793,36.9012],[46.8162,36.9604],[46.8289,37.004],[46.8498,37.0424],[46.884,37.1768],[46.9094,37.2286],[46.8991,37.2694],[46.8931,37.2763],[46.8675,37.2754],[46.8509,37.297],[46.8486,37.3132],[46.8579,37.3516],[46.8834,37.3842],[46.92,37.4119],[47.0188,37.5137],[47.0586,37.5689],[47.0625,37.5844],[47.0472,37.7118],[47.0499,37.7667],[47.0738,37.8647],[47.0647,37.9439],[47.0674,37.968],[47.0547,38.0294],[47.0671,38.0679],[47.058,38.0862],[47.0272,38.0685],[47.0072,38.0803],[46.9994,38.1098],[47.0134,38.1596],[47.0926,38.2531],[47.1026,38.2563],[47.1369,38.2404],[47.1617,38.2369],[47.1834,38.2417],[47.1959,38.2521],[47.2271,38.3186],[47.2535,38.3377],[47.2816,38.3399],[47.307,38.3186],[47.3187,38.2787],[47.3177,38.2354],[47.3496,38.2684],[47.3896,38.2974],[47.4225,38.3035],[47.4897,38.3004],[47.551,38.3296],[47.5724,38.3488],[47.5813,38.3679],[47.602,38.5786],[47.6138,38.6136],[47.6566,38.6763],[47.6489,38.717],[47.6583,38.7632],[47.6896,38.7849],[47.772,38.8091],[47.8057,38.8308],[47.826,38.8557],[47.8341,38.8846],[47.8303,39.0259],[47.8099,39.0702],[47.8017,39.1165],[47.8189,39.3179],[47.7957,39.3932],[47.8031,39.456],[47.7964,39.5173],[47.8038,39.5726],[47.7851,39.7087],[47.797,39.7623],[47.822,39.7958],[47.8534,39.8152],[47.882,39.8226],[47.9115,39.8175],[47.9381,39.8326],[47.9645,39.8362],[48.0064,39.8152],[48.0086,39.8484],[48.0234,39.8783],[48.0431,39.8845],[48.0803,39.8698],[48.1084,39.8798],[48.1677,39.9273],[48.2239,40.0142],[48.2422,40.0273],[48.2709,40.0336],[48.3033,40.0142],[48.3163,39.988],[48.3187,39.9434],[48.3069,39.8944],[48.3112,39.8842],[48.357,39.9527],[48.3741,39.9646],[48.435,39.9332],[48.4852,39.8968],[48.5095,39.9103],[48.5723,39.8877],[48.5896,39.8679],[48.6069,39.83],[48.6199,39.6889],[48.7333,39.7396],[48.7477,39.7714],[48.786,39.8048],[48.7884,39.8173],[48.7617,39.9198],[48.7687,40.0009],[48.7922,40.0453],[48.8139,40.0716],[48.8383,40.0899],[48.8683,40.0948],[48.8858,40.0861],[48.9022,40.0666],[48.9123,40.0397],[48.9134,39.9959],[48.8878,39.9525],[48.9048,39.9161],[48.9039,39.8635],[48.9171,39.7852],[48.9562,39.7549],[48.9776,39.7163],[49.0005,39.7196],[49.0008,39.7626],[49.0183,39.8384],[49.0157,39.9105],[49.032,39.9521],[49.0503,39.9628],[49.0906,39.9697],[49.1078,39.9849],[49.1507,40.0693],[49.1992,40.1223],[49.2238,40.1706],[49.2453,40.183],[49.278,40.1839],[49.3312,40.2008],[49.361,40.1856],[49.4014,40.1348],[49.463,40.0813],[49.4837,40.0774],[49.5044,40.0897],[49.5295,40.1443],[49.5552,40.1672],[49.5877,40.1705],[49.6087,40.1462],[49.6339,40.0287],[49.6335,39.9839],[49.6213,39.9442],[49.5775,39.871],[49.5689,39.8116],[49.6051,39.7473],[49.6315,39.6558],[49.657,39.6369],[49.7215,39.6102],[49.7475,39.5779],[49.7545,39.5101],[49.776,39.4516],[49.7706,39.3971],[49.7539,39.3281],[49.7642,39.2904],[49.778,39.2752],[49.8681,39.2219],[49.8988,39.1705],[49.8989,39.1413],[49.8821,39.0856],[49.8348,39.0288],[49.8311,38.9535],[49.8854,38.8809],[49.91,38.7666],[49.9333,38.7168],[49.9732,38.7047],[49.9887,38.685],[49.9912,38.654],[49.979,38.6124],[49.9832,38.5627],[49.976,38.5014],[49.9968,38.4356],[50.0013,38.3872],[50.0667,38.3465],[50.0839,38.3208],[50.089,38.2878],[50.0896,38.1937],[50.082,38.1494],[50.0657,38.1328],[50.0359,38.123],[49.9837,38.1292],[49.9553,38.1259],[49.9503,38.1149],[49.9555,38.066],[49.9423,38.0256],[49.9915,37.983],[50.0233,37.944],[50.0618,37.8655],[50.0977,37.7586],[50.1887,37.6673],[50.2132,37.6312],[50.25,37.6437],[50.3011,37.6383],[50.3367,37.5868],[50.3596,37.5134],[50.4343,37.475],[50.4556,37.4354],[50.4586,37.4094],[50.4479,37.2987],[50.4341,37.2549],[50.3868,37.1775],[50.3629,37.0488],[50.369,36.9771],[50.366,36.911],[50.349,36.834],[50.2804,36.6538],[50.2678,36.6346],[50.2338,36.6057],[50.2317,36.595],[50.2349,36.5748],[50.2672,36.581],[50.2796,36.5745],[50.2909,36.5574],[50.3302,36.4233],[50.3303,36.3682],[50.305,36.3184],[50.3021,36.2986],[50.398,36.2052],[50.4115,36.177],[50.4282,36.1666],[50.448,36.1094],[50.457,35.9353],[50.45,35.8326],[50.4404,35.7935],[50.4111,35.752],[50.3986,35.7049],[50.3683,35.6719],[50.3806,35.6208],[50.3895,35.6086],[50.4387,35.5961],[50.4626,35.5783],[50.4848,35.5372],[50.4972,35.4765],[50.5104,35.4651],[50.625,35.4203],[50.6495,35.499],[50.6669,35.5114],[50.6766,35.5095],[50.6974,35.4873],[50.7394,35.4889],[50.7675,35.4804],[50.7916,35.4589],[50.8094,35.4207],[50.8447,35.4167],[50.8817,35.3839],[50.9177,35.3844],[50.9298,35.3784],[50.9514,35.3532],[50.9607,35.325],[50.9714,35.325],[50.9885,35.3759],[51.0178,35.3961],[51.0376,35.3935],[51.0599,35.368],[51.0729,35.3223],[51.0757,35.2772],[51.0667,35.1915],[51.0736,35.1804],[51.0984,35.1654],[51.2064,35.1321],[51.2244,35.1124],[51.2375,35.075],[51.2306,35.0063],[51.2417,34.9705],[51.2411,34.9416],[51.2005,34.8043],[51.1919,34.7446],[51.195,34.6809],[51.2434,34.6536],[51.2607,34.6145],[51.2633,34.5708],[51.2574,34.5173],[51.2835,34.3786],[51.2772,34.326],[51.255,34.2741],[51.283,34.3154],[51.3231,34.3478],[51.3389,34.3514],[51.3726,34.3428],[51.39,34.3259],[51.3945,34.311],[51.3882,34.2687],[51.3948,34.243],[51.4231,34.2624],[51.4535,34.2557],[51.4894,34.2689],[51.5225,34.2652],[51.5596,34.24],[51.5946,34.1933],[51.6232,34.1852],[51.6379,34.1741],[51.653,34.1376],[51.6791,34.303],[51.6786,34.3561],[51.6857,34.3994],[51.7275,34.4552],[51.7881,34.4529],[51.8281,34.426],[51.8607,34.3783],[51.8964,34.3188],[51.9082,34.2695],[51.9638,34.1927],[51.9784,34.1479],[51.9957,34.1446],[52.0388,34.1105],[52.0533,34.1062],[52.101,34.1015],[52.1168,34.1136],[52.14,34.1175],[52.1825,34.095],[52.2161,34.0545],[52.2444,33.9887],[52.3016,33.9366],[52.3304,33.8747],[52.3703,33.84],[52.3855,33.7938],[52.388,33.7351],[52.3803,33.6693],[52.3552,33.5815],[52.3337,33.5425],[52.3563,33.5358],[52.3731,33.5169],[52.384,33.4909],[52.3815,33.4596],[52.3672,33.4242],[52.3839,33.3684],[52.3938,33.1743],[52.3818,33.1406],[52.3554,33.1028],[52.3356,33.0586],[52.3237,33.0007],[52.2706,32.904],[52.2893,32.8434],[52.2792,32.7361],[52.3431,32.5326],[52.3356,32.4819],[52.3521,32.4097],[52.348,32.3445],[52.3442,32.3294],[52.3281,32.3108],[52.2938,32.2967],[52.2799,32.2971],[52.25,32.3181],[52.2275,32.2864],[52.2047,32.2752],[52.1487,32.264],[52.1198,32.2422],[52.1039,32.2099],[52.0673,32.0843],[52.0766,32.0127],[52.0745,31.9763],[52.0626,31.9314],[52.0918,31.9251],[52.1061,31.9121],[52.1263,31.8676],[52.1305,31.8347],[52.124,31.653],[52.1448,31.4747],[52.1445,31.3828],[52.1224,31.2876],[52.0976,31.2494],[52.0688,31.2251],[52.0915,31.181],[52.1034,31.1403],[52.1016,30.9567],[52.0954,30.9209],[52.0879,30.902],[52.0662,30.8765],[52.0463,30.8785],[52.0189,30.8685],[52.0048,30.8464],[51.9832,30.8355],[51.959,30.7735],[51.9415,30.7595],[51.9261,30.7614],[51.9172,30.7112],[51.891,30.6941],[51.8349,30.6262],[51.8181,30.6184],[51.8005,30.6256],[51.7707,30.5773],[51.7611,30.5746],[51.7406,30.5914],[51.7294,30.5893],[51.7257,30.5575],[51.7131,30.5323],[51.6585,30.5223],[51.6473,30.5096],[51.6358,30.5071],[51.6145,30.4753],[51.5963,30.4717],[51.5791,30.483],[51.5541,30.4815],[51.5369,30.4996],[51.5275,30.5215],[51.5107,30.5234],[51.4976,30.5414],[51.4685,30.5518],[51.4419,30.541],[51.422,30.5455],[51.4109,30.5536],[51.3997,30.5827],[51.3741,30.593],[51.3451,30.5928],[51.3173,30.5427],[51.2978,30.5354],[51.2831,30.5215],[51.2867,30.4906],[51.3026,30.4725],[51.3179,30.4386],[51.3236,30.387],[51.342,30.3642],[51.3645,30.3722],[51.3895,30.3722],[51.4151,30.3581],[51.4338,30.3264],[51.4471,30.283],[51.4881,30.2312],[51.5011,30.2031],[51.5104,30.1601],[51.509,30.0075],[51.4867,29.92],[51.4908,29.875],[51.4812,29.8485],[51.4579,29.8232],[51.4642,29.7634],[51.4971,29.7376],[51.5133,29.7075],[51.5198,29.6669],[51.5175,29.631],[51.5056,29.5889],[51.472,29.5418],[51.4566,29.475],[51.415,29.4429],[51.4218,29.3896],[51.3985,29.327],[51.4421,29.3055],[51.4711,29.2669],[51.4954,29.2736],[51.53,29.2661],[51.5792,29.2205],[51.6176,29.1972],[51.6385,29.1711],[51.6479,29.147],[51.6574,29.0941],[51.656,29.0484],[51.6454,29.0132],[51.6254,28.9842],[51.5924,28.9558],[51.5853,28.8544],[51.5695,28.8051],[51.5283,28.7383],[51.4946,28.7126],[51.4696,28.7064],[51.4679,28.6739],[51.55,28.6529],[51.5726,28.6347],[51.5865,28.5871],[51.5986,28.4603],[51.5884,28.4109],[51.5672,28.3608],[51.5925,28.3431],[51.6174,28.294],[51.6467,28.2874],[51.6583,28.2779],[51.6753,28.2497],[51.6789,28.2128],[51.6695,28.1686],[51.653,28.1369],[51.5924,28.0793],[51.5846,28.0631],[51.5861,27.9707],[51.6263,27.9076],[51.6419,27.8614],[51.6326,27.8015],[51.6137,27.7734],[51.5969,27.7604],[51.5702,27.7506],[51.5264,27.7514],[51.4948,27.7144],[51.5632,27.7477],[51.5777,27.7458],[51.6067,27.7257],[51.6183,27.6983],[51.6227,27.6297],[51.6501,27.5134],[51.6474,27.4567],[51.6182,27.3973],[51.6222,27.3138],[51.6482,27.3207],[51.6666,27.3131],[51.6773,27.2879],[51.6812,27.2268],[51.7293,27.2276],[51.7536,27.2201],[51.7704,27.1998],[51.7831,27.1605],[51.7915,27.0232],[51.7703,26.9169],[51.7754,26.8674],[51.8283,26.6671],[51.8323,26.4621],[51.8473,26.4634],[51.865,26.452],[51.8775,26.4096],[51.8834,26.1853],[51.9207,26.1099],[51.9311,26.0601],[51.9305,25.9845],[51.955,25.776],[51.945,25.6795],[51.9484,25.3581],[51.9758,25.1947],[51.9759,25.1367],[51.9636,25.0722],[51.9364,24.9886],[51.9094,24.7192],[51.919,24.6363],[51.9052,24.3754],[51.8938,24.3381],[51.8426,24.2752],[51.8141,24.2536],[51.7541,24.2318],[51.7377,24.213],[51.6898,24.1016],[51.6113,23.9616],[51.6448,23.9012],[51.6714,23.7508],[51.6709,23.7152],[51.6526,23.6077],[51.6367,23.575],[51.6183,23.5566],[51.6071,23.5511],[51.5877,23.5526],[51.5391,23.5812],[51.5232,23.5639],[51.5035,23.5666],[51.4814,23.5798],[51.4682,23.6063],[51.4561,23.6044],[51.4389,23.6129],[51.4102,23.6441],[51.3846,23.6348],[51.3459,23.5922],[51.3209,23.5863],[51.2997,23.5928],[51.2808,23.6154],[51.2726,23.6543],[51.2051,23.7035],[51.182,23.7319],[51.1391,23.8179],[51.119,23.8117],[51.0552,23.8627],[50.995,23.8733],[50.9739,23.914],[50.9464,23.923],[50.9237,23.9427],[50.8783,24.0179],[50.8614,24.0638],[50.8653,24.0148],[50.8576,23.9669],[50.8363,23.931],[50.8064,23.915],[50.7729,23.9251],[50.7472,23.9718],[50.7298,23.976],[50.7145,23.9901],[50.694,24.033],[50.663,24.0414],[50.6319,24.0611],[50.6096,24.0436],[50.6008,24.0432],[50.5424,24.0583],[50.5084,23.976],[50.4847,23.9659],[50.4531,23.9658],[50.4254,23.9491],[50.4177,23.92],[50.4151,23.7347],[50.4008,23.6764],[50.3874,23.6524],[50.3295,23.611],[50.2777,23.5366],[50.2117,23.4054],[50.0521,23.1769],[50.0224,23.1463],[49.9751,23.0703],[49.8715,22.9604],[49.8454,22.9211],[49.8078,22.8976],[49.7867,22.8558],[49.7136,22.7929],[49.7008,22.75],[49.6871,22.7295],[49.6464,22.7044],[49.5778,22.6274],[49.5391,22.6026],[49.5202,22.6015],[49.4728,22.626],[49.4124,22.6393],[49.3747,22.68],[49.2764,22.6961],[49.2043,22.664],[49.1809,22.6475],[49.1564,22.6412],[49.133,22.6663],[49.1323,22.7062],[49.0987,22.7535],[49.0755,22.8101],[49.0507,22.8026],[49.0715,22.7601],[49.0691,22.6579],[49.1072,22.593],[49.1102,22.5442],[49.08,22.5002],[49.009,22.479],[49.0017,22.4411],[48.9801,22.4101],[48.9229,22.3776],[48.8983,22.373],[48.8808,22.3447],[48.8533,22.3237],[48.7968,22.3245],[48.7605,22.2903],[48.7237,22.2878],[48.6953,22.2747],[48.6668,22.2099],[48.638,22.1861],[48.5999,22.1189],[48.5714,22.098],[48.5443,22.0966],[48.5082,22.1071],[48.4771,22.0931],[48.3955,22.0947],[48.3812,22.1134],[48.3757,22.1536],[48.3906,22.2073],[48.3893,22.2222]]],"places":[{"id":"hambrynus-protsenka-23-4","name":"Гамбринус","type":"shop","city":"Одеса","street":"вулиця Проценка","house":"23/4","c":[46.484319,30.68799],"gmaps":"https://maps.google.com/?cid=5167171722951241999","placeId":"ChIJByk-bwAxxkARD7HzH057tUc","h":[[600,1320],[2040,2760],[3480,4200],[4920,5640],[6360,7080],[7800,8520],[9240,9960]]},{"id":"hambrynus-ovidiopolska-doroha-3-2","name":"Гамбринус","type":"shop","city":"Одеса","street":"Овідіопольська дорога","house":"3/2","c":[46.456155,30.677041],"gmaps":"https://maps.google.com/?cid=1773606623901788843","placeId":"ChIJk97Zc_QzxkARqyry1NMdnRg","h":[[600,1320],[2040,2760],[3480,4200],[4920,5640],[6360,7080],[7800,8520],[9240,9960]]},{"id":"hambrynus-itskhaka-rabina-2","name":"Гамбринус","type":"shop","city":"Одеса","street":"вулиця Іцхака Рабіна","house":"2","c":[46.444513,30.706376],"gmaps":"https://maps.google.com/?cid=2444548685170971671","placeId":"ChIJX1_tWAAzxkARF5TDzxPI7CE","h":[[600,1320],[2040,2760],[3480,4200],[4920,5640],[6360,7080],[7800,8520],[9240,9960]]},{"id":"hambrynus-heroiv-krut-20v","name":"Гамбринус","type":"shop","city":"Одеса","street":"вулиця Героїв Крут","house":"20В","c":[46.433144,30.71539],"gmaps":"https://maps.google.com/?cid=6111793753102749277","placeId":"ChIJLYbhVAAzxkARXQ4kagl00VQ","h":[[600,1320],[2040,2760],[3480,4200],[4920,5640],[6360,7080],[7800,8520],[9240,9960]]},{"id":"hambrynus-liustdorfska-doroha-25-1","name":"Гамбринус","type":"shop","city":"Одеса","street":"Люстдорфська дорога","house":"25/1","c":[46.437249,30.726655],"gmaps":"https://maps.google.com/?cid=9787639984643716","placeId":"ChIJc6orLgAzxkARhF55hM7FIgA","h":[[600,1320],[2040,2760],[3480,4200],[4920,5640],[6360,7080],[7800,8520],[9240,9960]]},{"id":"hambrynus-nezalezhnosti-15","name":"Гамбринус","type":"shop","city":"Одеса","street":"вулиця Незалежності","house":"15","c":[46.451203,30.749111],"gmaps":"https://maps.google.com/?cid=1199771282081640381","placeId":"ChIJMbx9JwAzxkARve8w2J9xphA","h":[[600,1320],[2040,2760],[3480,4200],[4920,5640],[6360,7080],[7800,8520],[9240,9960]]},{"id":"hambrynus-frantsuzkyi-22-3","name":"Гамбринус","type":"shop","city":"Одеса","street":"бульвар Французький","house":"22/3","c":[46.456264,30.758871],"gmaps":"https://maps.google.com/?cid=8274378969763230133","placeId":"ChIJ61aLVwAzxkARtTGzXdV_1HI","h":[[600,1320],[2040,2760],[3480,4200],[4920,5640],[6360,7080],[7800,8520],[9240,9960]]},{"id":"hambrynus-akademika-sakharova-3","name":"Гамбринус","type":"shop","city":"Одеса","street":"вулиця Академіка Сахарова","house":"3","c":[46.574878,30.807138],"gmaps":"https://maps.google.com/?cid=12298458896829890709","placeId":"ChIJ_xxcb_Q7xkARlcBJ5jTnrKo","h":[[600,1320],[2100,2760],[3540,4200],[4980,5640],[6420,7080],[7860,8520],[9240,9960]]},{"id":"hambrynus-shevchenka-345","name":"Гамбринус","type":"shop","city":"Черкаси","street":"бульвар Шевченка","house":"345","c":[49.427489,32.089563],"gmaps":"https://maps.google.com/?cid=5779946705725370629","placeId":"ChIJYZhdYwBL0UARBTFzx-d-NlA","h":[[600,1320],[2040,2760],[3480,4200],[4920,5640],[6360,7080],[7800,8520],[9240,9960]]},{"id":"hambrynus-vernyhory-4","name":"Гамбринус","type":"shop","city":"Черкаси","street":"вулиця Вернигори","house":"4","c":[49.427292,32.048417],"gmaps":"https://maps.google.com/?cid=9607675141752850456","placeId":"ChIJEbSHfQBL0UARGIiHRaNRVYU"},{"id":"hambrynus-rustavi-13","name":"Гамбринус","type":"shop","city":"Черкаси","street":"вулиця Руставі","house":"13","c":[49.438039,32.00101],"gmaps":"https://maps.google.com/?cid=22548172662953090","placeId":"ChIJ5afmMgBN0UARgtTojXEbUAA"},{"id":"hambrynus-shevchenka-141","name":"Гамбринус","type":"shop","city":"Золотоноша","street":"вулиця Шевченка","house":"141","c":[49.666391,32.047903],"gmaps":"https://maps.google.com/?cid=12390403466550150791","placeId":"ChIJw7aJcwCv1kARh4Z9P06O86s"},{"id":"hambrynus-maksymovycha-2","name":"Гамбринус","type":"shop","city":"Золотоноша","street":"вулиця Максимовича","house":"2","c":[49.665763,32.016335],"gmaps":"https://maps.google.com/?cid=17015185846210426917","placeId":"ChIJ26NGZQCp1kARJXigdmAVIuw","note":"пивзавод"},{"id":"hambrynus-chornykh-zaporozhtsiv-58a","name":"Гамбринус","type":"shop","city":"Бровари","street":"вулиця Чорних Запорожців","house":"58А","c":[50.5193,30.796478],"gmaps":"https://maps.google.com/?cid=11105126717895920847","placeId":"ChIJgUdfOgDZ1EARz8zilelVHZo","h":[[600,1320],[2040,2760],[3480,4200],[4920,5640],[6360,7080],[7800,8520],[9240,9960]]},{"id":"hambrynus-v-iacheslava-chornovola-8","name":"Гамбринус","type":"shop","city":"Бровари","street":"вулиця В'ячеслава Чорновола","house":"8","c":[50.516928,30.778477],"gmaps":"https://maps.google.com/?cid=1878070456677628078","placeId":"ChIJvaEePgDZ1EARrvhsQSE_EBo","h":[[660,1320],[2100,2760],[3540,4200],[4980,5640],[6420,7080],[7860,8520],[9300,9960]]},{"id":"hambrynus-pavla-chubynskoho-7","name":"Гамбринус","type":"shop","city":"Бровари","street":"вулиця Павла Чубинського","house":"7","c":[50.525108,30.787224],"gmaps":"https://maps.google.com/?cid=5307090226575837444","placeId":"ChIJQee4RADZ1EARBAkAYnGSpkk","h":[[600,1320],[2040,2760],[3480,4200],[4920,5640],[6360,7080],[7800,8520],[9240,9960]]},{"id":"hambrynus-mykoly-rudenka-1a","name":"Гамбринус","type":"shop","city":"Київ","street":"бульвар Миколи Руденка","house":"1А","c":[50.41673,30.387184],"gmaps":"https://maps.google.com/?cid=13331679523459685220","placeId":"ChIJpa9xFgDL1EARZNspb-SjA7k","h":[[660,1320],[2100,2760],[3540,4200],[4980,5640],[6420,7080],[7860,8520],[9300,9960]]},{"id":"hambrynus-brovarska-2a","name":"Гамбринус","type":"shop","city":"Требухів","street":"вулиця Броварська","house":"2а","c":[50.48551,30.894764],"gmaps":"https://maps.google.com/?cid=16396799629425867023","placeId":"ChIJU8SMaADf1EARD3kvlWMijeM","h":[[600,1320],[2040,2760],[3480,4200],[4920,5640],[6360,7080],[7800,8520],[9240,9960]]},{"id":"hambrynus-zaliska-b-n","name":"Гамбринус","type":"shop","city":"Велика Димерка","street":"вулиця Заліська","house":"б/н","c":[50.592314,30.90413],"gmaps":"https://maps.google.com/?cid=17138346619974508091","placeId":"ChIJO5HlMQAn1UARO94YsXKj1-0","note":"картка Google: Заліська б/н; у списку на сайті «Бобрицька, 2а»","st":"temp"},{"id":"hambrynus-varnenska-29-1","name":"Гамбринус","type":"shop","city":"Одеса","street":"вулиця Варненська","house":"29/1","c":[46.420603,30.710906],"placeId":"ChIJnyCLCpAzxkARV06GFZ-jtp8","note":"супермаркет «Копійка», ЖК «Скай Сіті»","h":[[600,1320],[2040,2760],[3480,4200],[4920,5640],[6360,7080],[7800,8520],[9240,9960]]},{"id":"hambrynus-torhova-17","name":"Гамбринус","type":"shop","city":"Одеса","street":"вулиця Торгова","house":"17","c":[46.488045,30.727691],"note":"«7 Небо»"},{"id":"hambrynus-pryportova-34","name":"Гамбринус","type":"shop","city":"Черкаси","street":"вулиця Припортова","house":"34","c":[49.43463,32.091131],"note":"ТЦ «Дніпро Плаза»"},{"id":"hambrynus-smilianska-42","name":"Гамбринус","type":"shop","city":"Черкаси","street":"вулиця Смілянська","house":"42","c":[49.439665,32.061796]},{"id":"hambrynus-peremohy-42","name":"Гамбринус","type":"shop","city":"Черкаси","street":"проспект Перемоги","house":"42","c":[49.426743,32.012645],"old":"вулиця 30-річчя Перемоги"},{"id":"hambrynus-peremohy-25","name":"Гамбринус","type":"shop","city":"Черкаси","street":"проспект Перемоги","house":"25","c":[49.424792,32.010859],"old":"вулиця 30-річчя Перемоги"},{"id":"hambrynus-sumhaitska-39","name":"Гамбринус","type":"shop","city":"Черкаси","street":"вулиця Сумгаїтська","house":"39","c":[49.431353,32.012559]},{"id":"hambrynus-sumhaitska-28","name":"Гамбринус","type":"shop","city":"Черкаси","street":"вулиця Сумгаїтська","house":"28","c":[49.430942,32.009402],"note":"алея Путейка"},{"id":"hambrynus-chekhova-209-1","name":"Гамбринус","type":"shop","city":"Черкаси","street":"вулиця Чехова","house":"209/1","c":[49.41603,32.087312]},{"id":"hambrynus-sinna-5","name":"Гамбринус","type":"shop","city":"Черкаси","street":"вулиця Сінна","house":"5","c":[49.419483,32.103211],"note":"площа 700-річчя"},{"id":"hambrynus-hrushevskoho-95","name":"Гамбринус","type":"shop","city":"Черкаси","street":"вулиця Грушевського","house":"95","c":[49.441415,32.045606]},{"id":"hambrynus-nadpilna-342","name":"Гамбринус","type":"shop","city":"Черкаси","street":"вулиця Надпільна","house":"342","c":[49.424384,32.080249]},{"id":"hambrynus-pryportova-18","name":"Гамбринус","type":"shop","city":"Черкаси","street":"вулиця Припортова","house":"18","c":[49.434629,32.096275]},{"id":"hambrynus-v-iacheslava-chornovola-158","name":"Гамбринус","type":"shop","city":"Черкаси","street":"вулиця В'ячеслава Чорновола","house":"158","c":[49.410871,32.059129]},{"id":"hambrynus-shevchenka-37","name":"Гамбринус","type":"shop","city":"Леськи","street":"вулиця Шевченка","house":"37","c":[49.331877,32.217853],"placeId":"ChIJuQ_mGgA30UAR69wRXk063Y0","h":[[540,1260],[1980,2700],[3420,4140],[4860,5580],[6300,7020],[7800,8520],[9240,9960]]},{"id":"hambrynus-30-rokiv-peremohy-25a","name":"Гамбринус","type":"shop","city":"Будище","street":"вулиця 30 років Перемоги","house":"25а","c":[49.524588,31.800929],"note":"приблизно: вулиця 30 років Перемоги, номер не знайдено"},{"id":"hambrynus-chyhyrynskyi-shliakh-46","name":"Гамбринус","type":"shop","city":"Слобода","street":"вулиця Чигиринський шлях","house":"46","c":[49.37969,32.150478]},{"id":"hambrynus-zakhysnykiv-ukrainy-1","name":"Гамбринус","type":"shop","city":"Золотоноша","street":"вулиця Захисників України","house":"1","c":[49.671808,32.03857]},{"id":"hambrynus-beresteiskyi-prospekt-11","name":"Гамбринус","type":"shop","city":"Київ","street":"Берестейський проспект","house":"11","c":[50.448526,30.478112]},{"id":"hambrynus-holubivka-4","name":"Гамбринус","type":"shop","city":"Бориспіль","street":"вулиця Голубівка","house":"4","c":[50.370941,30.943731]},{"id":"hambrynus-kyivskyi-shliakh-2-3","name":"Гамбринус","type":"shop","city":"Бориспіль","street":"вулиця Київський шлях","house":"2/3","c":[50.363338,30.92658]}]}</script>
+<script>
+/* Карта «Де купити». Все координаты готовы на этапе сборки: в браузере геокодинга нет. */
+(() => {
+const D = JSON.parse(document.getElementById('map-data').textContent);
+const { cfg, cities, mask } = D;
+const PLACES = D.places; // {name,type,city,street,house,old,ig,gmaps,placeId,note,c:[lat,lng]}
+const TYPE_LABEL = cfg.typeLabels;
+const CITY_ORDER = cfg.cityOrder;
+// ?city=Львів у посиланні (QR на фестивалі): карта одразу відкривається на цьому місті
+const URL_CITY = (() => {
+  const q = (new URLSearchParams(location.search).get('city') || '').trim().toLowerCase();
+  return q ? [...new Set(D.places.map(p => p.city))].find(c => c.toLowerCase() === q) || null : null;
+})();
+const FOCUS_CITY = URL_CITY || cfg.focusCity;
+const C = cfg.colors;
+// ?embed=1: карта вставлена на сайт пивоварні (iframe): без власної шапки з лого
+const EMBED = new URLSearchParams(location.search).has('embed');
+if (EMBED) document.documentElement.classList.add('embed');
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[ch]));
+
+/* ---------- mobile helpers ---------- */
+const isMobile = () => matchMedia('(max-width:760px)').matches;
+const PEEK = 92;
+// відступи для fitBounds: на телефоні знизу шторка, зверху плашка з лого (у вбудованій карті плашки немає)
+const pad = n => isMobile() ? { paddingTopLeft: [20, EMBED ? 20 : 70], paddingBottomRight: [20, PEEK + 30] } : { padding: [n, n] };
+
+/* ---------- map ---------- */
+// markercluster не дружить із дробовим зумом: тільки цілі рівні
+// bounceAtZoomLimits: false: щипком не «провалюємось» далі країни; wheelPxPerZoomLevel 120: один рух колеса = один
+// рівень (а не 2–4 одразу: картинка стискалась у 4–16 разів і лишала жовтий прямокутник на тлі)
+const map = L.map('map', { zoomControl: true, attributionControl: true, zoomSnap: 1, zoomDelta: 1, worldCopyJump: false, bounceAtZoomLimits: false, wheelPxPerZoomLevel: 120 }).setView([48.5, 31], 6);
+const ATTR = '&copy; <a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+function useOsmFallback() { L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map); }
+// Прибираємо всі заклади з підложки й перефарбовуємо під бренд
+function brandStyle(gl) {
+  const st = gl.getStyle(); if (!st) return;
+  const B = cfg.basemap;
+  const nameExpr = ['coalesce', ['get', 'name:uk'], ['get', 'name']];
+  st.layers.forEach(l => {
+    const id = l.id.toLowerCase(), src = (l['source-layer'] || '').toLowerCase();
+    try {
+      if (src === 'poi' || id.includes('poi')) { gl.setLayoutProperty(l.id, 'visibility', 'none'); return; }
+      if (l.type === 'background') gl.setPaintProperty(l.id, 'background-color', B.background);
+      if (l.type === 'fill' && (src === 'water' || id.includes('water'))) gl.setPaintProperty(l.id, 'fill-color', B.water);
+      if (l.type === 'fill' && (src === 'park' || id.includes('park') || id.includes('wood') || id.includes('grass'))) gl.setPaintProperty(l.id, 'fill-color', B.park);
+      if (l.type === 'fill' && id.includes('building')) gl.setPaintProperty(l.id, 'fill-color', B.building);
+      if (l.type === 'symbol') {
+        const tf = JSON.stringify((l.layout || {})['text-field'] || '');
+        if (tf.includes('name')) { gl.setLayoutProperty(l.id, 'text-field', nameExpr); gl.setPaintProperty(l.id, 'text-color', B.label); }
+      }
+    } catch (e) { /* шар без такої властивості */ }
+  });
+}
+// Колесом карта віддаляється анімацією: Leaflet стискає вже намальовану картинку вдвічі, і по краях видно голе тло
+// (у Гоніра яскраво-жовтий прямокутник). Тому малюємо підложку з запасом (на компʼютері, де є колесо) і маску з
+// великим запасом (це один полігон, дешево), а тло під картою кольору підложки, а не бренду.
+// Запас лише там, де карту малює відеокарта: програмний WebGL (слабкі ноутбуки, машини перевірок) з ним гальмує.
+function softwareGL() {
+  try {
+    const g = document.createElement('canvas').getContext('webgl'); if (!g) return true;
+    const ext = g.getExtension('WEBGL_debug_renderer_info');
+    const r = ext ? String(g.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+    g.getExtension('WEBGL_lose_context')?.loseContext();
+    return /swiftshader|llvmpipe|software|basic render/i.test(r);
+  } catch (e) { return true; }
+}
+const WHEEL_PAD = matchMedia('(hover:hover) and (pointer:fine)').matches && !softwareGL() ? 0.5 : 0.15;
+document.getElementById('map').style.background = cfg.basemap.background;
+try {
+  if (!L.maplibreGL || !window.maplibregl) throw new Error('no maplibre');
+  const base = L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/positron', attribution: ATTR, padding: WHEEL_PAD }).addTo(map);
+  const gl = base.getMaplibreMap();
+  gl.on('style.load', () => brandStyle(gl));
+  gl.on('error', e => console.warn('map style', e && e.error && e.error.message));
+} catch (e) { useOsmFallback(); }
+map.setMaxZoom(19);
+
+/* ---------- маркери ---------- */
+// Форми маркера (client.json → marker.shape): кришка від пляшки, бджолина сота, крапля меду, медова сота.
+// Або своя картинка клієнта (images.markerBar / images.markerShop): тоді форма не потрібна, шаблон не змінюється.
+const SHAPES = {
+  cap() { // зубчасте коло
+    let d = ''; const n = 21, R = 18, r = 15.2;
+    for (let i = 0; i <= n * 2; i++) { const a = i * Math.PI / n; const rr = i % 2 ? r : R; d += (i ? 'L' : 'M') + (19 + rr * Math.cos(a)).toFixed(2) + ' ' + (19 + rr * Math.sin(a)).toFixed(2); }
+    return { outer: `${d}Z`, cx: 19, cy: 19, r: 10.5 };
+  },
+  hex() { // шестикутник «сота», вершиною вгору
+    let d = '';
+    for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i - Math.PI / 2; d += (i ? 'L' : 'M') + (19 + 17.5 * Math.cos(a)).toFixed(2) + ' ' + (19 + 17.5 * Math.sin(a)).toFixed(2); }
+    return { outer: `${d}Z`, cx: 19, cy: 19, r: 10.5 };
+  },
+  drop() { // крапля: гострий верх, кругле дно
+    return { outer: 'M19 1.5C19 1.5 5.5 15.5 5.5 23.5a13.5 13.5 0 0 0 27 0C32.5 15.5 19 1.5 19 1.5Z', cx: 19, cy: 23.5, r: 9.5 };
+  },
+};
+// Медова сота: глянцева шестикутна комірка; колір обідка = тип закладу (магазин / бар)
+function honeySvg(ring, st) {
+  const hex = r => { let d = ''; for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i - Math.PI / 2; d += (i ? 'L' : 'M') + (19 + r * Math.cos(a)).toFixed(2) + ' ' + (19 + r * Math.sin(a)).toFixed(2); } return d + 'Z'; };
+  return `<svg class="cap"${st} viewBox="0 0 38 38">
+    <defs><linearGradient id="honey-g" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#FFC21A"/><stop offset=".55" stop-color="#F7A400"/><stop offset="1" stop-color="#EE8A00"/></linearGradient></defs>
+    <path d="${hex(18.2)}" fill="${ring}" stroke-linejoin="round"/>
+    <path d="${hex(14.6)}" fill="url(#honey-g)" stroke="#E36A00" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M10.2 17.5c1.4-4.2 4.6-7 8.8-8.1" fill="none" stroke="#FFE08A" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>
+    <ellipse cx="14.6" cy="13.8" rx="2.6" ry="1.5" transform="rotate(-35 14.6 13.8)" fill="#fff"/>
+    <ellipse cx="12.4" cy="18.2" rx="1" ry=".7" fill="#fff"/>
+    <ellipse cx="25.6" cy="23.6" rx="1.4" ry=".8" transform="rotate(-35 25.6 23.6)" fill="#fff" opacity=".9"/></svg>`;
+}
+function markerSvg(type, size) {
+  const M = cfg.marker, fill = M.colors[type] || C.navy;
+  const st = size ? ` style="width:${size}px;height:${size}px"` : '';
+  const img = cfg.markerImg[type] || cfg.markerImg.bar || cfg.markerImg.shop;
+  if (img) return `<img class="cap" src="${esc(img)}" alt=""${st}>`;
+  if (M.shape === 'honey') return honeySvg(fill, st);
+  const g = (SHAPES[M.shape] || SHAPES.cap)();
+  const fs = (M.text || '').length > 2 ? 8.5 : 10.5;
+  return `<svg class="cap"${st} viewBox="0 0 38 38"><path d="${g.outer}" fill="${fill}" stroke="${C.gold}" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="${g.cx}" cy="${g.cy}" r="${g.r}" fill="${C.cream}"/>
+    <text x="${g.cx}" y="${g.cy + fs * 0.38}" text-anchor="middle" font-family="${esc(cfg.fontFamily)},Arial" font-weight="900" font-size="${fs}" fill="${fill}">${esc(M.text)}</text></svg>`;
+}
+const icon = type => L.divIcon({ html: markerSvg(type), className: '', iconSize: [38, 38], iconAnchor: [19, 19], popupAnchor: [0, -18] });
+
+// Значок групи точок: кружок з числом або своя картинка клієнта (images.cluster), число зверху
+function clusterHtml(n) {
+  if (!cfg.clusterImg) return `<div class="cluster">${n}</div>`;
+  return `<div class="cluster img"><img src="${esc(cfg.clusterImg)}" alt=""><b>${n}</b></div>`;
+}
+const cluster = L.markerClusterGroup({
+  // maxClusterRadius 60: значок 46px, при 45 соседние кластеры налезали друг на друга (Одеса, зум 11)
+  showCoverageOnHover: false, maxClusterRadius: 60, disableClusteringAtZoom: 15, spiderfyOnMaxZoom: true,
+  iconCreateFunction: c => L.divIcon({ html: clusterHtml(c.getChildCount()), className: '', iconSize: [46, 46] }),
+});
+map.addLayer(cluster);
+
+/* ---------- обрізка карти: показуємо лише країни, де продається ---------- */
+map.createPane('mask'); map.getPane('mask').style.zIndex = 350; map.getPane('mask').style.pointerEvents = 'none';
+const WORLD = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
+const maskRenderer = L.svg({ pane: 'mask', padding: 1 });
+L.polygon([WORLD, ...mask], { pane: 'mask', renderer: maskRenderer, stroke: false, fillColor: C.cream, fillOpacity: .93, interactive: false }).addTo(map);
+mask.forEach(r => L.polygon(r, { pane: 'mask', renderer: maskRenderer, color: C.gold, weight: 2, fill: false, interactive: false }).addTo(map));
+const COUNTRY_BOUNDS = L.latLngBounds(mask.flat());
+map.options.maxBoundsViscosity = 1;
+function lockView() {
+  const mob = isMobile(), h = Math.max(map.getSize().y, 300);
+  const extra = mob ? L.point(0, PEEK + 90) : L.point(0, 0);
+  map.setMinZoom(Math.max(4, Math.floor(map.getBoundsZoom(COUNTRY_BOUNDS, false, extra))));
+  let b = COUNTRY_BOUNDS.pad(.06);
+  if (mob) { // запас знизу під шторку і зверху під плашку, щоб південь можна було витягнути у видиму зону
+    const span = b.getNorth() - b.getSouth();
+    b = L.latLngBounds([b.getSouth() - span * (PEEK + 40) / h, b.getWest()], [b.getNorth() + span * 80 / h, b.getEast()]);
+  }
+  map.setMaxBounds(b);
+}
+lockView(); map.on('resize', lockView);
+map.fitBounds(COUNTRY_BOUNDS, { ...pad(10), animate: false });
+
+/* ---------- state ---------- */
+let filter = 'all', query = '', me = null, meMarker = null, activeIdx = null, editOn = false;
+// Стартовий переліт до міста скасовується будь-якою дією користувача, інакше він перебиває його переліт
+let introTimer = null;
+const cancelIntro = () => { if (introTimer) { clearTimeout(introTimer); introTimer = null; } };
+['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, cancelIntro, { capture: true, passive: true }));
+const statusEl = document.getElementById('status');
+const toastEl = document.getElementById('toast'); let toastT;
+// action: { text, href } – кнопка в підказці (напр. «Замовити з доставкою»)
+function say(msg, ms = 6000, action) {
+  const link = action ? ` <a class="act" href="${esc(action.href)}" target="_blank" rel="noopener">${esc(action.text)}</a>` : '';
+  statusEl.innerHTML = esc(msg) + link; if (!isMobile()) return;
+  clearTimeout(toastT); if (!msg) { toastEl.classList.remove('show'); return; }
+  toastEl.innerHTML = esc(msg) + link; toastEl.classList.toggle('has-act', !!action); toastEl.classList.add('show');
+  toastT = setTimeout(() => toastEl.classList.remove('show'), action ? ms + 4000 : ms);
+}
+
+/* ---------- години роботи (з карток Google, за київським часом) ---------- */
+const WEEK = 10080, DAYS = ['неділю', 'понеділок', 'вівторок', 'середу', 'четвер', 'пʼятницю', 'суботу'];
+// window.__beermapNow: «зараз» для автотестів (заморожений годинник браузера зупиняє анімації Leaflet)
+function kyivMinute(d = new Date(window.__beermapNow || Date.now())) { // хвилина тижня від неділі 00:00, як у Google
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Kyiv', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' })
+    .formatToParts(d).map(x => [x.type, x.value]));
+  return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday) * 1440 + (+parts.hour % 24) * 60 + (+parts.minute);
+}
+const hhmm = m => { m = ((m % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+/** { open, text, short } або null, якщо годин немає */
+function openState(p, w = kyivMinute()) {
+  if (p.st === 'temp') return { open: false, text: 'Тимчасово зачинено', short: 'тимчасово зачинено' };
+  if (!p.h || !p.h.length) return null;
+  for (const [s, e] of p.h) for (const x of [w, w + WEEK]) if (s <= x && x < e) {
+    if (e - s >= WEEK) return { open: true, text: 'Відкрито цілодобово', short: 'цілодобово' };
+    return { open: true, text: `Відкрито до ${hhmm(e)}`, short: `відкрито до ${hhmm(e)}` };
+  }
+  let best = null;
+  for (const [s] of p.h) { const d = ((s - w) % WEEK + WEEK) % WEEK; if (!best || d < best.d) best = { d, s }; }
+  const today = Math.floor(w / 1440), day = Math.floor(((w + best.d) % WEEK) / 1440);
+  const when = day === today && best.d < 1440 ? 'сьогодні' : day === (today + 1) % 7 ? 'завтра' : `у ${DAYS[day]}`;
+  return { open: false, text: `Зачинено · відкриється ${when} о ${hhmm(best.s)}`, short: `зачинено до ${when === 'сьогодні' ? '' : when + ' '}${hhmm(best.s)}` };
+}
+const hoursHtml = (p, tag = 'p') => { const o = openState(p); return o ? `<${tag} class="hours ${o.open ? 'on' : 'off'}">${esc(o.text)}</${tag}>` : ''; };
+let openNow = false;
+
+/* ---------- render ---------- */
+const shortStreet = s => (s || '').replace(/^вулиця\s+/i, '');
+const markers = [];
+function routeUrl(p) {
+  // Маршрут веде на картку закладу в Google:
+  // 1) gmaps_url з таблиці; 2) place_id: маршрут точно до картки;
+  // 3) інакше пошук «назва + повна адреса»: Google відкриває картку закладу, а повна адреса не дає підсунути чужий.
+  const addrText = `${p.street}, ${p.house}, ${p.city}`;
+  if (p.gmaps) return p.gmaps;
+  if (p.placeId) return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(p.name + ', ' + addrText)}&destination_place_id=${encodeURIComponent(p.placeId)}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name + ', ' + addrText)}`;
+}
+function popupHtml(p) {
+  const addr = `${p.street.replace(/^вулиця /i, 'вул. ')}, ${p.house}`;
+  return `<div class="pop">
+    <h3>${esc(p.name)}</h3><div class="type">${esc(TYPE_LABEL[p.type])}</div>
+    <p class="addr">${esc(addr)}${p.old ? `<span class="old">колишня ${esc(shortStreet(p.old))}</span>` : ''}</p>
+    ${hoursHtml(p)}
+    ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}
+    <div class="acts">
+      <a class="go" data-id="${esc(p.id)}" href="${esc(routeUrl(p))}" target="_blank" rel="noopener">Прокласти маршрут</a>
+      ${p.ig ? `<a class="ig" href="https://instagram.com/${encodeURIComponent(p.ig)}" target="_blank" rel="noopener">Instagram</a>` : ''}
+      <button class="share" data-share="${esc(p.id)}" aria-label="Поділитися посиланням на ${esc(p.name)}">Поділитися</button>
+    </div>${editOn ? `<button class="rm" data-rm="${PLACES.indexOf(p)}">Прибрати з карти</button>` : ''}</div>`;
+}
+PLACES.forEach((p, i) => {
+  const m = L.marker(p.c, { icon: icon(p.type), title: p.name, keyboard: true }).bindPopup(() => popupHtml(p), { maxWidth: 280 });
+  m.on('click', () => setActive(i, false));
+  markers[i] = m;
+});
+const removed = new Set(); // прибрані власником (до наступної збірки)
+/* Пошук «як пишуть люди»: українською й російською, латиницею, з «вул./ул.», номером будинку й типом закладу.
+   Усе зводимо до латиниці (г/ґ/х → h, и/і/ї/й/ы → i, е/є/э → e), а для слів від 4 літер ще й до кістяка
+   приголосних: «головковская» і «Головківська» → hlvkvsk. */
+const TR = { а: 'a', б: 'b', в: 'v', г: 'h', ґ: 'h', д: 'd', е: 'e', є: 'e', ж: 'zh', з: 'z', и: 'i', і: 'i', ї: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh', ь: '', ю: 'iu', я: 'ia', ы: 'i', э: 'e', ъ: '', ё: 'e' };
+const fold = s => [...String(s || '').toLowerCase().replace(/[’'`ʼ]/g, '')].map(ch => TR[ch] ?? ch).join('')
+  .replace(/kh/g, 'h').replace(/g/g, 'h').replace(/[yj]/g, 'i').replace(/w/g, 'v');
+const skel = w => w.replace(/[aeiou]/g, '');
+// типи вулиць у запиті нічого не значать: «вул. Болгарська» = «Болгарська»
+const STREET_WORDS = new Set(['vul', 'vulitsia', 'ul', 'ulitsa', 'prosp', 'prospekt', 'pr', 'prov', 'provulok', 'per', 'pereulok', 'bul', 'bulvar', 'bulv', 'pl', 'plosha', 'ploshad', 'uzviz', 'spusk']);
+const qWords = q => fold(q).replace(/(\d+)\s*-?\s*([a-z]{1,2})\b/g, '$1$2').split(/[^a-z0-9]+/).filter(w => w && !STREET_WORDS.has(w));
+const hayOf = new Map();
+function hay(p) {
+  if (!hayOf.has(p)) {
+    const words = fold(`${p.name} ${p.city} ${p.street} ${p.old || ''} ${String(p.house).replace(/[\s-]/g, '')} ${TYPE_LABEL[p.type]} ${p.type === 'bar' ? cfg.filterBar || '' : cfg.filterShop || ''}`)
+      .split(/[^a-z0-9]+/).filter(Boolean);
+    hayOf.set(p, { text: words.join(' '), words, skels: words.filter(w => w.length >= 4).map(skel) });
+  }
+  return hayOf.get(p);
+}
+function wordMatches(h, w) {
+  if (h.text.includes(w)) return true;
+  if (/^\d/.test(w)) return h.words.includes(w); // номер будинку: точно
+  return w.length >= 4 && skel(w).length >= 3 && h.skels.some(s => s.startsWith(skel(w)));
+}
+function matches(p) {
+  if (removed.has(p)) return false;
+  if (filter !== 'all' && p.type !== filter) return false;
+  if (openNow) { const o = openState(p); if (!o || !o.open) return false; }
+  if (!query) return true;
+  const h = hay(p);
+  return qWords(query).every(w => wordMatches(h, w));
+}
+function applyFilterToMarkers() {
+  cluster.clearLayers();
+  cluster.addLayers(PLACES.map((p, i) => matches(p) ? markers[i] : null).filter(Boolean));
+}
+const km = (a, b) => {
+  const R = 6371, t = x => x * Math.PI / 180; const dLa = t(b[0] - a[0]), dLo = t(b[1] - a[1]);
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(t(a[0])) * Math.cos(t(b[0])) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h));
+};
+const fmtKm = d => d < 1 ? `${Math.round(d * 1000 / 10) * 10} м` : d < 20 ? `${d.toFixed(1).replace('.', ',')} км` : `${Math.round(d)} км`;
+
+// розгорнуті міста: з cityOrder, а якщо порядок не задано, то головне місто (де найбільше точок)
+const openCities = new Set(URL_CITY ? [URL_CITY] : CITY_ORDER.length ? CITY_ORDER : [cfg.focusCity].filter(Boolean));
+function placeLi(p, i, dist) {
+  // у режимі «найближчі» список змішує міста, тому показуємо й місто
+  const addr = `${dist != null ? `${p.city}, ` : ''}${shortStreet(p.street)}, ${p.house}${p.old ? ` (кол. ${shortStreet(p.old)})` : ''}`;
+  return `<li class="place${i === activeIdx ? ' active' : ''}" data-i="${i}" tabindex="0" role="button">
+    <span class="dot">${markerSvg(p.type, 26)}</span>
+    <span><b>${esc(p.name)}</b><small>${esc(addr)}</small>${(o => o ? `<small class="hours ${o.open ? 'on' : 'off'}">${esc(o.short)}</small>` : '')(openState(p))}</span>
+    ${dist != null ? `<span class="km">${fmtKm(dist)}</span>` : ''}</li>`;
+}
+const chev = '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></svg>';
+function renderList() {
+  const el = document.getElementById('list');
+  const vis = PLACES.map((p, i) => ({ p, i })).filter(x => matches(x.p));
+  if (!vis.length) { el.innerHTML = '<div class="empty">Нічого не знайшли. Спробуйте іншу вулицю або місто.</div>'; return; }
+  if (me) {
+    const withD = vis.map(x => ({ ...x, d: km(me, x.p.c) })).sort((a, b) => a.d - b.d);
+    el.innerHTML = `<div class="nearhead"><h2>Найближчі до вас</h2><button id="byCity">Показати по містах</button></div>
+      <ul style="list-style:none;margin:0;padding:0 12px">${withD.map(x => placeLi(x.p, x.i, x.d)).join('')}</ul>`;
+    document.getElementById('byCity').onclick = () => { me = null; renderList(); };
+    return;
+  }
+  const groups = {}; vis.forEach(x => (groups[x.p.city] ??= []).push(x));
+  const rank = c => { if (c === URL_CITY) return -1; const i = CITY_ORDER.indexOf(c); return i < 0 ? 99 : i; };
+  const cityNames = Object.keys(groups).sort((a, b) => rank(a) - rank(b) || groups[b].length - groups[a].length || a.localeCompare(b, 'uk'));
+  el.innerHTML = cityNames.map(c => {
+    const open = query ? true : openCities.has(c);
+    return `<section class="city" data-open="${open}" data-city="${esc(c)}">
+      <button aria-expanded="${open}"><h2>${esc(c)}</h2><span><span class="count">${groups[c].length}</span> ${chev}</span></button>
+      <ul>${groups[c].map(x => placeLi(x.p, x.i)).join('')}</ul></section>`;
+  }).join('');
+}
+document.getElementById('list').addEventListener('click', e => {
+  const cityBtn = e.target.closest('.city>button');
+  if (cityBtn) {
+    const s = cityBtn.parentElement, c = s.dataset.city; openCities.has(c) ? openCities.delete(c) : openCities.add(c);
+    const open = openCities.has(c); s.dataset.open = open; cityBtn.setAttribute('aria-expanded', open);
+    if (open) { const pts = PLACES.filter(p => p.city === c).map(p => p.c); if (pts.length) map.flyToBounds(pts, { ...pad(60), maxZoom: 14, duration: .6 }); }
+    return;
+  }
+  const li = e.target.closest('.place'); if (li) setActive(+li.dataset.i, true);
+});
+document.getElementById('list').addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('place')) { e.preventDefault(); setActive(+e.target.dataset.i, true); }
+});
+
+const panel = document.getElementById('panel');
+function setActive(i, fly) {
+  activeIdx = i;
+  document.querySelectorAll('.place').forEach(n => n.classList.toggle('active', +n.dataset.i === i));
+  const p = PLACES[i], m = markers[i];
+  if (fly && m) {
+    if (isMobile()) panel.dataset.open = 'false';
+    // Зум 16 більший за disableClusteringAtZoom (15): після перельоту маркер точно окремий.
+    const z = Math.max(map.getZoom(), 16);
+    // на телефоні зсуваємо центр, щоб точка й попап були над шторкою
+    const c = isMobile() ? map.unproject(map.project(p.c, z).subtract([0, 90 - PEEK / 2]), z) : p.c;
+    const token = ++flyToken;
+    map.once('moveend', () => openWhenShown(m, token, Date.now()));
+    map.flyTo(c, z, { duration: .6 });
+  }
+}
+// Кластер додає маркер на карту трохи після moveend (власна анімація). Чекаємо, поки з'явиться іконка.
+let flyToken = 0;
+function openWhenShown(m, token, t0) {
+  if (token !== flyToken) return; // користувач уже вибрав інше
+  if (m._icon) { m.openPopup(); return; }
+  if (Date.now() - t0 > 3000) { cluster.zoomToShowLayer(m, () => m.openPopup()); return; }
+  requestAnimationFrame(() => openWhenShown(m, token, t0));
+}
+
+/* ---------- controls ---------- */
+document.querySelectorAll('.chip[data-f]').forEach(b => b.onclick = () => {
+  filter = b.dataset.f; document.querySelectorAll('.chip[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  applyFilterToMarkers(); renderList();
+});
+// усі точки одного типу (напр. лише фірмові крамниці): фільтр «Магазини / Бари» нічого не дає, ховаємо
+if (new Set(PLACES.map(p => p.type)).size < 2) document.querySelectorAll('.chip[data-f]').forEach(b => { b.hidden = true; });
+// «Відкрито зараз»: лише якщо хоч у якоїсь точки є години з Google
+const openBtn = document.getElementById('openNow');
+if (PLACES.some(p => p.h && p.h.length)) {
+  openBtn.hidden = false;
+  openBtn.onclick = () => {
+    openNow = !openNow; openBtn.setAttribute('aria-pressed', openNow);
+    applyFilterToMarkers(); renderList();
+    if (openNow) { const n = PLACES.filter(matches).length; say(n ? `Відкрито зараз: ${n}.` : 'Зараз усі зачинені (або години невідомі).', 5000); }
+  };
+}
+let qt; document.getElementById('q').addEventListener('input', e => {
+  clearTimeout(qt); qt = setTimeout(() => {
+    query = e.target.value.trim().toLowerCase(); applyFilterToMarkers(); renderList();
+    const pts = PLACES.filter(matches).map(p => p.c);
+    if (query && pts.length) map.flyToBounds(pts, { ...pad(60), maxZoom: 15, duration: .5 });
+  }, 180);
+});
+
+// Геолокація тільки з пристрою, без ручного встановлення точки
+const nearBtn = document.getElementById('near'), fab = document.getElementById('fab');
+function locateMe() {
+  count('near');
+  if (!navigator.geolocation) { say('Браузер не вміє визначати місцезнаходження.'); return; }
+  nearBtn.setAttribute('aria-busy', 'true'); fab.setAttribute('aria-busy', 'true'); say('Шукаємо вас…', 15000);
+  navigator.geolocation.getCurrentPosition(pos => {
+    nearBtn.removeAttribute('aria-busy'); fab.removeAttribute('aria-busy');
+    setMe([pos.coords.latitude, pos.coords.longitude], pos.coords.accuracy || 0);
+  }, err => {
+    nearBtn.removeAttribute('aria-busy'); fab.removeAttribute('aria-busy');
+    say((err.code === 1 ? 'Доступ до геолокації заборонено.' : 'Не вдалося визначити місцезнаходження.') + ' Перевірте дозвіл на геолокацію в браузері.', 7000);
+  }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+}
+nearBtn.onclick = locateMe; fab.onclick = locateMe;
+const NEAR_KM = 30; // ближче за це в кадр беремо ще й сусідні заклади; далі тільки людину і найближчий
+function setMe(ll, acc = 0) {
+  me = ll;
+  if (meMarker) map.removeLayer(meMarker);
+  // «Ви тут»: своя картинка клієнта (images.me, напр. бджілка) або кругла іконка «Що поруч»
+  const meIcon = cfg.meIcon
+    ? L.divIcon({ className: '', html: `<img class="me-pic" src="${esc(cfg.meIcon)}" alt="Ви тут">`, iconSize: [44, 48], iconAnchor: [22, 24] })
+    : L.divIcon({ className: '', html: `<div class="me"><img src="${esc(cfg.nearIcon)}" alt="Ви тут"></div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
+  meMarker = L.marker(me, { zIndexOffset: 1000, icon: meIcon })
+    .addTo(map).bindTooltip('Ви тут', { direction: 'top', offset: [0, -14] });
+  const sorted = PLACES.filter(matches).map(p => ({ p, d: km(me, p.c) })).sort((a, b) => a.d - b.d);
+  const n = sorted[0];
+  // У кадрі: користувач і найближчий заклад, плюс сусідні, тільки якщо вони майже так само близько.
+  // Інакше (раніше) у кадр потрапляли заклади з інших міст і камера відлітала на всю Україну.
+  // Далекий найближчий (інше місто): у кадрі людина і цей заклад, щоб було видно, куди їхати.
+  if (n) {
+    const lim = n.d <= NEAR_KM ? Math.max(n.d * 1.5, n.d + 1) : n.d;
+    const pts = sorted.filter(x => x.d <= lim).slice(0, 3).map(x => x.p.c);
+    map.flyToBounds([me, ...pts], { ...pad(70), maxZoom: 16, duration: .8 });
+  } else {
+    map.flyTo(me, Math.max(map.getZoom(), 13), { duration: .8 });
+  }
+  renderList();
+  const accText = acc > 800 ? ` Місце визначено приблизно (±${fmtKm(acc / 1000)}).` : '';
+  const FAR_KM = 50; // далі: у місті людини точок немає, кажемо це прямо
+  // далеко й є доставка: одразу пропонуємо замовити (cfg.order: магазин або застосунок клієнта)
+  if (n && n.d > FAR_KM) say(`У вашому місті поки немає. Найближче: ${n.p.name}, ${n.p.city}, ${fmtKm(n.d)}.${accText}`, 9000, cfg.order && { text: cfg.order.label, href: cfg.order.url });
+  else if (n) say(`Найближче: ${n.p.name}, ${fmtKm(n.d)}.${isMobile() ? ' Потягніть список угору, щоб побачити всі.' : ''}${accText}`, 7000);
+  else say(`Поруч нічого не знайшли.${accText}`, 7000);
+}
+
+const handle = document.getElementById('handle');
+handle.onclick = () => { panel.dataset.open = panel.dataset.open === 'true' ? 'false' : 'true'; };
+// свайп шторки вгору/вниз
+let ty = null;
+panel.addEventListener('touchstart', e => {
+  if (e.target.closest('.list') && panel.dataset.open === 'true' && document.getElementById('list').scrollTop > 0) { ty = null; return; }
+  ty = e.touches[0].clientY;
+}, { passive: true });
+panel.addEventListener('touchend', e => {
+  if (ty == null) return; const dy = e.changedTouches[0].clientY - ty; ty = null;
+  if (dy < -40) panel.dataset.open = 'true'; else if (dy > 40) panel.dataset.open = 'false';
+}, { passive: true });
+document.getElementById('q').addEventListener('focus', () => { if (isMobile()) panel.dataset.open = 'true'; });
+map.on('click', () => { if (isMobile() && panel.dataset.open === 'true') panel.dataset.open = 'false'; });
+
+/* ---------- boot: точки вже з координатами, ставимо одразу ---------- */
+renderList();
+applyFilterToMarkers();
+// без анімації: інакше її кінець обриває переліт до міста нижче (на телефоні карта лишалась на зумі 6)
+if (PLACES.length) map.fitBounds(L.latLngBounds(PLACES.map(p => p.c)), { ...pad(40), animate: false });
+// одразу показуємо місто, де найбільше точок (або focusCity з конфігу)
+const focus = PLACES.filter(p => p.city === FOCUS_CITY).map(p => p.c);
+if (focus.length) introTimer = setTimeout(() => { introTimer = null; map.flyToBounds(focus, { ...pad(50), duration: 1.2 }); }, 600);
+
+/* ---------- «Додати точку»: тільки за особистим посиланням власника ?edit=ключ ---------- */
+// Ключ запам'ятовуємо в браузері й одразу прибираємо з адреси: переслана з відкритої карти ссилка його не віддасть
+const EDIT_STORE = `beermap-edit:${cfg.id}`;
+const EDIT_KEY = (() => {
+  const u = new URL(location.href), k = u.searchParams.get('edit');
+  if (k) {
+    try { localStorage.setItem(EDIT_STORE, k); } catch (e) { /* приватний режим: ключ тільки на цю сесію */ }
+    u.searchParams.delete('edit'); history.replaceState(null, '', u.pathname + u.search + u.hash);
+    return k;
+  }
+  try { return localStorage.getItem(EDIT_STORE); } catch (e) { return null; }
+})();
+const dlg = document.getElementById('edDlg'), stepEl = document.getElementById('edStep');
+let editInstant = true, pendingMarker = null;
+async function api(action, body = {}) {
+  try {
+    const r = await fetch(`${cfg.editApi}/api/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ client: cfg.id, key: EDIT_KEY, ...body }) });
+    return await r.json().catch(() => ({ ok: false, error: `Помилка сервера (${r.status}).` }));
+  } catch (e) { return { ok: false, error: 'Немає зв’язку. Перевірте інтернет і спробуйте ще раз.' }; }
+}
+const whenText = () => editInstant ? 'за 2–3 хвилини' : 'після нічного оновлення';
+function showStep(html, onMount) { stepEl.innerHTML = html; onMount && onMount(); }
+function dropPending() { if (pendingMarker) { map.removeLayer(pendingMarker); pendingMarker = null; } }
+function stepUrl(msg = '', val = '') {
+  showStep(`<p class="hint">Відкрийте заклад у Google Maps → «Поділитися» → «Копіювати посилання» і вставте сюди.</p>
+    <input id="edUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://maps.app.goo.gl/…" value="${esc(val)}">
+    ${msg ? `<p class="err">${esc(msg)}</p>` : ''}
+    <div class="acts">${navigator.clipboard && navigator.clipboard.readText ? '<button type="button" id="edPaste">Вставити</button>' : ''}
+      <button type="button" data-close>Скасувати</button><button type="button" class="primary" id="edFind">Знайти</button></div>
+    <p class="more"><button type="button" class="link" id="edBulk">Багато точок? Додати списком</button></p>`, () => {
+    document.getElementById('edBulk').onclick = () => stepBulk();
+    const inp = document.getElementById('edUrl'), find = () => inp.value.trim() && resolve(inp.value.trim());
+    document.getElementById('edFind').onclick = find;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); find(); } });
+    inp.addEventListener('paste', () => setTimeout(find, 0));
+    const paste = document.getElementById('edPaste');
+    if (paste) paste.onclick = async () => { try { inp.value = (await navigator.clipboard.readText()).trim(); find(); } catch (e) { inp.focus(); } };
+    if (!isMobile()) inp.focus();
+  });
+}
+async function resolve(url) {
+  showStep('<p class="hint">Шукаємо заклад у Google…</p>');
+  const r = await api('resolve', { url });
+  if (!r.ok) return stepUrl(r.error, url);
+  if (r.candidates) {
+    showStep(`<p>За посиланням кілька схожих місць. Яке ваше?</p>${r.candidates.map((c, i) => `<button type="button" class="cand" data-c="${i}">${esc(c.name)}<small>${esc(c.address)}</small></button>`).join('')}
+      <div class="acts"><button type="button" id="edBack">Інше посилання</button></div>`, () => {
+      stepEl.querySelectorAll('[data-c]').forEach(b => b.onclick = () => preview(r.candidates[+b.dataset.c], url));
+      document.getElementById('edBack').onclick = () => stepUrl('', url);
+    });
+    return;
+  }
+  preview(r.place, url);
+}
+function preview(pl, url) {
+  dropPending();
+  pendingMarker = L.marker([pl.lat, pl.lng], { icon: L.divIcon({ html: markerSvg(pl.type), className: 'pending', iconSize: [38, 38], iconAnchor: [19, 19] }), zIndexOffset: 900 }).addTo(map);
+  map.flyTo(isMobile() ? map.unproject(map.project([pl.lat, pl.lng], 16).add([0, 120]), 16) : [pl.lat, pl.lng], 16, { duration: .6 });
+  let type = pl.type;
+  const exists = pl.existing === 'active';
+  showStep(`<div class="card"><b>${esc(pl.name)}</b><small>${esc(pl.address)}</small></div>
+    ${exists ? '<p class="warn">Цей заклад уже є на карті.</p>' : ''}
+    ${pl.closed ? '<p class="warn">Google позначає цей заклад як закритий назавжди. Перевірте, чи він працює.</p>' : ''}
+    ${exists ? '' : `<div class="row" role="group" aria-label="Тип">${['shop', 'bar'].map(t => `<button type="button" class="chip" data-t="${t}" aria-pressed="${t === type}">${esc(TYPE_LABEL[t])}</button>`).join(' ')}</div>`}
+    <div class="acts"><button type="button" id="edBack">Інше посилання</button>
+      ${exists ? '<button type="button" class="primary" data-close>Добре</button>' : `<button type="button" class="primary" id="edAdd">${pl.existing === 'inactive' ? 'Повернути на карту' : 'Додати на карту'}</button>`}</div>`, () => {
+    document.getElementById('edBack').onclick = () => { dropPending(); stepUrl('', url); };
+    stepEl.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
+      type = b.dataset.t; stepEl.querySelectorAll('[data-t]').forEach(x => x.setAttribute('aria-pressed', x === b));
+      pendingMarker.setIcon(L.divIcon({ html: markerSvg(type), className: 'pending', iconSize: [38, 38], iconAnchor: [19, 19] }));
+    });
+    const add = document.getElementById('edAdd');
+    if (add) add.onclick = async () => {
+      add.disabled = true; add.textContent = 'Додаємо…';
+      const r = await api('add', { placeId: pl.place_id, type });
+      if (!r.ok) { add.disabled = false; add.textContent = 'Спробувати ще раз'; stepEl.querySelector('.acts').insertAdjacentHTML('beforebegin', `<p class="err">${esc(r.error)}</p>`); return; }
+      editInstant = r.built !== false;
+      pendingMarker.bindTooltip(`${pl.name}: оновлюється`, { direction: 'top', offset: [0, -16] });
+      pendingMarker = null; // лишається на карті до оновлення
+      showStep(`<p><b>Готово!</b> «${esc(pl.name)}» з’явиться на карті для всіх ${whenText()}.</p>
+        <div class="acts"><button type="button" data-close>Закрити</button><button type="button" class="primary" id="edMore">Додати ще</button></div>`,
+      () => { document.getElementById('edMore').onclick = () => stepUrl(); });
+    };
+  });
+}
+/* ---------- «Додати списком»: десятки точок з Excel або посилань ---------- */
+const chunks = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
+function bulkLines(text) {
+  const seen = new Set(), out = [];
+  for (let line of String(text).split(/\r?\n/)) {
+    line = line.replace(/\t+/g, ', ').replace(/\s+/g, ' ').replace(/^[,;\s]+|[,;\s]+$/g, '');
+    if (!line || seen.has(line.toLowerCase())) continue;
+    if (!out.length && !seen.size && /^(назва|название|name|заклад|магазин|точка)(?!\p{L})/iu.test(line) && !/\d/.test(line)) { seen.add('#'); continue; }
+    seen.add(line.toLowerCase()); out.push(line);
+  }
+  return out.slice(0, 200);
+}
+function stepBulk(msg = '', val = '') {
+  document.getElementById('edTitle').textContent = 'Додати списком';
+  showStep(`<p class="hint">Кожна точка з нового рядка: посилання Google Maps або «Назва, місто, адреса». Можна скопіювати стовпці з Excel. До 200 точок.</p>
+    <textarea id="edList" rows="8" placeholder="Hoppy Hog, Одеса, Дерибасівська 5&#10;https://maps.app.goo.gl/…">${esc(val)}</textarea>
+    ${msg ? `<p class="err">${esc(msg)}</p>` : ''}
+    <div class="acts"><button type="button" id="edOne">Одна точка</button><button type="button" class="primary" id="edBulkFind">Знайти</button></div>`, () => {
+    document.getElementById('edOne').onclick = () => { document.getElementById('edTitle').textContent = 'Додати точку'; stepUrl(); };
+    document.getElementById('edBulkFind').onclick = () => {
+      const text = document.getElementById('edList').value, lines = bulkLines(text);
+      if (!lines.length) return stepBulk('Список порожній.', text);
+      bulkResolve(lines, text);
+    };
+  });
+}
+async function bulkResolve(lines, text) {
+  const results = [];
+  for (const part of chunks(lines, 8)) { // воркер шукає пачками: ліміт безкоштовного Cloudflare
+    showStep(`<p class="hint">Шукаємо в Google: ${results.length} з ${lines.length}…</p><div class="progress"><i style="width:${Math.round(results.length / lines.length * 100)}%"></i></div>`);
+    const r = await api('bulk-resolve', { lines: part });
+    if (!r.ok) return stepBulk(r.error, text);
+    results.push(...r.results);
+  }
+  bulkReview(results, text);
+}
+function bulkReview(results, text) {
+  const ok = results.filter(r => r.place && r.place.existing !== 'active').length;
+  const opt = (t, sel) => `<option value="${t}"${t === sel ? ' selected' : ''}>${esc(TYPE_LABEL[t])}</option>`;
+  const rowHtml = (r, i) => {
+    if (r.error) return `<li class="bad"><span>✕</span><div><b>${esc(r.line)}</b><small>${esc(r.error)}</small></div></li>`;
+    if (r.place && r.place.existing === 'active') return `<li class="dup"><span>↺</span><div><b>${esc(r.place.name)}</b><small>Уже на карті · ${esc(r.place.address)}</small></div></li>`;
+    if (r.place) return `<li><input type="checkbox" data-i="${i}" checked aria-label="Додати ${esc(r.place.name)}"><div><b>${esc(r.place.name)}</b><small>${r.place.existing === 'inactive' ? 'Повернемо на карту · ' : ''}${esc(r.place.address)}</small>
+      ${r.place.closed ? '<small class="warn">Google: закрито назавжди</small>' : ''}</div><select data-t="${i}" aria-label="Тип">${opt('shop', r.place.type)}${opt('bar', r.place.type)}</select></li>`;
+    return `<li class="many"><span>?</span><div><b>${esc(r.line)}</b><select data-c="${i}" aria-label="Оберіть заклад"><option value="">Оберіть, який саме (або пропустити)</option>
+      ${r.candidates.map((c, k) => `<option value="${k}">${esc(c.name)}: ${esc(c.address)}</option>`).join('')}</select></div><select data-t="${i}" aria-label="Тип">${opt('shop', r.candidates[0].type)}${opt('bar', r.candidates[0].type)}</select></li>`;
+  };
+  showStep(`<p>Знайшли ${ok} з ${results.length}. Перевірте список і натисніть «Додати».</p>
+    <ol class="bulk">${results.map(rowHtml).join('')}</ol>
+    <div class="acts"><button type="button" id="edBack">Змінити список</button><button type="button" class="primary" id="edBulkAdd"></button></div>`, () => {
+    const picked = () => results.map((r, i) => {
+      const t = stepEl.querySelector(`[data-t="${i}"]`)?.value;
+      if (r.place && r.place.existing !== 'active') return stepEl.querySelector(`[data-i="${i}"]`).checked ? { place: r.place, type: t } : null;
+      if (r.candidates) { const v = stepEl.querySelector(`[data-c="${i}"]`).value; return v === '' ? null : { place: r.candidates[+v], type: t }; }
+      return null;
+    }).filter(Boolean);
+    const btn = document.getElementById('edBulkAdd');
+    const upd = () => { const n = picked().length; btn.textContent = n ? `Додати ${n}` : 'Нічого не вибрано'; btn.disabled = !n; };
+    stepEl.addEventListener('change', upd); upd();
+    document.getElementById('edBack').onclick = () => stepBulk('', text);
+    btn.onclick = async () => {
+      const items = picked(), parts = chunks(items, 20), added = [], skipped = [];
+      btn.disabled = true;
+      for (let k = 0; k < parts.length; k++) {
+        btn.textContent = `Додаємо ${added.length + skipped.length} з ${items.length}…`;
+        const r = await api('bulk-add', { items: parts[k].map(x => ({ placeId: x.place.place_id, type: x.type })), build: k === parts.length - 1 });
+        if (!r.ok) { btn.disabled = false; upd(); stepEl.querySelector('.acts').insertAdjacentHTML('beforebegin', `<p class="err">${esc(r.error)} Додано вже: ${added.length}.</p>`); return; }
+        added.push(...r.added); skipped.push(...r.skipped);
+        if (k === parts.length - 1) editInstant = r.built !== false;
+      }
+      for (const x of items) L.marker([x.place.lat, x.place.lng], { icon: L.divIcon({ html: markerSvg(x.type), className: 'pending', iconSize: [38, 38], iconAnchor: [19, 19] }) })
+        .addTo(map).bindTooltip(`${x.place.name}: оновлюється`, { direction: 'top', offset: [0, -16] });
+      showStep(`<p><b>Готово!</b> Додано ${added.length} ${plural(added.length, 'точку', 'точки', 'точок')}. На карті для всіх з’являться ${whenText()}.</p>
+        ${skipped.length ? `<p class="hint">Пропустили, бо вже є на карті: ${skipped.map(esc).join(', ')}.</p>` : ''}
+        <div class="acts"><button type="button" class="primary" data-close>Закрити</button></div>`);
+    };
+  });
+}
+function openAdd() { if (isMobile()) panel.dataset.open = 'false'; document.getElementById('edTitle').textContent = 'Додати точку'; stepUrl(); dlg.showModal(); }
+dlg.addEventListener('click', e => { if (e.target.closest('[data-close]')) dlg.close(); });
+dlg.addEventListener('close', () => { if (pendingMarker) dropPending(); });
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button.rm'); if (!b) return;
+  const p = PLACES[+b.dataset.rm];
+  if (!confirm(`Прибрати «${p.name}» (${p.city}, ${shortStreet(p.street)}, ${p.house}) з карти?`)) return;
+  b.disabled = true; b.textContent = 'Прибираємо…';
+  const r = await api('remove', { placeId: p.placeId, name: p.name, street: p.street, house: p.house });
+  if (!r.ok) { b.disabled = false; b.textContent = 'Прибрати з карти'; say(r.error, 7000); return; }
+  editInstant = r.built !== false;
+  map.closePopup(); removed.add(p); applyFilterToMarkers(); renderList();
+  say(`«${p.name}» прибрано. Для всіх зникне ${whenText()}.`, 7000);
+});
+if (EDIT_KEY && cfg.editApi) {
+  api('check').then(r => {
+    if (!r.ok) { say(r.error, 9000); try { localStorage.removeItem(EDIT_STORE); } catch (e) { /* */ } return; }
+    // абонплату не продовжено: карта працює для всіх, а редагування для власника вимкнене (ключ лишаємо: продовжить, і все повернеться)
+    if (r.frozen) { document.documentElement.classList.add('frozen'); say(r.message, 15000, r.contact && { href: r.contact, text: 'Продовжити' }); return; }
+    editOn = true; editInstant = r.instant !== false;
+    ['addBtn', 'fabAdd'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = openAdd; });
+    if (r.stats) ['statsBtn', 'fabStats'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = openStats; });
+    const eb = document.getElementById('embedBtn'); eb.hidden = false; eb.onclick = openEmbed;
+    if (cfg.about) { const db = document.getElementById('drinkBtn'); db.hidden = false; db.onclick = () => openAbout(true); }
+  });
+} else if (EDIT_KEY) say('Редагування поки недоступне.', 7000);
+
+/* ---------- «Детальніше»: про компанію і напої (client.json → about; напої веде власник, worker/drinks.mjs) ---------- */
+const aboutDlg = document.getElementById('aboutDlg'), aboutBody = document.getElementById('aboutBody');
+const ICONS = {
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  bottle: '<path d="M9 3h6M10 3v4.5L7.5 11v9.5h9V11L14 7.5V3"/><path d="M7.5 14h9"/>',
+};
+const factIcon = k => `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k] || ''}</svg>`;
+let drinks = null;
+async function loadDrinks() {
+  if (!cfg.editApi) return [];
+  try { const j = await (await fetch(`${cfg.editApi}/api/drinks?client=${encodeURIComponent(cfg.id)}`)).json(); return j.ok ? j.drinks : []; }
+  catch (e) { return []; }
+}
+const drinkCard = d => `<article class="drink" data-id="${esc(d.id)}">
+  ${d.photo ? `<img src="${esc(d.photo)}" alt="" loading="lazy">` : '<div class="nophoto"></div>'}
+  <div><h4>${esc(d.title)}</h4>${d.style ? `<span class="tag">${esc(d.style)}</span>` : ''}
+  ${d.abv || d.volume ? `<p class="meta">${[d.abv && `Алк. ${esc(d.abv)}`, d.volume && esc(d.volume)].filter(Boolean).join(' <i>|</i> ')}</p>` : ''}
+  ${d.text ? `<p>${esc(d.text)}</p>` : ''}</div>
+  ${editOn ? `<button class="del" data-del="${esc(d.id)}" aria-label="Прибрати напій">×</button>` : ''}</article>`;
+function renderDrinks() {
+  const box = document.getElementById('drinks'); if (!box) return;
+  if (!drinks) { box.innerHTML = '<p class="hint">Завантажую напої…</p>'; return; }
+  box.innerHTML = drinks.map(drinkCard).join('') + (editOn ? '<button class="drink add" id="drinkAdd">+ Додати напій</button>' : '');
+  if (!drinks.length && !editOn) box.closest('.drinks-sec').hidden = true;
+}
+function renderAbout() {
+  const A = cfg.about;
+  document.getElementById('aboutTitle').textContent = A.title;
+  aboutBody.innerHTML = `<div class="co"><img src="${esc(document.querySelector('.head img').getAttribute('src'))}" alt="">
+      <p class="lead">${esc(A.lead)}</p></div>
+    ${A.facts.length ? `<ul class="facts">${A.facts.map(f => `<li>${factIcon(f.icon)}<span>${esc(f.text)}</span></li>`).join('')}</ul>` : ''}
+    <p class="atext">${esc(A.text)}</p>
+    <section class="drinks-sec"><h3><span>✦</span>${esc(A.drinksTitle)}</h3><div class="drinks" id="drinks"></div></section>`;
+  renderDrinks();
+}
+async function openAbout(add) {
+  if (isMobile()) panel.dataset.open = 'false';
+  renderAbout(); aboutDlg.showModal();
+  if (!drinks) { drinks = await loadDrinks(); renderDrinks(); }
+  if (add && editOn) drinkForm();
+}
+// фото зменшуємо в браузері: на телефоні знімки по 5–10 МБ, на карту досить 800 px
+async function shrinkPhoto(file) {
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 800 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.82);
+}
+function drinkForm(msg = '') {
+  const box = document.getElementById('drinks');
+  box.innerHTML = `<form class="dform" id="dform">
+    <label class="ph"><input type="file" id="dPhoto" accept="image/*" hidden><span id="dPhotoView">+ Фото напою</span></label>
+    <div><input id="dTitle" placeholder="Назва, наприклад Classic Mead" maxlength="60" required>
+    <input id="dStyle" placeholder="Стиль: Мед • класичний" maxlength="40">
+    <div class="two"><input id="dAbv" placeholder="Алкоголь: 12%" maxlength="10"><input id="dVol" placeholder="Об'єм: 0,375 л" maxlength="12"></div>
+    <textarea id="dText" rows="3" placeholder="Коротко про смак" maxlength="400"></textarea>
+    ${msg ? `<p class="err">${esc(msg)}</p>` : ''}
+    <div class="acts"><button type="button" id="dCancel">Скасувати</button><button class="primary" id="dSave">Додати</button></div></div></form>`;
+  let photo = '';
+  document.getElementById('dPhoto').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { photo = await shrinkPhoto(f); document.getElementById('dPhotoView').innerHTML = `<img src="${photo}" alt="">`; }
+    catch (err) { photo = ''; document.getElementById('dPhotoView').textContent = 'Не вдалося відкрити фото'; }
+  };
+  document.getElementById('dCancel').onclick = renderDrinks;
+  document.getElementById('dform').onsubmit = async e => {
+    e.preventDefault();
+    const v = id => document.getElementById(id).value.trim(), btn = document.getElementById('dSave');
+    btn.disabled = true; btn.textContent = 'Зберігаю…';
+    const r = await api('drink-add', { title: v('dTitle'), style: v('dStyle'), abv: v('dAbv'), volume: v('dVol'), text: v('dText'), photo });
+    if (!r.ok) { btn.disabled = false; btn.textContent = 'Додати'; say(r.error, 9000); return; }
+    drinks = await loadDrinks(); renderDrinks(); say(`«${r.drink.title}» додано: його вже бачать усі.`, 6000);
+  };
+  document.getElementById('dTitle').focus();
+}
+aboutBody.addEventListener('click', async e => {
+  if (e.target.closest('#drinkAdd')) return drinkForm();
+  const del = e.target.closest('[data-del]'); if (!del) return;
+  const d = drinks.find(x => x.id === del.dataset.del);
+  if (!d || !confirm(`Прибрати «${d.title}» з карти?`)) return;
+  const r = await api('drink-remove', { id: d.id });
+  if (!r.ok) { say(r.error, 9000); return; }
+  drinks = drinks.filter(x => x !== d); renderDrinks();
+});
+document.getElementById('aboutClose').onclick = () => aboutDlg.close();
+aboutDlg.addEventListener('click', e => { if (e.target === aboutDlg) aboutDlg.close(); }); // клік повз вікно закриває
+if (cfg.about) ['aboutBtn', 'aboutMini'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = () => openAbout(); });
+
+/* ---------- статистика для пивоварні (лише власник, за 30 днів) ---------- */
+const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c; };
+async function openStats() {
+  if (isMobile()) panel.dataset.open = 'false';
+  document.getElementById('edTitle').textContent = 'Статистика';
+  showStep('<p class="hint">Рахуємо…</p>');
+  dlg.showModal();
+  const r = await api('stats', { days: 30 });
+  if (!r.ok) { showStep(`<p class="err">${esc(r.error)}</p><div class="acts"><button type="button" data-close>Закрити</button></div>`); return; }
+  const T = r.totals, max = Math.max(1, ...r.byDay.map(d => d.n));
+  const byId = Object.fromEntries(PLACES.map(p => [p.id, p]));
+  const card = (n, label) => `<div class="stat"><b>${n}</b><small>${label}</small></div>`;
+  showStep(`<p class="hint">За останні 30 днів. Без cookies: лише лічильники, хто саме відкривав, не знаємо.</p>
+    <div class="stats">${card(T.open, plural(T.open, 'відкриття', 'відкриття', 'відкриттів') + ' карти')}${card(T.route, plural(T.route, 'маршрут', 'маршрути', 'маршрутів'))}
+      ${card(T.share, 'поділилися')}${card(T.near, '«Що поруч»')}${cfg.order ? card(T.order || 0, 'перейшли замовити') : ''}</div>
+    ${r.byDay.length ? `<div class="bars" aria-label="Відкриття по днях">${r.byDay.map(d => `<i style="height:${Math.max(4, Math.round(d.n / max * 100))}%" title="${esc(d.day)}: ${d.n}"></i>`).join('')}</div>` : ''}
+    ${r.topRoutes.length ? `<h3 class="sh">Куди найчастіше будують маршрут</h3><ol class="top">${r.topRoutes.map(x => { const p = byId[x.place];
+      return `<li><span>${esc(p ? p.name : x.place)}${p ? `<small>${esc(p.city)}, ${esc(shortStreet(p.street))}, ${esc(p.house)}</small>` : ''}</span><b>${x.n}</b></li>`; }).join('')}</ol>` : ''}
+    <p class="more"><button type="button" class="link" id="edToEmbed">Карта на ваш сайт: код для вставки</button></p>
+    <div class="acts"><button type="button" class="primary" data-close>Закрити</button></div>`, () => { document.getElementById('edToEmbed').onclick = () => { dlg.close(); openEmbed(); }; });
+}
+
+/* ---------- карта на сайт пивоварні: готовий код для вставки ---------- */
+function embedCode(h) {
+  const src = `${cfg.pageUrl}?embed=1`;
+  return `<iframe src="${src}" title="${esc(document.title)}" style="width:100%;height:${h}px;border:0;border-radius:16px" loading="lazy" allow="geolocation; clipboard-write"></iframe>`;
+}
+function openEmbed() {
+  if (isMobile()) panel.dataset.open = 'false';
+  document.getElementById('edTitle').textContent = 'Карта на ваш сайт';
+  showStep(`<p class="hint">Скопіюйте код і вставте на свій сайт: у Tilda це блок «HTML-код» (T123), у Wix «Embed HTML», у WordPress блок «Custom HTML». Карта оновлюється сама, як і тут.</p>
+    <div class="row" role="group" aria-label="Висота">${[480, 600, 720].map(h => `<button type="button" class="chip" data-h="${h}" aria-pressed="${h === 600}">${h}px</button>`).join(' ')}</div>
+    <textarea id="edEmbed" rows="4" readonly></textarea>
+    <div class="acts"><button type="button" data-close>Закрити</button><button type="button" class="primary" id="edCopy">Скопіювати код</button></div>`, () => {
+    const ta = document.getElementById('edEmbed'); ta.value = embedCode(600);
+    stepEl.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { stepEl.querySelectorAll('[data-h]').forEach(x => x.setAttribute('aria-pressed', x === b)); ta.value = embedCode(+b.dataset.h); });
+    const copy = document.getElementById('edCopy');
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(ta.value); copy.textContent = 'Скопійовано ✓'; setTimeout(() => { copy.textContent = 'Скопіювати код'; }, 2500); }
+      catch (e) { ta.focus(); ta.select(); copy.textContent = 'Виділено: Ctrl+C'; }
+    };
+  });
+  dlg.showModal();
+}
+
+/* ---------- доставка: кнопка в панелі, якщо в клієнта є магазин або застосунок ---------- */
+const orderEl = document.getElementById('order');
+if (cfg.order) { orderEl.href = cfg.order.url; orderEl.textContent = cfg.order.label; orderEl.hidden = false; }
+document.addEventListener('click', e => { if (e.target.closest('a.order, a.act')) count('order'); }, true);
+
+/* ---------- лічильники відвідувань: тільки на справжньому сайті, без власника й автотестів ---------- */
+const COUNT = (() => {
+  if (!cfg.editApi || EDIT_KEY) return false; // власник своїми переглядами статистику не накручує
+  // карта-приклад, вбудована в наш же сайт (лендинг dekupyty.com), не рахується; на сайті самого клієнта рахується
+  try { if (window.top !== window && window.top.location.origin === location.origin) return false; } catch (e) { /* чужий сайт: батька не видно, рахуємо */ }
+  if (window.__beermapCountAnywhere) return true; // для автотестів
+  try { return !navigator.webdriver && location.origin === new URL(cfg.pageUrl).origin; } catch (e) { return false; }
+})();
+function count(kind, place) {
+  if (!COUNT) return;
+  const body = JSON.stringify({ client: cfg.id, kind, ...(place && { place }) });
+  try { navigator.sendBeacon(`${cfg.editApi}/api/hit`, body); } catch (e) { /* статистика не важливіша за карту */ }
+}
+count('open');
+document.addEventListener('click', e => { const a = e.target.closest('a.go'); if (a) count('route', a.dataset.id); }, true);
+
+/* ---------- поділитися точкою: посилання ?place=<id> відкриває саме її ---------- */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button.share'); if (!b) return;
+  const p = PLACES.find(x => x.id === b.dataset.share); if (!p) return;
+  count('share', p.id);
+  const url = `${cfg.pageUrl || location.origin + location.pathname}?place=${encodeURIComponent(p.id)}`;
+  const title = `${p.name}: ${p.city}, ${shortStreet(p.street)}, ${p.house}`;
+  // системне меню «Поділитися» тільки на телефоні; на комп'ютері (і якщо меню немає) копіюємо
+  if (navigator.share && isMobile()) { try { await navigator.share({ title, url }); return; } catch (err) { if (err.name === 'AbortError') return; } }
+  try {
+    await navigator.clipboard.writeText(url);
+    b.textContent = 'Скопійовано ✓'; setTimeout(() => { b.textContent = 'Поділитися'; }, 2500); // видно на самій кнопці
+  } catch (err) {
+    // вбудовані браузери Telegram/Instagram: буфер заборонений, prompt() не показується. Даємо поле з посиланням
+    const inp = document.createElement('input');
+    inp.className = 'share-url'; inp.readOnly = true; inp.value = url; inp.setAttribute('aria-label', 'Посилання на точку');
+    b.replaceWith(inp); inp.focus(); inp.select();
+  }
+});
+const URL_PLACE = new URLSearchParams(location.search).get('place');
+const placeIdx = URL_PLACE ? PLACES.findIndex(p => p.id === URL_PLACE) : -1;
+if (placeIdx >= 0) { cancelIntro(); setActive(placeIdx, true); }
+
+// для автотестів
+window.__beermap = { map, cluster, markers, places: PLACES, cities, pad };
+})();
+
+</script>
+</body>
+</html>
