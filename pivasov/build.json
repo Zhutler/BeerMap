@@ -1,0 +1,20 @@
+{
+  "client": "pivasov",
+  "places": 64,
+  "cities": [
+    "Одеса",
+    "Авангард",
+    "Крижанівка",
+    "Лиманка",
+    "Миколаїв",
+    "Південне",
+    "Чорноморськ",
+    "Чорноморське"
+  ],
+  "vendor": {
+    "leaflet": "1.9.4",
+    "leaflet.markercluster": "1.5.3",
+    "maplibre-gl": "4.7.1",
+    "maplibre-gl-leaflet": "0.1.4"
+  }
+}
