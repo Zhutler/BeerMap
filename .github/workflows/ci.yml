@@ -60,6 +60,8 @@ jobs:
             id=$(basename "$f" .csv)
             node build/build.mjs "$id" --offline --csv "$f" --cache tests/fixtures/geocache.json --cities tests/fixtures/cities.json --hours tests/fixtures/hours.json
           done
+          # каталог «Крафтові броварні України» из тестовой таблицы, слой «Де випити» с двух тестовых карт
+          node build/catalog.mjs --csv tests/fixtures/catalog/breweries.csv --clients loca-deserta,honir
       - name: Кеш браузера Playwright
         uses: actions/cache@v4
         with:
