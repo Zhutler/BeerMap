@@ -133,7 +133,7 @@ export function startMap(regions, counts) {
   const svg = [...groups.values()].map((g, i) => {
     const c = n[g.id] || 0, [x, y] = g.best.c;
     const fill = c ? mix('#F6D9AE', '#E8912F', c / max) : '#EFE8DA';
-    const badge = c ? `<g class="mug" transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><g class="mugi"><path d="M-13 -9h20v15a6 6 0 0 1-6 6h-8a6 6 0 0 1-6-6z" fill="#fff" stroke="#1F2430" stroke-width="3"/><path d="M7 -5h4a4 4 0 0 1 0 8h-4" fill="none" stroke="#1F2430" stroke-width="3"/><path d="M-15 -9a5 5 0 0 1 6-6a6 6 0 0 1 10 0a5 5 0 0 1 8 6z" fill="#fff" stroke="#1F2430" stroke-width="3"/><text x="-3" y="8" text-anchor="middle">${c}</text></g></g>` : '';
+    const badge = c ? `<g class="mug" transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><g class="mugi"><path transform="translate(-16 -27) scale(.16)" d="M100 236 C96 236 93 233 90 229 L38 150 C29 136 24 120 24 102 A76 76 0 0 1 176 102 C176 120 171 136 162 150 L110 229 C107 233 104 236 100 236Z" fill="#1F2430" stroke="#FBF8F2" stroke-width="14"/><text x="0" y="-6.5" text-anchor="middle">${c}</text></g></g>` : '';
     return `<g class="reg${c ? ' has' : ''}" data-id="${g.id}" tabindex="0" role="button" aria-label="${escAttr(g.name)}: ${c}" style="--i:${i}"><path d="${g.d}" fill="${fill}"/>${badge}</g>`;
   }).join('');
   return { svg: `<svg viewBox="-10 -10 ${W + 20} ${H + 20}" class="ua" role="group" aria-label="Карта України: оберіть область">${svg}</svg>`, merge: MERGE };
