@@ -181,7 +181,8 @@ for (const id of clients) {
     test('шторка ~90px, точки не прячутся под шторкой и плашкой', async ({ page }) => {
       await page.goto(`/${id}/`);
       await page.waitForFunction(() => window.__beermap);
-      await page.waitForTimeout(2500);
+      await page.waitForFunction(() => __beermap.introDone, null, { timeout: 15000 }); // стартовый облёт закончен (под нагрузкой дольше 2,5 с)
+      await page.waitForTimeout(300);
       const r = await page.evaluate(() => {
         const vh = innerHeight;
         const sheetTop = document.getElementById('panel').getBoundingClientRect().top;
