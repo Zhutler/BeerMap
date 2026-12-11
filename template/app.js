@@ -345,6 +345,8 @@ document.querySelectorAll('.chip[data-f]').forEach(b => b.onclick = () => {
   filter = b.dataset.f; document.querySelectorAll('.chip[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b));
   applyFilterToMarkers(); renderList();
 });
+// усі точки одного типу (напр. лише фірмові крамниці): фільтр «Магазини / Бари» нічого не дає, ховаємо
+if (new Set(PLACES.map(p => p.type)).size < 2) document.querySelectorAll('.chip[data-f]').forEach(b => { b.hidden = true; });
 // «Відкрито зараз»: лише якщо хоч у якоїсь точки є години з Google
 const openBtn = document.getElementById('openNow');
 if (PLACES.some(p => p.h && p.h.length)) {
