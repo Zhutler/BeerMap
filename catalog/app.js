@@ -28,26 +28,18 @@ const UA = L.latLngBounds(D.mask.flat());
 map.fitBounds(UA, { padding: [10, 10], animate: false });
 map.setMaxBounds(UA.pad(.35));
 
-/* ---------- області: колір за кількістю броварень (не за «крутістю») ---------- */
-const maxN = Math.max(1, ...Object.values(D.counts));
-const regions = L.geoJSON(D.regions, {
-  style: f => { const n = D.counts[f.properties.id] || 0; return { color: '#1F2430', weight: 1, opacity: .35, fillColor: '#E8912F', fillOpacity: n ? .12 + .38 * n / maxN : .03 }; },
-  onEachFeature: (f, l) => {
-    const n = D.counts[f.properties.id] || 0;
-    l.bindTooltip(`${esc(f.properties.name)}: ${n ? `${n} ${plural(n, 'броварня', 'броварні', 'броварень')}` : 'поки немає'}`, { sticky: true, className: 'reg-tip' });
-    l.on('click', () => { if (map.getZoom() < 8) map.fitBounds(l.getBounds(), { padding: [20, 20] }); });
-  },
-});
-const regFill = () => { const k = map.getZoom() > 8 ? .25 : 1; regions.eachLayer(l => { const n = D.counts[l.feature.properties.id] || 0; l.setStyle({ fillOpacity: (n ? .12 + .38 * n / maxN : .03) * k }); }); };
-map.on('zoomend', regFill);
+/* ---------- області на карті: лише межі (зафарбовані області – на стартовому екрані) ---------- */
+const regions = L.geoJSON(D.regions, { interactive: false, style: { color: '#1F2430', weight: 1.2, opacity: .3, fill: false } }).addTo(map);
 
 /* ---------- броварні ---------- */
 const brewLayer = L.layerGroup();
 const brewMarkers = {};
+// мітка-кухоль: у клієнтів (є своя карта) бурштиновий з піною і більший; без літер і рейтингів
+const mugSvg = (has, s) => `<svg width="${s}" height="${s}" viewBox="0 0 40 40"><path d="M27 15h4a5 5 0 0 1 0 10h-4" fill="none" stroke="#1F2430" stroke-width="3.5"/><path d="M7 12h20v18a6 6 0 0 1-6 6h-8a6 6 0 0 1-6-6z" fill="${has ? '#E8912F' : '#fff'}" stroke="#1F2430" stroke-width="3.5"/><path d="M5 12a5 5 0 0 1 6-6a7 7 0 0 1 12 0a5 5 0 0 1 6 6z" fill="#fff" stroke="#1F2430" stroke-width="3.5"/></svg>`;
 for (const b of D.breweries) {
-  const html = `<div class="bm k-${b.kind}${b.map ? ' has' : ''}">${esc((b.name.match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase())}</div>`;
-  const s = b.map ? 40 : 34;
-  const m = L.marker(b.c, { icon: L.divIcon({ html, className: '', iconSize: [s, s], iconAnchor: [s / 2, s / 2] }), title: b.name, keyboard: true, zIndexOffset: b.map ? 500 : 0 });
+  const s = b.map ? 40 : 32;
+  const m = L.marker(b.c, { icon: L.divIcon({ html: `<div class="bm">${mugSvg(!!b.map, s)}</div>`, className: '', iconSize: [s, s], iconAnchor: [s / 2, s / 2] }), title: b.name, keyboard: true, zIndexOffset: b.map ? 500 : 0 });
+  m.bindTooltip(esc(b.name), { direction: 'top', offset: [0, -s / 2] });
   m.on('click', () => openBrewery(b));
   m.addTo(brewLayer); brewMarkers[b.id] = m;
 }
@@ -88,6 +80,7 @@ function openBar(p) {
 }
 
 /* ---------- режими ---------- */
+const start = document.getElementById('start'), back = document.getElementById('back'), rtip = document.getElementById('rtip');
 const mBrew = document.getElementById('mBrew'), mBars = document.getElementById('mBars');
 function mode(m) {
   const brew = m === 'brew';
@@ -96,15 +89,37 @@ function mode(m) {
   if (brew) { map.removeLayer(barLayer); brewLayer.addTo(map); regions.addTo(map); }
   else { map.removeLayer(brewLayer); map.removeLayer(regions); barLayer.addTo(map); }
   card.hidden = true;
+  // «Де випити» зі стартового екрана: одразу карта закладів по всій країні
+  if (!brew && start && !start.hidden) { start.hidden = true; back.hidden = false; map.invalidateSize(); map.fitBounds(UA, { padding: [10, 10], animate: false }); }
 }
 mBrew.onclick = () => mode('brew');
 mBars.onclick = () => mode('bars');
 if (!D.bars.length) mBars.hidden = true;
 mode('brew');
 
-// посилання на картку броварні: ?b=<id>
+/* ---------- стартовий екран: тап по області → карта області ---------- */
+const regBounds = id => { const b = L.latLngBounds([]); regions.eachLayer(l => { const r = l.feature.properties.id; if (r === id || D.merge[r] === id) b.extend(l.getBounds()); }); return b; };
+function openRegion(id) {
+  start.hidden = true; back.hidden = false; map.invalidateSize();
+  map.fitBounds(regBounds(id), { padding: isMobile() ? [20, 20] : [40, 40], animate: false });
+  history.replaceState(null, '', `?r=${id}`);
+}
+function showStart() { mode('brew'); start.hidden = false; back.hidden = true; card.hidden = true; history.replaceState(null, '', location.pathname); }
+back.onclick = showStart;
+start.querySelectorAll('.reg').forEach(g => {
+  const name = g.getAttribute('aria-label');
+  g.addEventListener('click', () => openRegion(g.dataset.id));
+  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openRegion(g.dataset.id); } });
+  g.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const r = start.querySelector('.uawrap').getBoundingClientRect(); rtip.hidden = false; rtip.style.left = `${e.clientX - r.left}px`; rtip.style.top = `${e.clientY - r.top}px`;
+    const [nm, c] = name.split(': '); rtip.textContent = +c ? `${nm}: ${c} ${plural(+c, 'броварня', 'броварні', 'броварень')}` : `${nm}: поки немає`; });
+  g.addEventListener('pointerleave', () => { rtip.hidden = true; });
+});
+
+// посилання на картку броварні: ?b=<id>, на область: ?r=<id>
 const q = new URLSearchParams(location.search).get('b');
 const qb = q && D.breweries.find(b => b.id === q);
-if (qb) { map.setView(qb.c, 12, { animate: false }); openBrewery(qb); }
+if (qb) { start.hidden = true; back.hidden = false; map.setView(qb.c, 12, { animate: false }); openBrewery(qb); }
+const qr = new URLSearchParams(location.search).get('r');
+if (!qb && qr && start.querySelector(`.reg[data-id="${CSS.escape(qr)}"]`)) openRegion(qr);
 
-window.__catalog = { map, breweries: D.breweries, bars: D.bars, brewMarkers, mode };
+window.__catalog = { map, breweries: D.breweries, bars: D.bars, brewMarkers, mode, openRegion, showStart };

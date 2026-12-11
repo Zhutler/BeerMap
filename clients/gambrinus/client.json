@@ -1,0 +1,75 @@
+{
+  "name": "Гамбринус",
+  "sheetCsvUrl": "https://docs.google.com/spreadsheets/d/16ITaFR9ddnMn46H73yTD3yoYqWceRIRXwX3BUslOSok/export?format=csv",
+  "cloudflareProject": "gambrinus-map",
+  "githubPages": true,
+  "countries": [
+    "UKR"
+  ],
+  "texts": {
+    "title": "Де купити Гамбринус · фірмові крамниці пивзаводу",
+    "heading": "Де купити Гамбринус?",
+    "subheading": "Фірмові крамниці пивзаводу «Гамбринус»",
+    "panelLabel": "Фірмові крамниці Гамбринус",
+    "logoAlt": "Пивзавод Гамбринус",
+    "mobileHeading": "Де Гамбринус?"
+  },
+  "images": {
+    "logo": "logo.jpg",
+    "markerShop": "marker.png",
+    "markerBar": "marker.png"
+  },
+  "font": {
+    "family": "Rubik",
+    "googleWeights": [
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "fallback": "'Segoe UI', Roboto, Arial, sans-serif",
+    "heading": {
+      "family": "Ruslan Display"
+    }
+  },
+  "colors": {
+    "cream": "#FCEFC9",
+    "paper": "#FFF9EA",
+    "navy": "#1B2B23",
+    "navy2": "#3E4B42",
+    "orange": "#E9902A",
+    "gold": "#9A3B1F",
+    "line": "#EED9A6",
+    "muted": "#6E6A58"
+  },
+  "basemap": {
+    "background": "#F8F1E0",
+    "water": "#BFD8DD",
+    "park": "#E3E6C8",
+    "building": "#EEE4CC",
+    "label": "#3E4B42"
+  },
+  "marker": {
+    "shape": "cap",
+    "text": "Г",
+    "colors": {
+      "shop": "#E9902A",
+      "bar": "#9A3B1F"
+    }
+  },
+  "cityOrder": [
+    "Одеса",
+    "Черкаси",
+    "Золотоноша",
+    "Київ",
+    "Бровари",
+    "Бориспіль"
+  ],
+  "editKeyHash": "33b89018da3a5ce7d303170b9a214989c56b1137e695630c7efa0a8ad5b8b556",
+  "typeLabels": {
+    "shop": "Фірмова крамниця",
+    "bar": "Бар"
+  },
+  "focusCity": "Одеса"
+}

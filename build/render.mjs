@@ -30,17 +30,19 @@ export function fill(tpl, vars) {
 }
 
 function fontLinks(font) {
-  if (!font.googleWeights?.length) return '';
-  const fam = encodeURIComponent(font.family).replace(/%20/g, '+');
+  // основной шрифт + (необязательно) шрифт заголовков font.heading: одним запросом к Google Fonts
+  const fams = [font, font.heading].filter(f => f?.family && (f.googleWeights?.length || f === font.heading))
+    .map(f => `family=${encodeURIComponent(f.family).replace(/%20/g, '+')}${f.googleWeights?.length ? `:wght@${f.googleWeights.join(';')}` : ''}`);
+  if (!font.googleWeights?.length && !font.heading) return '';
   return `<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=${fam}:wght@${font.googleWeights.join(';')}&display=swap" rel="stylesheet">`;
+<link href="https://fonts.googleapis.com/css2?${fams.join('&')}&display=swap" rel="stylesheet">`;
 }
 
 function rootVars(c) {
   const k = c.colors;
   return `:root{--cream:${k.cream};--paper:${k.paper};--navy:${k.navy};--navy-2:${k.navy2};--orange:${k.orange};--gold:${k.gold};--line:${k.line};--muted:${k.muted};
-  --font:'${c.font.family}', ${c.font.fallback}}`;
+  --font:'${c.font.family}', ${c.font.fallback};--font-head:${c.font.heading ? `'${c.font.heading.family}', ` : ''}'${c.font.family}', ${c.font.fallback}}`;
 }
 
 /** Компактный вид точки для браузера */

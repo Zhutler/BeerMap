@@ -28,6 +28,11 @@
   <button role="tab" id="mBars" aria-selected="false">Де випити</button>
 </div>
 <main id="map" aria-label="Карта"></main>
+<button class="back" id="back" hidden>← Уся Україна</button>
+<section class="start" id="start" aria-label="Оберіть область">
+  <div class="sh"><h2>Оберіть область</h2><p>Натисніть на область, щоб побачити броварні</p></div>
+  <div class="uawrap">{{{startSvg}}}<div class="rtip" id="rtip" hidden></div></div>
+</section>
 <aside class="card" id="card" hidden aria-live="polite"><button class="x" id="cardX" aria-label="Закрити">×</button><div id="cardBody"></div></aside>
 <script id="cat-data" type="application/json">{{{data}}}</script>
 <script src="{{vendor}}/leaflet/leaflet.js"></script>
