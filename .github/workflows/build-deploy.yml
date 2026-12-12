@@ -69,7 +69,8 @@ jobs:
     needs: [changes, worker]
     if: always() && needs.changes.outputs.run == 'true'
     runs-on: ubuntu-24.04   # Playwright 1.56 не поддерживает ubuntu-latest (26.04)
-    timeout-minutes: 30
+    # 7 клиентов × map.spec по очереди ≈ 30–35 мин (12.12 сборка упёрлась в 30 и отменилась, сайт не обновился)
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
 
