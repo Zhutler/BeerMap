@@ -30,8 +30,8 @@ jobs:
           files=$(git diff --name-only "$base" HEAD || echo all)
           echo "$files"
           if [ -n "$files" ] && ! echo "$files" | grep -qvE '(\.md$|^\.claude/|^LICENSE$)'; then echo "e2e=false" >> "$GITHUB_OUTPUT"; else echo "e2e=true" >> "$GITHUB_OUTPUT"; fi
-          # клиенты, которых трогает PR (и которые ещё есть в ветке): их соберём на живой таблице
-          clients=$(echo "$files" | sed -n 's#^clients/\([^/]*\)/.*#\1#p' | sort -u | while read c; do if [ -f "clients/$c/client.json" ]; then echo "$c"; fi; done | paste -sd' ' -)
+          # клиенты, которых трогает PR (и которые ещё есть в ветке, не черновики): их соберём на живой таблице
+          clients=$(echo "$files" | sed -n 's#^clients/\([^/]*\)/.*#\1#p' | sort -u | while read c; do if [ -f "clients/$c/client.json" ] && ! grep -q '"draft": *true' "clients/$c/client.json"; then echo "$c"; fi; done | paste -sd' ' -)
           # правка самих проверок: живая сборка проверяет себя на самой маленькой карте
           if [ -z "$clients" ] && echo "$files" | grep -q '^\.github/workflows/ci\.yml$'; then clients=loca-deserta; fi
           echo "clients=$clients" >> "$GITHUB_OUTPUT"
