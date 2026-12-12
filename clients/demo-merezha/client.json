@@ -1,0 +1,68 @@
+{
+  "name": "Пивна мережа (демо)",
+  "sheetCsvUrl": "https://docs.google.com/spreadsheets/d/1sL2sDD-jZ5CkXrOHmF_IBI0uNFn2RuFaQkgZFt2CJ2I/export?format=csv",
+  "cloudflareProject": "demo-merezha-map",
+  "githubPages": true,
+  "countries": [
+    "UKR"
+  ],
+  "texts": {
+    "title": "Демо: карта мережі пивних магазинів · dekupyty",
+    "heading": "Де найближчий магазин?",
+    "subheading": "Демонстраційна карта: мережа вигадана, адреси для прикладу",
+    "panelLabel": "Магазини мережі (демо)",
+    "logoAlt": "Демо-мережа",
+    "mobileHeading": "Де найближчий? (демо)"
+  },
+  "images": {
+    "logo": "logo.jpg"
+  },
+  "font": {
+    "family": "Montserrat",
+    "googleWeights": [
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "fallback": "'Segoe UI', Roboto, Arial, sans-serif"
+  },
+  "colors": {
+    "cream": "#F2ECE0",
+    "paper": "#FBF8F2",
+    "navy": "#1F2430",
+    "navy2": "#4A5060",
+    "orange": "#E8912F",
+    "gold": "#C7701A",
+    "line": "#E4DCCB",
+    "muted": "#7A7468"
+  },
+  "basemap": {
+    "background": "#F4EFE5",
+    "water": "#C8DCE2",
+    "park": "#E2E6CF",
+    "building": "#EAE3D6",
+    "label": "#4A5060"
+  },
+  "marker": {
+    "shape": "cap",
+    "text": "П",
+    "colors": {
+      "shop": "#E8912F",
+      "bar": "#1F2430"
+    }
+  },
+  "cityOrder": [
+    "Київ",
+    "Львів",
+    "Одеса",
+    "Дніпро"
+  ],
+  "editKeyHash": "eaf252e24691b508fb7543405b8978125314210ce29d1f38ae58b3a25c93e948",
+  "typeLabels": {
+    "shop": "Магазин",
+    "bar": "Пивний бар"
+  },
+  "focusCity": "Київ"
+}
