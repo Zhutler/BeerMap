@@ -1,0 +1,77 @@
+{
+  "name": "Дім Пива",
+  "draft": true,
+  "sheetCsvUrl": "",
+  "cloudflareProject": "dim-pyva-map",
+  "githubPages": true,
+  "countries": [
+    "UKR"
+  ],
+  "texts": {
+    "title": "Де найближчий Дім Пива · магазини живого пива",
+    "heading": "Де найближчий Дім Пива?",
+    "subheading": "Магазини живого пива біля дому",
+    "panelLabel": "Магазини Дім Пива",
+    "logoAlt": "Дім Пива",
+    "mobileHeading": "Де Дім Пива?"
+  },
+  "images": {
+    "logo": "logo.jpg",
+    "markerShop": "marker.png",
+    "markerBar": "marker.png"
+  },
+  "font": {
+    "family": "Montserrat",
+    "googleWeights": [
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "fallback": "'Segoe UI', Roboto, Arial, sans-serif",
+    "heading": {
+      "family": "Jost",
+      "googleWeights": [
+        500,
+        600,
+        700,
+        800
+      ]
+    }
+  },
+  "colors": {
+    "cream": "#FFF6E6",
+    "paper": "#FFFCF5",
+    "navy": "#141414",
+    "navy2": "#3A3A3A",
+    "orange": "#F5B436",
+    "gold": "#C98A1B",
+    "line": "#F1DFB8",
+    "muted": "#6E6A60"
+  },
+  "basemap": {
+    "background": "#F6F1E6",
+    "water": "#C6DCE2",
+    "park": "#E2E6CB",
+    "building": "#ECE4D2",
+    "label": "#3A3A3A"
+  },
+  "marker": {
+    "shape": "cap",
+    "text": "Д",
+    "colors": {
+      "shop": "#F5B436",
+      "bar": "#141414"
+    }
+  },
+  "cityOrder": [
+    "Харків"
+  ],
+  "editKeyHash": "c180d2b164e08e6f4e8f2f2c32c791d5701a59d7f0513ebad429b2fc3de0a8f0",
+  "typeLabels": {
+    "shop": "Магазин",
+    "bar": "Бар"
+  },
+  "focusCity": "Харків"
+}
