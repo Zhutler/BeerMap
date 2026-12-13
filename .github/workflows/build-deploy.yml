@@ -26,13 +26,39 @@ jobs:
   # Остальные запуски (ночь, push в main, ручной без клиента) собирают всех с полной проверкой.
   changes:
     runs-on: ubuntu-24.04
-    timeout-minutes: 2
+    timeout-minutes: 3
     outputs:
-      clients: ${{ github.event.inputs.client }}
-      quick: ${{ github.event.inputs.client != '' }}
-      run: 'true'
+      clients: ${{ steps.c.outputs.clients }}
+      quick: ${{ steps.c.outputs.quick }}
+      run: ${{ steps.c.outputs.run }}
     steps:
-      - run: echo "клиенты ${{ github.event.inputs.client || 'все' }}"
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      # Влитие, которое трогает только папки клиентов (новый клиент, его лого, client.json): собираем и проверяем
+      # только их, остальные карты на сайте остаются последней удачной версией (как после «Додати точку»).
+      # Шаблон, сборка, воркер, лендинг – полная сборка всех. Ночь и ручной запуск без клиента – тоже все.
+      - id: c
+        env:
+          INPUT_CLIENT: ${{ github.event.inputs.client }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          clients=""; quick=false
+          if [ "${{ github.event_name }}" = workflow_dispatch ] && [ -n "$INPUT_CLIENT" ]; then
+            clients="$INPUT_CLIENT"; quick=true
+          elif [ "${{ github.event_name }}" = push ] && [ -n "$BEFORE" ] && ! echo "$BEFORE" | grep -q '^0*$'; then
+            files=$(git diff --name-only "$BEFORE" "${{ github.sha }}" || true)
+            echo "$files"
+            if [ -n "$files" ] && ! echo "$files" | grep -qvE '^(clients/|tests/|.*\.md$)'; then
+              clients=$(echo "$files" | sed -n 's#^clients/\([^/]*\)/.*#\1#p' | sort -u | while read c; do if [ -f "clients/$c/client.json" ] && ! grep -q '"draft": *true' "clients/$c/client.json"; then echo "$c"; fi; done | paste -sd' ' -)
+              if [ -n "$clients" ]; then quick=true; else clients="-"; fi
+            fi
+          fi
+          echo "клиенты: ${clients:-все}, быстро: $quick"
+          run=true; [ "$clients" = "-" ] && { run=false; clients=""; echo "менялись только черновики/тесты – собирать нечего"; }
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "clients=$clients" >> "$GITHUB_OUTPUT"
+          echo "quick=$quick" >> "$GITHUB_OUTPUT"
 
   # Воркер кнопки «Додати точку» (Cloudflare Workers). Его адрес вшивается в карты.
   worker:
