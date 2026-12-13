@@ -1,0 +1,73 @@
+{
+  "name": "Пивна Легенда",
+  "sheetCsvUrl": "https://docs.google.com/spreadsheets/d/12e2Z6k3YH06_KpQjdBRiAsvSLUmFsp4JAnxPjhk4bXQ/export?format=csv",
+  "cloudflareProject": "beerlegend-map",
+  "githubPages": true,
+  "countries": [
+    "UKR"
+  ],
+  "texts": {
+    "title": "Де найближча Пивна Легенда · фірмові крамниці",
+    "heading": "Де найближча Пивна Легенда?",
+    "subheading": "Фірмові крамниці харківської броварні",
+    "panelLabel": "Крамниці Пивна Легенда",
+    "logoAlt": "Пивна Легенда – броварня, Харків",
+    "mobileHeading": "Де Пивна Легенда?"
+  },
+  "images": {
+    "logo": "logo.jpg"
+  },
+  "font": {
+    "family": "Montserrat",
+    "googleWeights": [
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "fallback": "'Segoe UI', Roboto, Arial, sans-serif",
+    "heading": {
+      "family": "Oswald",
+      "googleWeights": [
+        500,
+        600,
+        700
+      ]
+    }
+  },
+  "colors": {
+    "cream": "#FBF4E6",
+    "paper": "#FFFBF2",
+    "navy": "#2B1D16",
+    "navy2": "#4A3A2E",
+    "orange": "#C4161C",
+    "gold": "#B8902F",
+    "line": "#EBDDC2",
+    "muted": "#74685A"
+  },
+  "basemap": {
+    "background": "#F6F0E3",
+    "water": "#C6DAE0",
+    "park": "#E1E5CB",
+    "building": "#ECE3D0",
+    "label": "#4A3A2E"
+  },
+  "marker": {
+    "shape": "cap",
+    "text": "ПЛ",
+    "colors": {
+      "shop": "#C4161C",
+      "bar": "#2B1D16"
+    }
+  },
+  "cityOrder": [
+    "Харків"
+  ],
+  "editKeyHash": "0064cef3ea3e7504c32c0f8b1b0944c1a27332a44d254eded6a0663aa638e0e1",
+  "typeLabels": {
+    "shop": "Фірмова крамниця",
+    "bar": "Паб"
+  },
+  "focusCity": "Харків"
+}
