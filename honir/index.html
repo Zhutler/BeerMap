@@ -554,11 +554,13 @@ const markers = [];
 function routeUrl(p) {
   // Маршрут веде на картку закладу в Google:
   // 1) gmaps_url з таблиці; 2) place_id: маршрут точно до картки;
-  // 3) інакше пошук «назва + повна адреса»: Google відкриває картку закладу, а повна адреса не дає підсунути чужий.
+  // 3) картки немає: одразу маршрут до точки на карті за координатами. Не пошук: пошук «назва + адреса»
+  //    показував рекламу конкурентів і список, а маршрут лише другим дотиком (Дім Пива, грудень 2026).
   const addrText = `${p.street}, ${p.house}, ${p.city}`;
-  if (p.gmaps) return p.gmaps;
+  const searchOnly = /\/maps\/search\//.test(p.gmaps || '') && !/query_place_id=/.test(p.gmaps);
+  if (p.gmaps && !searchOnly) return p.gmaps;
   if (p.placeId) return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(p.name + ', ' + addrText)}&destination_place_id=${encodeURIComponent(p.placeId)}`;
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name + ', ' + addrText)}`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${p.c[0]},${p.c[1]}`;
 }
 function popupHtml(p) {
   const addr = `${p.street.replace(/^вулиця /i, 'вул. ')}, ${p.house}`;
