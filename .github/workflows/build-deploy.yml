@@ -140,7 +140,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Браузер для Playwright
-        run: npx playwright install --with-deps chromium
+        run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft*.list; npx playwright install --with-deps chromium  # репозиторий Microsoft на раннере то и дело отдаёт 403 и роняет apt; он нам не нужен
 
       - name: Playwright по каждому собранному клиенту
         id: e2e

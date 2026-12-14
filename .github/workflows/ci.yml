@@ -73,7 +73,7 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - run: npx playwright install --with-deps chromium
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft*.list; npx playwright install --with-deps chromium  # репозиторий Microsoft на раннере то и дело отдаёт 403 и роняет apt; он нам не нужен
       - name: Playwright (часть ${{ matrix.shard }} из 4)
         run: FIXTURE_HOURS=1 CLIENTS=$(ls tests/fixtures/*.csv | xargs -n1 basename | sed 's/\.csv$//' | paste -sd, -) npx playwright test --shard=${{ matrix.shard }}/4
       - if: always()
@@ -111,7 +111,7 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - run: npx playwright install --with-deps chromium
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft*.list; npx playwright install --with-deps chromium  # репозиторий Microsoft на раннере то и дело отдаёт 403 и роняет apt; он нам не нужен
       - name: map.spec на живых данных
         run: CLIENTS=$(echo "${{ needs.unit.outputs.clients }}" | tr ' ' ',') npx playwright test tests/e2e/map.spec.mjs
       - if: always()
