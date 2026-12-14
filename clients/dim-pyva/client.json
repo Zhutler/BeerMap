@@ -1,7 +1,6 @@
 {
   "name": "Дім Пива",
-  "draft": true,
-  "sheetCsvUrl": "",
+  "sheetCsvUrl": "https://docs.google.com/spreadsheets/d/13baVWrCIg6kv94NnDJkU95tc3_AKBtf7Yn2rkRoGMrQ/export?format=csv",
   "cloudflareProject": "dim-pyva-map",
   "githubPages": true,
   "countries": [
@@ -66,7 +65,11 @@
     }
   },
   "cityOrder": [
-    "Харків"
+    "Харків",
+    "Дергачі",
+    "Пісочин",
+    "Солоницівка",
+    "Валки"
   ],
   "editKeyHash": "c180d2b164e08e6f4e8f2f2c32c791d5701a59d7f0513ebad429b2fc3de0a8f0",
   "typeLabels": {
