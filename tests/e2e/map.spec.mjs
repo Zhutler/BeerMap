@@ -173,12 +173,14 @@ for (const id of clients) {
       await context.setGeolocation({ latitude: meLL[0], longitude: meLL[1] });
       await page.waitForTimeout(2500); // стартовый облёт закончился
       await page.locator(isMobile ? '#fab' : '#near').click();
-      await page.waitForTimeout(3000);
+      // подсказка живёт 7 с: ловим её сразу, а не после паузы (на медленном CI пауза + проверка съедали все 7 с)
+      if (isMobile) await expect(page.locator('#toast.show')).toContainText('Найближче');
+      else await expect(page.locator('#status')).toContainText('Найближче');
+      await expect.poll(() => page.evaluate(() => __beermap.map.getZoom()), { timeout: 8000 }).toBeGreaterThanOrEqual(13);
+      await page.waitForTimeout(1500); // полёт камеры закончился
       const r = await page.evaluate(() => { const { map } = __beermap; const c = map.getCenter(); return { zoom: map.getZoom(), c: [c.lat, c.lng] }; });
       expect(r.zoom).toBeGreaterThanOrEqual(13);
       expect(Math.abs(r.c[0] - meLL[0]) + Math.abs(r.c[1] - meLL[1])).toBeLessThan(0.05);
-      if (isMobile) await expect(page.locator('#toast.show')).toContainText('Найближче');
-      else await expect(page.locator('#status')).toContainText('Найближче');
     });
 
     test('поиск фильтрует список и маркеры', async ({ page, isMobile }) => {
