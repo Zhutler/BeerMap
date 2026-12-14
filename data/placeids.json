@@ -25,6 +25,475 @@
   "none": true,
   "at": "2026-12-07"
  },
+ "dim-pyva|дім пива|валки|проспект героїв чорнобиля|13": {
+  "notFound": true,
+  "reason": "«Аптека Подорожник»: другое название",
+  "candidates": [
+   {
+    "id": "ChIJ-wujxSqJJ0ERePsTtbMDyPQ",
+    "name": "Аптека Подорожник",
+    "address": "проспект Героїв Чорнобиля, 13, Валки, Харківська область, 63002",
+    "distanceM": 29
+   }
+  ],
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|валки|проспект григорія сковороди|1": {
+  "notFound": true,
+  "reason": "«Магазин \"М'ясний Барон\"»: другое название",
+  "candidates": [
+   {
+    "id": "ChIJk7kTcACJJ0ER-r5O7nJw4_Q",
+    "name": "Магазин \"М'ясний Барон\"",
+    "address": "між будинками 1 і 1А, проспект Григорія Сковороди, Валки, Харківська область, 63002",
+    "distanceM": 56
+   }
+  ],
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|дергачі|площа перемоги|2-а/23": {
+  "notFound": true,
+  "reason": "«dom piva»: 2303 м от нашей точки; «Пиво банк»: другое название",
+  "candidates": [
+   {
+    "id": "ChIJUVJo-4alJ0ERhu4yse0B_V8",
+    "name": "dom piva",
+    "address": "Сумський шлях, 161, Дергачі, Харківська область, 62303",
+    "distanceM": 2303
+   },
+   {
+    "id": "ChIJS0rMEMWkJ0ERLMvyzV4mQpQ",
+    "name": "Пиво банк",
+    "address": "Дергачі, Харківська область, 62303",
+    "distanceM": 2208
+   }
+  ],
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|солоницівка|вулиця слобожанська|14": {
+  "notFound": true,
+  "reason": "«ПивоБанк»: другое название; «MaxBeer»: другое название",
+  "candidates": [
+   {
+    "id": "ChIJlUaIyAWYJ0ERmo7GAw2YaIk",
+    "name": "ПивоБанк",
+    "address": "вулиця Сумський шлях, 40, Солоницівка, Харківська область, 62370",
+    "distanceM": 5619
+   },
+   {
+    "id": "ChIJua29RDeZJ0ERO-hJq5B5TT4",
+    "name": "MaxBeer",
+    "address": "Солоницівка, Харківська область, 62369",
+    "distanceM": 281
+   },
+   {
+    "id": "ChIJ_cgBEQeZJ0ERfSubtFl1Gj0",
+    "name": "Аптека Подорожник",
+    "address": "сел, вул. Слобожанська, 14, Солоницівка, Харківська область, 62369",
+    "distanceM": 28
+   }
+  ],
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|солоницівка|вулиця сумський шлях|1": {
+  "notFound": true,
+  "reason": "«ПивоБанк»: другое название",
+  "candidates": [
+   {
+    "id": "ChIJlUaIyAWYJ0ERmo7GAw2YaIk",
+    "name": "ПивоБанк",
+    "address": "вулиця Сумський шлях, 40, Солоницівка, Харківська область, 62370",
+    "distanceM": 6212
+   }
+  ],
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|харків|бульвар івана каркача|81": {
+  "notFound": true,
+  "reason": "«dim pyva»: 19775 м от нашей точки; «Харківський пивний №1»: другое название",
+  "candidates": [
+   {
+    "id": "ChIJH-CE1GqlJ0ERNkYzdckFRfE",
+    "name": "dim pyva",
+    "address": "ст. м, Харків, Харківська область, 61000",
+    "distanceM": 19775
+   },
+   {
+    "id": "ChIJq8ZgAiELJ0ER0ceTCzSS4Ng",
+    "name": "Харківський пивний №1",
+    "address": "вулиця Велозаводська, 38А, Харків, Харківська область, 61176",
+    "distanceM": 6550
+   },
+   {
+    "id": "ChIJhyxNBgCjJ0ERfz6n3eU8Ekw",
+    "name": "Дом пива",
+    "address": "вулиця Беркоса, 26-17, Харків, Харківська область, 61000",
+    "distanceM": 19374
+   }
+  ],
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|харків|вулиця ахсарова|1-а": {
+  "placeId": "ChIJzdOgjx6lJ0ER6vKYreyHDCs",
+  "googleName": "dom piva",
+  "address": "вулиця Ахсарова, 4/6А, Харків, Харківська область, 61000",
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|харків|вулиця бібліка|2-а": {
+  "notFound": true,
+  "reason": "«dim pyva»: 16447 м от нашей точки; «Dom piva»: 13093 м от нашей точки",
+  "candidates": [
+   {
+    "id": "ChIJH-CE1GqlJ0ERNkYzdckFRfE",
+    "name": "dim pyva",
+    "address": "ст. м, Харків, Харківська область, 61000",
+    "distanceM": 16447
+   },
+   {
+    "id": "ChIJ5-qtTbmhJ0ERorvKWzqeUl8",
+    "name": "Dom piva",
+    "address": "вулиця Олега Адамовського, 1, Харків, Харківська область, 61064",
+    "distanceM": 13093
+   },
+   {
+    "id": "ChIJ69DULxmfJ0ERNDt_fjTQk8I",
+    "name": "Дом пива",
+    "address": "вулиця Лекторська, 32, Харків, Харківська область, 61000",
+    "distanceM": 15056
+   }
+  ],
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|харків|вулиця велика панасівська|203-в": {
+  "placeId": "ChIJhyxNBgCjJ0ERfz6n3eU8Ekw",
+  "googleName": "Дом пива",
+  "address": "вулиця Беркоса, 26-17, Харків, Харківська область, 61000",
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|харків|вулиця каденюка|14": {
+  "notFound": true,
+  "reason": "«Пивомаркет Тандем»: другое название; «Dim pyva»: 4636 м от нашей точки",
+  "candidates": [
+   {
+    "id": "ChIJIUJ0lBkLJ0ERy78axfoh-F8",
+    "name": "Пивомаркет Тандем",
+    "address": "вулиця Каденюка, 14Б/1, Харків, Харківська область, 61000",
+    "distanceM": 80
+   },
+   {
+    "id": "ChIJAQFedQChJ0ER2uypAShnht8",
+    "name": "Dim pyva",
+    "address": "Аерокосмічний проспект, 80, Харків, Харківська область, 61000",
+    "distanceM": 4636
+   },
+   {
+    "id": "ChIJq8ZgAiELJ0ER0ceTCzSS4Ng",
+    "name": "Харківський пивний №1",
+    "address": "вулиця Велозаводська, 38А, Харків, Харківська область, 61176",
+    "distanceM": 4459
+   }
+  ],
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|харків|вулиця каденюка|25": {
+  "notFound": true,
+  "reason": "«Пивомаркет Тандем»: другое название; «Каденюка»: другое название",
+  "candidates": [
+   {
+    "id": "ChIJIUJ0lBkLJ0ERy78axfoh-F8",
+    "name": "Пивомаркет Тандем",
+    "address": "вулиця Каденюка, 14Б/1, Харків, Харківська область, 61000",
+    "distanceM": 1139
+   },
+   {
+    "id": "ChIJ67HWSAALJ0ER9_xTUWFybm4",
+    "name": "Каденюка",
+    "address": "вулиця Каденюка, 24, Харків, Харківська область, 61000",
+    "distanceM": 638
+   },
+   {
+    "id": "ChIJ5-qtTbmhJ0ERorvKWzqeUl8",
+    "name": "Dom piva",
+    "address": "вулиця Олега Адамовського, 1, Харків, Харківська область, 61064",
+    "distanceM": 11026
+   }
+  ],
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|харків|вулиця клочківська|ріг європейської": {
+  "placeId": "ChIJpTsVHQChJ0ER4BZPgvfo1Cc",
+  "googleName": "Будинок пива",
+  "address": "вулиця Клочківська, 197, Харків, Харківська область, 61000",
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|харків|вулиця кримська|6": {
+  "notFound": true,
+  "reason": "«Dom piva»: 1604 м от нашей точки; «Будинок пива»: 1506 м от нашей точки",
+  "candidates": [
+   {
+    "id": "ChIJz609Bx-hJ0ERJfD1ZlrCE0k",
+    "name": "Dom piva",
+    "address": "вулиця Софіївська, Харків, Харківська область, 61000",
+    "distanceM": 1604
+   },
+   {
+    "id": "ChIJpTsVHQChJ0ER4BZPgvfo1Cc",
+    "name": "Будинок пива",
+    "address": "вулиця Клочківська, 197, Харків, Харківська область, 61000",
+    "distanceM": 1506
+   },
+   {
+    "id": "ChIJH-CE1GqlJ0ERNkYzdckFRfE",
+    "name": "dim pyva",
+    "address": "ст. м, Харків, Харківська область, 61000",
+    "distanceM": 5557
+   }
+  ],
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|харків|вулиця мала гончарівська|16-а": {
+  "notFound": true,
+  "reason": "«Dom piva»: 2115 м от нашей точки; «Dom Piva»: 2007 м от нашей точки",
+  "candidates": [
+   {
+    "id": "ChIJ5-qtTbmhJ0ERorvKWzqeUl8",
+    "name": "Dom piva",
+    "address": "вулиця Олега Адамовського, 1, Харків, Харківська область, 61064",
+    "distanceM": 2115
+   },
+   {
+    "id": "ChIJtzJcZBGhJ0ERy66JgrVQI0I",
+    "name": "Dom Piva",
+    "address": "вулиця Іллінська, 63, Харків, Харківська область, 61000",
+    "distanceM": 2007
+   },
+   {
+    "id": "ChIJz609Bx-hJ0ERJfD1ZlrCE0k",
+    "name": "Dom piva",
+    "address": "вулиця Софіївська, Харків, Харківська область, 61000",
+    "distanceM": 3732
+   }
+  ],
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|харків|вулиця наталії ужвій|92": {
+  "placeId": "ChIJqaIRZACnJ0ER79wiiyl7cOM",
+  "googleName": "Dom Piva",
+  "address": "Харків, Харківська область, 61000",
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|харків|вулиця олімпійська|35": {
+  "notFound": true,
+  "reason": "«dim pyva»: 13875 м от нашей точки; «Dom piva»: 9851 м от нашей точки",
+  "candidates": [
+   {
+    "id": "ChIJH-CE1GqlJ0ERNkYzdckFRfE",
+    "name": "dim pyva",
+    "address": "ст. м, Харків, Харківська область, 61000",
+    "distanceM": 13875
+   },
+   {
+    "id": "ChIJ5-qtTbmhJ0ERorvKWzqeUl8",
+    "name": "Dom piva",
+    "address": "вулиця Олега Адамовського, 1, Харків, Харківська область, 61064",
+    "distanceM": 9851
+   },
+   {
+    "id": "ChIJz609Bx-hJ0ERJfD1ZlrCE0k",
+    "name": "Dom piva",
+    "address": "вулиця Софіївська, Харків, Харківська область, 61000",
+    "distanceM": 9973
+   }
+  ],
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|харків|вулиця текстильна|99": {
+  "notFound": true,
+  "reason": "«Dom piva»: 4229 м от нашей точки; «Дом пива»: 6664 м от нашей точки",
+  "candidates": [
+   {
+    "id": "ChIJ5-qtTbmhJ0ERorvKWzqeUl8",
+    "name": "Dom piva",
+    "address": "вулиця Олега Адамовського, 1, Харків, Харківська область, 61064",
+    "distanceM": 4229
+   },
+   {
+    "id": "ChIJ69DULxmfJ0ERNDt_fjTQk8I",
+    "name": "Дом пива",
+    "address": "вулиця Лекторська, 32, Харків, Харківська область, 61000",
+    "distanceM": 6664
+   },
+   {
+    "id": "ChIJH-CE1GqlJ0ERNkYzdckFRfE",
+    "name": "dim pyva",
+    "address": "ст. м, Харків, Харківська область, 61000",
+    "distanceM": 10778
+   }
+  ],
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|харків|мерефʼянське шосе|20": {
+  "notFound": true,
+  "reason": "«Dim pyva»: 5935 м от нашей точки; «ЖИВОЕ ПИВО ХАРЬКОВ»: другое название",
+  "candidates": [
+   {
+    "id": "ChIJAQFedQChJ0ER2uypAShnht8",
+    "name": "Dim pyva",
+    "address": "Аерокосмічний проспект, 80, Харків, Харківська область, 61000",
+    "distanceM": 5935
+   },
+   {
+    "id": "ChIJVVWF_MYKJ0ERAMdKZwVm3Iw",
+    "name": "ЖИВОЕ ПИВО ХАРЬКОВ",
+    "address": "Аерокосмічний проспект, 183а, Харків, Харківська область, 61000",
+    "distanceM": 2122
+   },
+   {
+    "id": "ChIJUVJo-4alJ0ERhu4yse0B_V8",
+    "name": "dom piva",
+    "address": "Сумський шлях, 161, Дергачі, Харківська область, 62303",
+    "distanceM": 22045
+   }
+  ],
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|харків|проспект аерокосмічний|174": {
+  "notFound": true,
+  "reason": "«ПивоБанк»: другое название; «ЖИВОЕ ПИВО ХАРЬКОВ»: другое название",
+  "candidates": [
+   {
+    "id": "ChIJFwcKAb4KJ0ERUktPPXBlbZc",
+    "name": "ПивоБанк",
+    "address": "Аерокосмічний проспект, 177, Харків, Харківська область, 61124",
+    "distanceM": 495
+   },
+   {
+    "id": "ChIJVVWF_MYKJ0ERAMdKZwVm3Iw",
+    "name": "ЖИВОЕ ПИВО ХАРЬКОВ",
+    "address": "Аерокосмічний проспект, 183а, Харків, Харківська область, 61000",
+    "distanceM": 1511
+   },
+   {
+    "id": "ChIJbctJer4KJ0ERJF_Wxwh1pV4",
+    "name": "Тандем",
+    "address": "Аерокосмічний проспект, 244, Харків, Харківська область, 61000",
+    "distanceM": 612
+   }
+  ],
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|харків|проспект любові малої|91": {
+  "notFound": true,
+  "reason": "«Dom piva»: 1614 м от нашей точки; «Dom piva»: 3515 м от нашей точки",
+  "candidates": [
+   {
+    "id": "ChIJ5-qtTbmhJ0ERorvKWzqeUl8",
+    "name": "Dom piva",
+    "address": "вулиця Олега Адамовського, 1, Харків, Харківська область, 61064",
+    "distanceM": 1614
+   },
+   {
+    "id": "ChIJg9pvlaWfJ0ER2uN41iYdQIk",
+    "name": "Dom piva",
+    "address": "проспект Ново-Баварський, 121, Харків, Харківська область, 61000",
+    "distanceM": 3515
+   },
+   {
+    "id": "ChIJz609Bx-hJ0ERJfD1ZlrCE0k",
+    "name": "Dom piva",
+    "address": "вулиця Софіївська, Харків, Харківська область, 61000",
+    "distanceM": 6270
+   }
+  ],
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|харків|проспект людвіга свободи|48": {
+  "placeId": "ChIJUzIKDeKlJ0ERyuKhbZNuAZE",
+  "googleName": "Таверна живого пива",
+  "address": "проспект Людвіга Свободи, 41/1, Харків, Харківська область, 61202",
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|харків|проспект перемоги|50-е": {
+  "placeId": "ChIJqQjhkuelJ0ERCC_7GQYmNG8",
+  "googleName": "dom piva",
+  "address": "проспект Перемоги, 52В, Харків, Харківська область, 61000",
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|харків|проспект перемоги|64": {
+  "placeId": "ChIJH-CE1GqlJ0ERNkYzdckFRfE",
+  "googleName": "dim pyva",
+  "address": "ст. м, Харків, Харківська область, 61000",
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|харків|проспект перемоги|72-д": {
+  "notFound": true,
+  "reason": "«Пивомаркет Тандем»: другое название; «dom piva»: 1525 м от нашей точки",
+  "candidates": [
+   {
+    "id": "ChIJX2VltTykJ0EROfP-0hLxLek",
+    "name": "Пивомаркет Тандем",
+    "address": "проспект Перемоги, 73д, Харків, Харківська область, 61174",
+    "distanceM": 307
+   },
+   {
+    "id": "ChIJqQjhkuelJ0ERCC_7GQYmNG8",
+    "name": "dom piva",
+    "address": "проспект Перемоги, 52В, Харків, Харківська область, 61000",
+    "distanceM": 1525
+   }
+  ],
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|харків|проспект слави|1": {
+  "notFound": true,
+  "reason": "«Dom piva»: 2041 м от нашей точки; «Дім Пива»: 15237 м от нашей точки",
+  "candidates": [
+   {
+    "id": "ChIJ5-qtTbmhJ0ERorvKWzqeUl8",
+    "name": "Dom piva",
+    "address": "вулиця Олега Адамовського, 1, Харків, Харківська область, 61064",
+    "distanceM": 2041
+   },
+   {
+    "id": "ChIJq_KZZgAJJ0ERq_WylMKDM5w",
+    "name": "Дім Пива",
+    "address": "Харків, Харківська область, 61000",
+    "distanceM": 15237
+   },
+   {
+    "id": "ChIJq8ZgAiELJ0ER0ceTCzSS4Ng",
+    "name": "Харківський пивний №1",
+    "address": "вулиця Велозаводська, 38А, Харків, Харківська область, 61176",
+    "distanceM": 14443
+   }
+  ],
+  "at": "2026-12-14"
+ },
+ "dim-pyva|дім пива|харків|проспект тракторобудівників|77": {
+  "notFound": true,
+  "reason": "«Тандем Пивомаркет»: другое название; «Dim Pyva»: 1965 м от нашей точки",
+  "candidates": [
+   {
+    "id": "ChIJJydjFO4JJ0ERy5rJ_N-0X_I",
+    "name": "Тандем Пивомаркет",
+    "address": "проспект Тракторобудівників, 77, Харків, Харківська область, 61000",
+    "distanceM": 3
+   },
+   {
+    "id": "ChIJIVCQOAAJJ0ERKx6W9kzBL3U",
+    "name": "Dim Pyva",
+    "address": "проспект Тракторобудівників, 142а, Харків, Харківська область, 61000",
+    "distanceM": 1965
+   },
+   {
+    "id": "ChIJHx2w6OkJJ0ERsBcMoayE3jc",
+    "name": "ПивоБанк",
+    "address": "проспект Тракторобудівників, 128 В, Харків, Харківська область, 61121",
+    "distanceM": 959
+   }
+  ],
+  "at": "2026-12-14"
+ },
  "gambrinus|гамбринус|бориспіль|вулиця голубівка|4": {
   "notFound": true,
   "reason": "«Піцерія IQ Pizza»: другое название; «Veterano Pizza Boryspil»: другое название",
