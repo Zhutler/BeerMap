@@ -498,8 +498,10 @@ function stepUrl(msg = '', val = '') {
     ${msg ? `<p class="err">${esc(msg)}</p>` : ''}
     <div class="acts">${navigator.clipboard && navigator.clipboard.readText ? '<button type="button" id="edPaste">Вставити</button>' : ''}
       <button type="button" data-close>Скасувати</button><button type="button" class="primary" id="edFind">Знайти</button></div>
-    <p class="more"><button type="button" class="link" id="edBulk">Багато точок? Додати списком</button></p>`, () => {
+    <p class="more"><button type="button" class="link" id="edAddr">Немає в Google? Додати за адресою</button><br>
+      <button type="button" class="link" id="edBulk">Багато точок? Додати списком</button></p>`, () => {
     document.getElementById('edBulk').onclick = () => stepBulk();
+    document.getElementById('edAddr').onclick = () => stepAddr();
     const inp = document.getElementById('edUrl'), find = () => inp.value.trim() && resolve(inp.value.trim());
     document.getElementById('edFind').onclick = find;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); find(); } });
@@ -523,7 +525,30 @@ async function resolve(url) {
   }
   preview(r.place, url);
 }
-function preview(pl, url) {
+// Точки без картки Google: назва + адреса → координати будинку (Google), маршрут потім веде просто до точки
+function stepAddr(msg = '', name = cfg.name || '', line = '') {
+  showStep(`<p class="hint">Для магазину, якого ще немає в Google Maps. Вкажіть назву і адресу: місто, вулицю, номер будинку.</p>
+    <input id="edName" type="text" autocomplete="off" placeholder="Назва" value="${esc(name)}">
+    <input id="edLine" type="text" autocomplete="off" placeholder="Харків, вулиця Сумська, 10" value="${esc(line)}">
+    ${msg ? `<p class="err">${esc(msg)}</p>` : ''}
+    <div class="acts"><button type="button" id="edBack">Назад</button><button type="button" class="primary" id="edFindAddr">Знайти</button></div>`, () => {
+    const nm = document.getElementById('edName'), ln = document.getElementById('edLine');
+    const find = async () => {
+      if (!nm.value.trim() || !ln.value.trim()) return;
+      const n = nm.value.trim(), l = ln.value.trim();
+      showStep('<p class="hint">Шукаємо адресу…</p>');
+      const r = await api('address', { name: n, line: l });
+      if (!r.ok) return stepAddr(r.error, n, l);
+      preview({ ...r.place, name: n }, null, () => stepAddr('', n, l));
+    };
+    document.getElementById('edFindAddr').onclick = find;
+    document.getElementById('edBack').onclick = () => stepUrl();
+    ln.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); find(); } });
+    if (!isMobile()) (name ? ln : nm).focus();
+  });
+}
+function preview(pl, url, back) {
+  const byAddr = !!back; back = back || (() => stepUrl('', url));
   dropPending();
   pendingMarker = L.marker([pl.lat, pl.lng], { icon: L.divIcon({ html: markerSvg(pl.type), className: 'pending', iconSize: [38, 38], iconAnchor: [19, 19] }), zIndexOffset: 900 }).addTo(map);
   map.flyTo(isMobile() ? map.unproject(map.project([pl.lat, pl.lng], 16).add([0, 120]), 16) : [pl.lat, pl.lng], 16, { duration: .6 });
@@ -533,9 +558,9 @@ function preview(pl, url) {
     ${exists ? '<p class="warn">Цей заклад уже є на карті.</p>' : ''}
     ${pl.closed ? '<p class="warn">Google позначає цей заклад як закритий назавжди. Перевірте, чи він працює.</p>' : ''}
     ${exists ? '' : `<div class="row" role="group" aria-label="Тип">${['shop', 'bar'].map(t => `<button type="button" class="chip" data-t="${t}" aria-pressed="${t === type}">${esc(TYPE_LABEL[t])}</button>`).join(' ')}</div>`}
-    <div class="acts"><button type="button" id="edBack">Інше посилання</button>
+    <div class="acts"><button type="button" id="edBack">${byAddr ? 'Інша адреса' : 'Інше посилання'}</button>
       ${exists ? '<button type="button" class="primary" data-close>Добре</button>' : `<button type="button" class="primary" id="edAdd">${pl.existing === 'inactive' ? 'Повернути на карту' : 'Додати на карту'}</button>`}</div>`, () => {
-    document.getElementById('edBack').onclick = () => { dropPending(); stepUrl('', url); };
+    document.getElementById('edBack').onclick = () => { dropPending(); back(); };
     stepEl.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
       type = b.dataset.t; stepEl.querySelectorAll('[data-t]').forEach(x => x.setAttribute('aria-pressed', x === b));
       pendingMarker.setIcon(L.divIcon({ html: markerSvg(type), className: 'pending', iconSize: [38, 38], iconAnchor: [19, 19] }));
@@ -543,7 +568,9 @@ function preview(pl, url) {
     const add = document.getElementById('edAdd');
     if (add) add.onclick = async () => {
       add.disabled = true; add.textContent = 'Додаємо…';
-      const r = await api('add', { placeId: pl.place_id, type });
+      const r = await api('add', byAddr
+        ? { type, address: { name: pl.name, city: pl.city, street: pl.street, house: pl.house, lat: pl.lat, lng: pl.lng } }
+        : { placeId: pl.place_id, type });
       if (!r.ok) { add.disabled = false; add.textContent = 'Спробувати ще раз'; stepEl.querySelector('.acts').insertAdjacentHTML('beforebegin', `<p class="err">${esc(r.error)}</p>`); return; }
       editInstant = r.built !== false;
       pendingMarker.bindTooltip(`${pl.name}: оновлюється`, { direction: 'top', offset: [0, -16] });

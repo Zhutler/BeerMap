@@ -7,6 +7,8 @@
 // POST /api/add     { client, key, placeId, type }     → { ok, row, reactivated? }
 // POST /api/remove  { client, key, placeId?, name, street, house } → { ok, row }
 // POST /api/bulk-resolve { client, key, lines: [≤8] } → { ok, results: [{ line, place | candidates | error }] }
+// POST /api/address { client, key, name, line } → { ok, place } (магазин без картки Google: координати будинку)
+// POST /api/add { client, key, type, address: { name, city, street, house, lat, lng } } → рядок без place_id
 // POST /api/bulk-add { client, key, items: [{ placeId, type }] ≤20, build } → { ok, added, reactivated, skipped }
 //   (пачками: у бесплатного Cloudflare не больше 50 запросов наружу за вызов)
 // POST /api/hit     { client, kind, place? }  (без ключа, sendBeacon) → 204: счётчик статистики
@@ -27,6 +29,7 @@ import { resolveLink, resolveLine, placeToRow } from '../build/gmaps-link.mjs';
 import { openSheet, placeDetails, sheetIdFromUrl } from '../build/google.mjs';
 import { normText } from '../build/geocode/match.mjs';
 import { recordHit, readStats } from './stats.mjs';
+import { addressFromPlace, addressRow, sameAddress } from './address.mjs';
 import { listDrinks, addDrink, removeDrink, drinkPhoto } from './drinks.mjs';
 import { getStatus, setStatus, listBilling, frozenClients, opensByClient, STATUSES } from './billing.mjs';
 
@@ -154,7 +157,30 @@ export async function handle(request, env) {
         return json({ ok: true, ...r });
       }
 
+      case '/api/address': { // магазин без картки Google: адреса → координати будинку
+        const line = String(body.line || '').trim().slice(0, 200), name = String(body.name || '').trim();
+        if (!name || line.length < 5) return fail('Вкажіть назву і адресу: місто, вулицю, номер будинку.');
+        const r = await resolveLine(line, { apiKey: env.GOOGLE_PLACES_API_KEY });
+        const place = (r.place ? [r.place] : r.candidates || []).map(x => addressFromPlace(x, name)).find(Boolean);
+        if (!place) return fail('Не знайшли таку адресу. Перевірте місто, вулицю і номер будинку.', 422);
+        const countries = (client.countries || ['UKR']).map(c => ISO2[c]);
+        if (countries.every(Boolean) && place.country && !countries.includes(place.country)) return fail('Ця адреса за межами країни, яку показує карта.', 422);
+        return json({ ok: true, place });
+      }
+
       case '/api/add': {
+        if (body.address) { // за адресою, без картки Google
+          const { row, error } = addressRow(body.address, body.type);
+          if (error) return fail(error);
+          const sheet = await openSheet(env.GOOGLE_SERVICE_ACCOUNT_JSON, sid);
+          const { header, rows } = await sheet.read();
+          const col = h => header.indexOf(h), ac = col('active');
+          const dup = rows.find(x => !isOff(x.values[ac]) && sameAddress(row, { city: x.values[col('city')], street: x.values[col('street')], house: x.values[col('house')] }));
+          if (dup) return fail(`За цією адресою вже є точка на карті (рядок ${dup.row}).`, 409);
+          const n = await sheet.append(header.map(h => row[h] ?? ''));
+          const built = await triggerBuild(env, body.client);
+          return json({ ok: true, row: n, name: row.name, place: row, built });
+        }
         if (!/^[A-Za-z0-9_-]{10,}$/.test(body.placeId || '')) return fail('Немає закладу');
         const type = body.type === 'bar' ? 'bar' : 'shop';
         const row = placeToRow(await placeDetails(env.GOOGLE_PLACES_API_KEY, body.placeId));

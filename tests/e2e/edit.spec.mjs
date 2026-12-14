@@ -22,7 +22,9 @@ async function openEdit(page, { key = 'k', check = { ok: true, instant: true } }
     const reply = {
       check: () => check,
       resolve: () => body.url.includes('bad') ? { ok: false, error: 'Це не посилання Google Maps.' } : { ok: true, place: PLACE },
-      add: () => ({ ok: true, row: 30, name: PLACE.name, built: true }),
+      add: () => ({ ok: true, row: 30, name: body.address?.name || PLACE.name, built: true }),
+      address: () => /Нема/.test(body.line) ? { ok: false, error: 'Не знайшли таку адресу. Перевірте місто, вулицю і номер будинку.' }
+        : { ok: true, place: { name: body.name, type: 'shop', city: 'Одеса', street: 'вулиця Канатна', house: '22', address: 'вулиця Канатна, 22, Одеса', lat: 46.4790, lng: 30.7420 } },
       remove: () => ({ ok: true, row: 3, built: true }),
       'bulk-resolve': () => ({ ok: true, results: body.lines.map((line, i) => line.startsWith('Нема') ? { line, error: 'Google нічого не знайшов.' }
         : line.startsWith('Двоє') ? { line, candidates: [{ ...PLACE, name: 'Двоє А', place_id: 'ChIJcandA000001' }, { ...PLACE, name: 'Двоє Б', place_id: 'ChIJcandB000001' }] }
@@ -89,6 +91,32 @@ test('владелец: вставил ссылку → превью на кар
   await dlg.locator('[data-close]').click();
   await expect(dlg).toBeHidden();
   await expect(page.locator('.pending')).toHaveCount(1); // остаётся до обновления карты
+  expect(errors).toEqual([]);
+});
+
+test('владелец: магазина нет в Google → «Додати за адресою» → превью → добавил без карточки', async ({ page, isMobile }) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const calls = await openEdit(page);
+  await addButton(page, isMobile).click();
+  const dlg = page.locator('#edDlg');
+  await dlg.locator('#edAddr').click();
+  await expect(dlg.locator('#edName')).toHaveValue(/.+/); // назва за замовчуванням – назва бренду
+  await dlg.locator('#edName').fill('Наш магазин');
+  await dlg.locator('#edLine').fill('Нема такої, 1');
+  await dlg.locator('#edFindAddr').click();
+  await expect(dlg.locator('.err')).toContainText('Не знайшли');
+  await dlg.locator('#edLine').fill('Одеса, Канатна 22');
+  await page.screenshot({ path: `test-results/screenshots/edit-address-form-${isMobile ? 'mobile' : 'desktop'}.png` });
+  await dlg.locator('#edFindAddr').click();
+  await expect(dlg.locator('.card b')).toHaveText('Наш магазин');
+  await expect(dlg.locator('.card small')).toContainText('Канатна, 22');
+  await expect(page.locator('.pending')).toHaveCount(1);
+  await page.screenshot({ path: `test-results/screenshots/edit-address-${isMobile ? 'mobile' : 'desktop'}.png` });
+  await dlg.locator('#edAdd').click();
+  await expect(dlg).toContainText('Готово');
+  const add = calls.find(c => c.action === 'add').body;
+  expect(add.placeId).toBeUndefined();
+  expect(add).toMatchObject({ type: 'shop', address: { name: 'Наш магазин', city: 'Одеса', street: 'вулиця Канатна', house: '22', lat: 46.479, lng: 30.742 } });
   expect(errors).toEqual([]);
 });
 
