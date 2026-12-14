@@ -131,12 +131,29 @@ for (const id of clients) {
       const link = page.locator('.leaflet-popup .go');
       await expect(link).toBeVisible({ timeout: 5000 });
       expect(await link.getAttribute('href')).toMatch(/^https:\/\/(www\.google\.com\/maps|maps\.google\.com\/|maps\.app\.goo\.gl|goo\.gl\/maps)/);
-      // ведёт на карточку заведения: своя ссылка, place_id или поиск по названию (а не голый адрес)
+      // ведёт на карточку заведения: своя ссылка, place_id или (нет карточки) маршрут к координатам
       const href = await link.getAttribute('href');
       const p0 = await page.evaluate(() => { const li = document.querySelector('#list .place.active'); return __beermap.places[+li.dataset.i]; });
-      if (!p0.gmaps) expect(href).toContain(encodeURIComponent(p0.name));
-      if (p0.gmaps) expect(href).toBe(p0.gmaps); // своя ссылка карточки главнее place_id
-      else if (p0.placeId) expect(href).toContain(p0.placeId);
+      const searchOnly = /\/maps\/search\//.test(p0.gmaps || '') && !/query_place_id=/.test(p0.gmaps);
+      if (p0.gmaps && !searchOnly) expect(href).toBe(p0.gmaps); // своя ссылка карточки главнее place_id
+      else if (p0.placeId) { expect(href).toContain(p0.placeId); expect(href).toContain(encodeURIComponent(p0.name)); }
+      else expect(href).toBe(`https://www.google.com/maps/dir/?api=1&destination=${p0.c[0]},${p0.c[1]}`); // без карточки: маршрут к точке
+    });
+
+    test('точка без карточки Google: «Прокласти маршрут» сразу строит маршрут к координатам, а не поиск с рекламой', async ({ page }) => {
+      // Баг из жизни (Дім Пива): поиск «назва + адреса» открывал рекламу конкурента и список, маршрут – только вторым тапом
+      const bad = await page.evaluate(() => {
+        const { markers, places } = __beermap;
+        const card = g => !!g && (!/\/maps\/search\//.test(g) || /query_place_id=/.test(g));
+        return places.map((p, i) => {
+          if (p.placeId || card(p.gmaps)) return null;
+          const html = markers[i].getPopup().getContent()(markers[i]);
+          const href = (html.match(/class="go"[^>]*href="([^"]+)"/) || [])[1] || '';
+          const want = `https://www.google.com/maps/dir/?api=1&destination=${p.c[0]},${p.c[1]}`;
+          return href.replace(/&amp;/g, '&') === want ? null : `${p.street} ${p.house}: ${href}`;
+        }).filter(Boolean);
+      });
+      expect(bad).toEqual([]);
     });
 
     for (const delay of [0, 900]) test(`тап через ${delay} мс после загрузки не перебивается стартовым облётом`, async ({ page, isMobile }) => {
