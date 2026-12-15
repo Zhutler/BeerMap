@@ -148,10 +148,10 @@ for (const id of clients) {
         return places.map((p, i) => {
           if (p.placeId || card(p.gmaps)) return null;
           const html = markers[i].getPopup().getContent()(markers[i]);
-          const href = (html.match(/class="go"[^>]*href="([^"]+)"/) || [])[1] || '';
+          const href = new DOMParser().parseFromString(html, 'text/html').querySelector('.go')?.getAttribute('href') || ''; // как браузер: &amp; &#39; …
           // на адрес текстом (без названия: не поиск, без рекламы и без чужой карточки в том же доме); «ріг …» – координаты
           const want = `https://www.google.com/maps/dir/?api=1&destination=${/^\d/.test(p.house) ? encodeURIComponent(`${p.street}, ${p.house}, ${p.city}`) : `${p.c[0]},${p.c[1]}`}`;
-          return href.replace(/&amp;/g, '&') === want ? null : `${p.street} ${p.house}: ${href}`;
+          return href === want ? null : `${p.street} ${p.house}: ${href}`;
         }).filter(Boolean);
       });
       expect(bad).toEqual([]);
