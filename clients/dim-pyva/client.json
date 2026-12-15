@@ -76,5 +76,11 @@
     "shop": "Магазин",
     "bar": "Бар"
   },
-  "focusCity": "Харків"
+  "focusCity": "Харків",
+  "googleNames": [
+    "Dom piva",
+    "Дом пива",
+    "Будинок пива",
+    "Beer house"
+  ]
 }

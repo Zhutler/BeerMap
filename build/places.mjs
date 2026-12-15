@@ -63,7 +63,7 @@ export function pickPlace(places, { name, near, house, street }) {
     const dn = pl.displayName?.text || '';
     const d = near && pl.location ? Math.round(distanceM(near, [pl.location.latitude, pl.location.longitude])) : null;
     candidates.push({ id: pl.id, name: dn, address: pl.formattedAddress || '', distanceM: d });
-    if (!placeNameMatches(dn, name)) { reasons.push(`«${dn}»: другое название`); continue; }
+    if (![name].flat().some(n => placeNameMatches(dn, n))) { reasons.push(`«${dn}»: другое название`); continue; }
     if (d != null && d > MAX_DISTANCE_M) { reasons.push(`«${dn}»: ${d} м от нашей точки`); continue; }
     // Сеть магазинов: рядом другой магазин той же сети или карточка без адреса. Берём только тот же дом
     // (Дім Пива, 14.12: Велика Панасівська получила карточку с Беркоса, Волонтерська – с Іллінської).
@@ -108,7 +108,8 @@ export async function fillPlaceIds({ client, places, located, cities, cache, env
     const loc = located.get(p);
     try {
       const list = await placesSearch(apiKey, { query: `${p.name}, ${p.street} ${p.house}, ${p.city}`, bbox: cities[p.city].bbox, fields: ['id', 'displayName', 'formattedAddress', 'location'] });
-      const pick = pickPlace(list.filter(x => !used.has(x.id)), { name: p.name, near: loc && [loc.lat, loc.lng], house: p.house, street: p.street });
+      // client.googleNames: под какими ещё названиями бренд стоит в Google («Dom piva», «Будинок пива»)
+      const pick = pickPlace(list.filter(x => !used.has(x.id)), { name: [p.name, ...(client.googleNames || [])], near: loc && [loc.lat, loc.lng], house: p.house, street: p.street });
       if (pick.id) {
         used.add(pick.id);
         p.placeId = pick.id;

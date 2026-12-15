@@ -110,3 +110,13 @@ test('сдвоенный дом: соседний номер на той же у
   // далёкий номер на той же улице рядом – нет (Свободи 41/1 ≠ 48)
   assert.equal(pickPlace([at('n41', 'проспект Павлика, 41/1, Харків', 50.05420, 36.19625)], { name: 'Дім Пива', near, house: '48', street: 'проспект Павлика' }).id, undefined);
 });
+
+test('другие названия бренда в Google (client.googleNames): Dom piva / Будинок пива – да, только в том же доме', () => {
+  const near = [49.980714, 36.182311];
+  const at = (id, text, addr) => ({ id, displayName: { text }, formattedAddress: addr, location: { latitude: 49.98072, longitude: 36.18232 } });
+  const names = ['Дім Пива', 'Dom piva', 'Будинок пива'];
+  assert.equal(pickPlace([at('a', 'Dom piva', 'вулиця Олега Адамовського, 1, Харків')], { name: 'Дім Пива', near, house: '1' }).id, undefined);
+  assert.equal(pickPlace([at('a', 'Dom piva', 'вулиця Олега Адамовського, 1, Харків')], { name: names, near, house: '1' }).id, 'a');
+  assert.equal(pickPlace([at('b', 'Будинок пива', 'вулиця Олега Адамовського, 5, Харків')], { name: names, near, house: '1', street: 'вулиця Адамовського' }).id, undefined);
+  assert.equal(pickPlace([at('c', 'Таверна живого пива', 'вулиця Олега Адамовського, 1, Харків')], { name: names, near, house: '1' }).id, undefined);
+});
