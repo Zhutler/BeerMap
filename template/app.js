@@ -204,12 +204,15 @@ const markers = [];
 function routeUrl(p) {
   // Маршрут веде на картку закладу в Google:
   // 1) gmaps_url з таблиці; 2) place_id: маршрут точно до картки;
-  // 3) картки немає: одразу маршрут до точки на карті за координатами. Не пошук: пошук «назва + адреса»
+  // 3) картки немає: одразу маршрут, не пошук. Пошук «назва + адреса»
   //    показував рекламу конкурентів і список, а маршрут лише другим дотиком (Дім Пива, грудень 2026).
   const addrText = `${p.street}, ${p.house}, ${p.city}`;
   const searchOnly = /\/maps\/search\//.test(p.gmaps || '') && !/query_place_id=/.test(p.gmaps);
   if (p.gmaps && !searchOnly) return p.gmaps;
   if (p.placeId) return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(p.name + ', ' + addrText)}&destination_place_id=${encodeURIComponent(p.placeId)}`;
+  // картки немає: маршрут на текст адреси (без назви – не пошук закладу, без реклами). За координатами Google
+  // «прилипав» до чужої картки в тому ж будинку. Номер будинку не схожий на номер («ріг …») – координати.
+  if (/^\d/.test(p.house || '')) return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(addrText)}`;
   return `https://www.google.com/maps/dir/?api=1&destination=${p.c[0]},${p.c[1]}`;
 }
 function popupHtml(p) {

@@ -137,10 +137,10 @@ for (const id of clients) {
       const searchOnly = /\/maps\/search\//.test(p0.gmaps || '') && !/query_place_id=/.test(p0.gmaps);
       if (p0.gmaps && !searchOnly) expect(href).toBe(p0.gmaps); // своя ссылка карточки главнее place_id
       else if (p0.placeId) { expect(href).toContain(p0.placeId); expect(href).toContain(encodeURIComponent(p0.name)); }
-      else expect(href).toBe(`https://www.google.com/maps/dir/?api=1&destination=${p0.c[0]},${p0.c[1]}`); // без карточки: маршрут к точке
+      else expect(href).toBe(`https://www.google.com/maps/dir/?api=1&destination=${/^\d/.test(p0.house) ? encodeURIComponent(`${p0.street}, ${p0.house}, ${p0.city}`) : `${p0.c[0]},${p0.c[1]}`}`); // без карточки: маршрут на адрес
     });
 
-    test('точка без карточки Google: «Прокласти маршрут» сразу строит маршрут к координатам, а не поиск с рекламой', async ({ page }) => {
+    test('точка без карточки Google: «Прокласти маршрут» сразу строит маршрут на адрес, а не поиск с рекламой', async ({ page }) => {
       // Баг из жизни (Дім Пива): поиск «назва + адреса» открывал рекламу конкурента и список, маршрут – только вторым тапом
       const bad = await page.evaluate(() => {
         const { markers, places } = __beermap;
@@ -149,7 +149,8 @@ for (const id of clients) {
           if (p.placeId || card(p.gmaps)) return null;
           const html = markers[i].getPopup().getContent()(markers[i]);
           const href = (html.match(/class="go"[^>]*href="([^"]+)"/) || [])[1] || '';
-          const want = `https://www.google.com/maps/dir/?api=1&destination=${p.c[0]},${p.c[1]}`;
+          // на адрес текстом (без названия: не поиск, без рекламы и без чужой карточки в том же доме); «ріг …» – координаты
+          const want = `https://www.google.com/maps/dir/?api=1&destination=${/^\d/.test(p.house) ? encodeURIComponent(`${p.street}, ${p.house}, ${p.city}`) : `${p.c[0]},${p.c[1]}`}`;
           return href.replace(/&amp;/g, '&') === want ? null : `${p.street} ${p.house}: ${href}`;
         }).filter(Boolean);
       });
