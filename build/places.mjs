@@ -17,7 +17,7 @@ export const translit = s => [...normText(s)].map(ch => TR[ch] ?? ch).join('');
 const key = s => translit(s)
   .replace(/[^a-z0-9]/g, '')
   .replace(/kh/g, 'h').replace(/y/g, 'i').replace(/w/g, 'v'); // гонір/honir, punkraft
-const STOP = /^(bar|pub|pab|shop|craft|beer|piv|the)$/;
+const STOP = /^(bar|pub|pab|shop|craft|beer|piv|piva|pivo|pivna|pivnii|pivni|zhivoho|zhivoe|the)$/; // «пива» – общее слово, не название
 const words = s => normText(s).split(/[\s.,]+/).map(key).filter(w => w.length >= 3 && !STOP.test(w));
 
 /** Название из Google совпадает с нашим: одно содержит другое, или общее значимое слово. */
@@ -39,14 +39,39 @@ export function distanceM(a, b) {
 /** Выбор карточки из ответа Places: название совпадает и рядом с нашей точкой. */
 export const placeUrl = id => `https://www.google.com/maps/place/?q=place_id:${id}`;
 
-export function pickPlace(places, { name, near }) {
+// Номер дома из адреса карточки: «вулиця Беркоса, 26-17, Харків» → «26»; «Ігорівська 14А» → «14»; без номера → ''
+export function houseCore(s) { return String(s || '').match(/^\s*(\d+)/)?.[1] || ''; }
+export function cardHouse(addr) {
+  const parts = String(addr || '').split(',').map(x => x.trim());
+  const num = parts.slice(1).find(x => /^\d/.test(x)) || parts[0]?.match(/\s(\d+\S*)$/)?.[1] || '';
+  return houseCore(num);
+}
+const SAME_SPOT_M = 40; // номера у нас нет («ріг …»): только карточка прямо в нашей точке
+const TWIN_M = 80; // сдвоенный дом: соседний номер (30 и 32) на той же улице и не дальше 80 м
+const STREET_TYPE = /^(вулиця|вул|проспект|просп|пр|бульвар|бул|провулок|пров|площа|пл|шосе|набережна|узвіз|майдан|тупик|в'їзд|улица|ул)$/;
+// Улица карточки совпадает с нашей: значимое слово нашей улицы есть в адресе карточки («23 Серпня» ~ «23-го Серпня»)
+export function sameStreet(street, addr) {
+  const card = key(String(addr || '').split(',')[0] || '');
+  const ws = normText(street || '').split(/[\s.,'’ʼ-]+/).filter(w => w.length >= 4 && !STREET_TYPE.test(w)).map(key);
+  return ws.length > 0 && ws.some(w => card.includes(w));
+}
+
+export function pickPlace(places, { name, near, house, street }) {
   const reasons = [], candidates = [];
+  const ours = houseCore(house);
   for (const pl of places || []) {
     const dn = pl.displayName?.text || '';
     const d = near && pl.location ? Math.round(distanceM(near, [pl.location.latitude, pl.location.longitude])) : null;
     candidates.push({ id: pl.id, name: dn, address: pl.formattedAddress || '', distanceM: d });
-    if (!placeNameMatches(dn, name)) { reasons.push(`«${dn}»: другое название`); continue; }
+    if (![name].flat().some(n => placeNameMatches(dn, n))) { reasons.push(`«${dn}»: другое название`); continue; }
     if (d != null && d > MAX_DISTANCE_M) { reasons.push(`«${dn}»: ${d} м от нашей точки`); continue; }
+    // Сеть магазинов: рядом другой магазин той же сети или карточка без адреса. Берём только тот же дом
+    // (Дім Пива, 14.12: Велика Панасівська получила карточку с Беркоса, Волонтерська – с Іллінської).
+    if (house !== undefined) {
+      const theirs = cardHouse(pl.formattedAddress);
+      const twin = ours && theirs && Math.abs(+theirs - +ours) <= 2 && d != null && d <= TWIN_M && sameStreet(street, pl.formattedAddress);
+      if (ours ? theirs !== ours && !twin : !(d != null && d <= SAME_SPOT_M)) { reasons.push(`«${dn}»: другой дом (${pl.formattedAddress || 'без адреса'})`); continue; }
+    }
     return { id: pl.id, name: dn, address: pl.formattedAddress || '' };
   }
   return { reasons, candidates: candidates.slice(0, 3) };
@@ -69,17 +94,24 @@ export async function fillPlaceIds({ client, places, located, cities, cache, env
   const today = new Date().toISOString().slice(0, 10);
   const ck = p => `${client.id}|${p.name}|${p.city}|${p.street}|${p.house}`.toLowerCase();
 
+  // одна карточка – одна точка: карточка, которая уже стоит у другой строки, второй не достаётся
+  const used = new Set(places.map(p => p.placeId).filter(Boolean));
   for (const p of places) {
     if (p.placeId || p.gmapsUrl) continue;
     const k = ck(p), hit = cache[k];
-    if (hit?.placeId) { p.placeId = hit.placeId; res.found.push({ p, ...hit, fromCache: true }); continue; }
+    if (hit?.placeId && !used.has(hit.placeId) && (!houseCore(p.house) || cardHouse(hit.address) === houseCore(p.house))) {
+      p.placeId = hit.placeId; used.add(hit.placeId); res.found.push({ p, ...hit, fromCache: true }); continue;
+    }
+    if (hit?.placeId) delete cache[k]; // старое правило дало карточку чужого дома: ищем заново
     if (!apiKey) continue;
     if (hit?.notFound && (Date.now() - Date.parse(hit.at)) / 864e5 < NOT_FOUND_RETRY_DAYS) { res.notFound.push({ p, reasons: [hit.reason], candidates: hit.candidates || [] }); continue; }
     const loc = located.get(p);
     try {
       const list = await placesSearch(apiKey, { query: `${p.name}, ${p.street} ${p.house}, ${p.city}`, bbox: cities[p.city].bbox, fields: ['id', 'displayName', 'formattedAddress', 'location'] });
-      const pick = pickPlace(list, { name: p.name, near: loc && [loc.lat, loc.lng] });
+      // client.googleNames: под какими ещё названиями бренд стоит в Google («Dom piva», «Будинок пива»)
+      const pick = pickPlace(list.filter(x => !used.has(x.id)), { name: [p.name, ...(client.googleNames || [])], near: loc && [loc.lat, loc.lng], house: p.house, street: p.street });
       if (pick.id) {
+        used.add(pick.id);
         p.placeId = pick.id;
         cache[k] = { placeId: pick.id, googleName: pick.name, address: pick.address, at: today, newInSheet: true };
         res.found.push({ p, ...cache[k] });

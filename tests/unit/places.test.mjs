@@ -81,3 +81,42 @@ test('полный цикл: нашли карточку, записали place
     assert.equal(calls.filter(c => c.includes('places:searchText')).length, 0);
   } finally { globalThis.fetch = realFetch; }
 });
+
+test('карточка только с тем же номером дома: чужой дом, карточка без адреса, «живого пива» – нет (Дім Пива, 14.12)', () => {
+  const near = [50.034068, 36.178283];
+  const at = (id, text, addr, lat, lng) => ({ id, displayName: { text }, formattedAddress: addr, location: { latitude: lat, longitude: lng } });
+  // Велика Панасівська 203-В: карточка «Дом пива» на Беркоса, 26-17 в 330 м – другой магазин сети
+  assert.equal(pickPlace([at('berk', 'Дом пива', 'вулиця Беркоса, 26-17, Харків, Харківська область, 61000', 50.033695, 36.17363)], { name: 'Дім Пива', near, house: '203-В' }).id, undefined);
+  // карточка без номера дома («ст. м, Харків») – непонятно, какой магазин
+  assert.equal(pickPlace([at('nohouse', 'dim pyva', 'ст. м, Харків, Харківська область, 61000', 50.0345, 36.1786)], { name: 'Дім Пива', near, house: '64' }).id, undefined);
+  // чужое заведение с общим словом «пива»
+  assert.equal(pickPlace([at('tav', 'Таверна живого пива', 'проспект Людвіга Свободи, 41/1, Харків', 50.0341, 36.1783)], { name: 'Дім Пива', near, house: '48' }).id, undefined);
+  // тот же дом в другой записи номера – да
+  assert.equal(pickPlace([at('ok', 'Beer house Дім Пива', 'вулиця 23-го Серпня, 33а, Харків', 50.0341, 36.1784)], { name: 'Дім Пива', near, house: '33-А' }).id, 'ok');
+  assert.equal(pickPlace([at('ok2', 'Punkraft', 'Ігорівська 14А', 50.0341, 36.1784)], { name: 'Punkraft', near, house: '14А' }).id, 'ok2');
+  // номера нет («ріг Європейської»): только карточка прямо в нашей точке
+  assert.equal(pickPlace([at('k197', 'Будинок пива', 'вулиця Клочківська, 197, Харків', 50.015938, 36.213341)], { name: 'Дім Пива', near: [50.019523, 36.213363], house: 'ріг Європейської' }).id, undefined);
+});
+
+test('сдвоенный дом: соседний номер на той же улице рядом – да; на другой улице или далеко – нет', () => {
+  const near = [50.05398, 36.196095];
+  const at = (id, addr, lat, lng) => ({ id, displayName: { text: 'Дім Пива' }, formattedAddress: addr, location: { latitude: lat, longitude: lng } });
+  // «Павлика, 32» у нас, карточка подписана «Павлика, 30» и стоит в 30 м – тот же магазин
+  assert.equal(pickPlace([at('twin', 'проспект Павлика, 30, Харків', 50.05420, 36.19625)], { name: 'Дім Пива', near, house: '32', street: 'проспект Павлика' }).id, 'twin');
+  // соседний номер, но 300 м – другой дом
+  assert.equal(pickPlace([at('far', 'проспект Павлика, 30, Харків', 50.0566, 36.1961)], { name: 'Дім Пива', near, house: '32', street: 'проспект Павлика' }).id, undefined);
+  // соседний номер на другой улице – нет
+  assert.equal(pickPlace([at('other', 'вулиця Беркоса, 30, Харків', 50.05420, 36.19625)], { name: 'Дім Пива', near, house: '32', street: 'проспект Павлика' }).id, undefined);
+  // далёкий номер на той же улице рядом – нет (Свободи 41/1 ≠ 48)
+  assert.equal(pickPlace([at('n41', 'проспект Павлика, 41/1, Харків', 50.05420, 36.19625)], { name: 'Дім Пива', near, house: '48', street: 'проспект Павлика' }).id, undefined);
+});
+
+test('другие названия бренда в Google (client.googleNames): Dom piva / Будинок пива – да, только в том же доме', () => {
+  const near = [49.980714, 36.182311];
+  const at = (id, text, addr) => ({ id, displayName: { text }, formattedAddress: addr, location: { latitude: 49.98072, longitude: 36.18232 } });
+  const names = ['Дім Пива', 'Dom piva', 'Будинок пива'];
+  assert.equal(pickPlace([at('a', 'Dom piva', 'вулиця Олега Адамовського, 1, Харків')], { name: 'Дім Пива', near, house: '1' }).id, undefined);
+  assert.equal(pickPlace([at('a', 'Dom piva', 'вулиця Олега Адамовського, 1, Харків')], { name: names, near, house: '1' }).id, 'a');
+  assert.equal(pickPlace([at('b', 'Будинок пива', 'вулиця Олега Адамовського, 5, Харків')], { name: names, near, house: '1', street: 'вулиця Адамовського' }).id, undefined);
+  assert.equal(pickPlace([at('c', 'Таверна живого пива', 'вулиця Олега Адамовського, 1, Харків')], { name: names, near, house: '1' }).id, undefined);
+});
