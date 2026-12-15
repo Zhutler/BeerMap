@@ -47,8 +47,16 @@ export function cardHouse(addr) {
   return houseCore(num);
 }
 const SAME_SPOT_M = 40; // номера у нас нет («ріг …»): только карточка прямо в нашей точке
+const TWIN_M = 80; // сдвоенный дом: соседний номер (30 и 32) на той же улице и не дальше 80 м
+const STREET_TYPE = /^(вулиця|вул|проспект|просп|пр|бульвар|бул|провулок|пров|площа|пл|шосе|набережна|узвіз|майдан|тупик|в'їзд|улица|ул)$/;
+// Улица карточки совпадает с нашей: значимое слово нашей улицы есть в адресе карточки («23 Серпня» ~ «23-го Серпня»)
+export function sameStreet(street, addr) {
+  const card = key(String(addr || '').split(',')[0] || '');
+  const ws = normText(street || '').split(/[\s.,'’ʼ-]+/).filter(w => w.length >= 4 && !STREET_TYPE.test(w)).map(key);
+  return ws.length > 0 && ws.some(w => card.includes(w));
+}
 
-export function pickPlace(places, { name, near, house }) {
+export function pickPlace(places, { name, near, house, street }) {
   const reasons = [], candidates = [];
   const ours = houseCore(house);
   for (const pl of places || []) {
@@ -61,7 +69,8 @@ export function pickPlace(places, { name, near, house }) {
     // (Дім Пива, 14.12: Велика Панасівська получила карточку с Беркоса, Волонтерська – с Іллінської).
     if (house !== undefined) {
       const theirs = cardHouse(pl.formattedAddress);
-      if (ours ? theirs !== ours : !(d != null && d <= SAME_SPOT_M)) { reasons.push(`«${dn}»: другой дом (${pl.formattedAddress || 'без адреса'})`); continue; }
+      const twin = ours && theirs && Math.abs(+theirs - +ours) <= 2 && d != null && d <= TWIN_M && sameStreet(street, pl.formattedAddress);
+      if (ours ? theirs !== ours && !twin : !(d != null && d <= SAME_SPOT_M)) { reasons.push(`«${dn}»: другой дом (${pl.formattedAddress || 'без адреса'})`); continue; }
     }
     return { id: pl.id, name: dn, address: pl.formattedAddress || '' };
   }
@@ -99,7 +108,7 @@ export async function fillPlaceIds({ client, places, located, cities, cache, env
     const loc = located.get(p);
     try {
       const list = await placesSearch(apiKey, { query: `${p.name}, ${p.street} ${p.house}, ${p.city}`, bbox: cities[p.city].bbox, fields: ['id', 'displayName', 'formattedAddress', 'location'] });
-      const pick = pickPlace(list.filter(x => !used.has(x.id)), { name: p.name, near: loc && [loc.lat, loc.lng], house: p.house });
+      const pick = pickPlace(list.filter(x => !used.has(x.id)), { name: p.name, near: loc && [loc.lat, loc.lng], house: p.house, street: p.street });
       if (pick.id) {
         used.add(pick.id);
         p.placeId = pick.id;
