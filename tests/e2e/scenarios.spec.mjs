@@ -85,3 +85,23 @@ test('QR с неизвестным городом не ломает карту',
   expect(errors).toEqual([]);
   expect(inBox(LVIV, (await view(page)).c), 'главный город по умолчанию').toBe(true);
 });
+
+test('медленный GPS: «Що поруч» не ждёт спутники, сразу берёт быструю (сетевую) точку, потом уточняет', async ({ page, isMobile }) => {
+  // Жалоба владельца: 16–30 с ожидания. Быстрый ответ (Wi-Fi/вышки) – сразу, точный GPS – через 6 с.
+  await page.addInitScript(() => {
+    const at = (lat, lng, acc) => ({ coords: { latitude: lat, longitude: lng, accuracy: acc }, timestamp: Date.now() });
+    navigator.geolocation.getCurrentPosition = (ok, _err, opts = {}) => {
+      if (opts.enableHighAccuracy) setTimeout(() => ok(at(46.4846, 30.7326, 15)), 6000); // точно, но долго
+      else setTimeout(() => ok(at(46.4850, 30.7330, 900)), 200); // примерно, но сразу
+    };
+  });
+  await page.goto('/loca-deserta/');
+  await page.waitForFunction(() => window.__beermap);
+  await page.waitForTimeout(2500);
+  await page.locator(isMobile ? '#fab' : '#near').click();
+  await expect(page.locator(isMobile ? '#toast' : '#status')).toContainText('Найближче', { timeout: 2000 });
+  // через ~6 с точка уточнилась, но карта не прыгнула заново
+  await page.waitForTimeout(6500);
+  const me = await page.evaluate(() => { const m = __beermap.map; let ll = null; m.eachLayer(l => { if (l.getTooltip?.()?.getContent?.() === 'Ви тут') ll = l.getLatLng(); }); return ll && [ll.lat, ll.lng]; });
+  expect(me[0]).toBeCloseTo(46.4846, 4);
+});
