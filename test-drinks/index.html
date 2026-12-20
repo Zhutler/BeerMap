@@ -724,17 +724,34 @@ let qt; document.getElementById('q').addEventListener('input', e => {
 
 // Геолокація тільки з пристрою, без ручного встановлення точки
 const nearBtn = document.getElementById('near'), fab = document.getElementById('fab');
+// Два запити одразу: швидкий (Wi-Fi/вишки або свіжа точка до 5 хв, зазвичай < 1 с) і точний (GPS, буває 15–30 с).
+// Показуємо першу відповідь, точну – тихо доуточнюємо (камера не стрибає, якщо найближчий заклад той самий).
+let geoRun = 0;
 function locateMe() {
   count('near');
   if (!navigator.geolocation) { say('Браузер не вміє визначати місцезнаходження.'); return; }
-  nearBtn.setAttribute('aria-busy', 'true'); fab.setAttribute('aria-busy', 'true'); say('Шукаємо вас…', 15000);
-  navigator.geolocation.getCurrentPosition(pos => {
-    nearBtn.removeAttribute('aria-busy'); fab.removeAttribute('aria-busy');
-    setMe([pos.coords.latitude, pos.coords.longitude], pos.coords.accuracy || 0);
-  }, err => {
-    nearBtn.removeAttribute('aria-busy'); fab.removeAttribute('aria-busy');
-    say((err.code === 1 ? 'Доступ до геолокації заборонено.' : 'Не вдалося визначити місцезнаходження.') + ' Перевірте дозвіл на геолокацію в браузері.', 7000);
-  }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+  const run = ++geoRun; let got = null, fails = 0, denied = false;
+  const busy = on => [nearBtn, fab].forEach(b => on ? b.setAttribute('aria-busy', 'true') : b.removeAttribute('aria-busy'));
+  busy(true); say('Шукаємо вас…', 15000);
+  const ok = (pos, precise) => {
+    if (run !== geoRun) return;
+    const ll = [pos.coords.latitude, pos.coords.longitude], acc = pos.coords.accuracy || 0;
+    if (!got) { got = { ll, acc }; busy(false); setMe(ll, acc); return; }
+    if (!precise || acc >= got.acc || km(got.ll, ll) < 0.05) return;
+    const nearest = x => PLACES.filter(matches).reduce((b, p) => (!b || km(x, p.c) < km(x, b.c) ? p : b), null);
+    const same = nearest(got.ll) === nearest(ll);
+    got = { ll, acc };
+    if (same && meMarker) { me = ll; meMarker.setLatLng(ll); renderList(); } else setMe(ll, acc);
+  };
+  const fail = err => {
+    if (run !== geoRun) return;
+    if (err && err.code === 1) denied = true;
+    if (++fails < 2 || got) return;
+    busy(false);
+    say((denied ? 'Доступ до геолокації заборонено.' : 'Не вдалося визначити місцезнаходження.') + ' Перевірте дозвіл на геолокацію в браузері.', 7000);
+  };
+  navigator.geolocation.getCurrentPosition(p => ok(p, false), fail, { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 });
+  navigator.geolocation.getCurrentPosition(p => ok(p, true), fail, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
 }
 nearBtn.onclick = locateMe; fab.onclick = locateMe;
 const NEAR_KM = 30; // ближче за це в кадр беремо ще й сусідні заклади; далі тільки людину і найближчий
