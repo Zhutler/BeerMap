@@ -483,6 +483,34 @@ const cluster = L.markerClusterGroup({
   iconCreateFunction: c => L.divIcon({ html: clusterHtml(c.getChildCount()), className: '', iconSize: [46, 46] }),
 });
 map.addLayer(cluster);
+// markercluster групує «жадібно», тож сусідні значки інколи налазять один на одного (Luchan, Луцьк, зум 13; те саме, коли
+// власник додає магазин поруч). Розсуваємо лише картинки на кілька пікселів (margin): координати й маршрути не змінюються.
+const MAX_NUDGE = 22;
+function spreadIcons() {
+  const items = [];
+  cluster._featureGroup.eachLayer(m => {
+    const el = m._icon; if (!el) return; // у групи іконка лежить у _iconObj
+    const o = (m._iconObj || m.options.icon).options, size = L.point(o.iconSize), a = o.iconAnchor ? L.point(o.iconAnchor) : size.divideBy(2);
+    items.push({ el, a, r: size.x / 2, p: map.latLngToLayerPoint(m.getLatLng()), d: L.point(0, 0) });
+  });
+  if (map.getZoom() < 15 && !cluster._spiderfied) for (let k = 0; k < 12; k++) {
+    let moved = false;
+    for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+      const A = items[i], B = items[j], v = B.p.add(B.d).subtract(A.p.add(A.d)), need = A.r + B.r;
+      const ox = need - Math.abs(v.x), oy = need - Math.abs(v.y);
+      if (ox <= 2 || oy <= 2) continue;
+      const push = ox < oy ? L.point((v.x < 0 ? -1 : 1) * ox / 2, 0) : L.point(0, (v.y < 0 ? -1 : 1) * oy / 2);
+      A.d = A.d.subtract(push); B.d = B.d.add(push); moved = true;
+    }
+    if (!moved) break;
+  }
+  const lim = x => Math.max(-MAX_NUDGE, Math.min(MAX_NUDGE, Math.round(x)));
+  items.forEach(({ el, a, d }) => { el.style.marginLeft = `${lim(d.x) - a.x}px`; el.style.marginTop = `${lim(d.y) - a.y}px`; });
+}
+let spreadTimer = null;
+const spreadSoon = () => { clearTimeout(spreadTimer); spreadTimer = setTimeout(spreadIcons, 60); };
+cluster.on('animationend layeradd', spreadSoon);
+map.on('moveend zoomend', spreadSoon);
 
 /* ---------- обрізка карти: показуємо лише країни, де продається ---------- */
 map.createPane('mask'); map.getPane('mask').style.zIndex = 350; map.getPane('mask').style.pointerEvents = 'none';
