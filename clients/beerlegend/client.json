@@ -69,5 +69,8 @@
     "shop": "Фірмова крамниця",
     "bar": "Паб"
   },
-  "focusCity": "Харків"
+  "focusCity": "Харків",
+  "googleNames": [
+    "Beer Legend"
+  ]
 }
