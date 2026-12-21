@@ -10,6 +10,7 @@ import { cpSync, rmSync, writeFileSync, existsSync, readdirSync, readFileSync, m
 import { join } from 'node:path';
 import { loadClient } from './config.mjs';
 import { SITE_URL } from './render.mjs';
+import { writeLanding } from './landing.mjs';
 
 /** Страница-переадресация: JS сохраняет query и hash, meta refresh и ссылка на случай без JS. */
 export function redirectHtml(target) {
@@ -60,7 +61,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 <h1>Де купити</h1><ul>${clients.map(c => `<li><a href="${c.id}/">${c.title}</a></li>`).join('')}</ul>\n`);
   // Главная dekupyty.com: лендинг продукта (landing/). Старый адрес /landing/ переадресует на главную
   if (existsSync('landing/index.html')) {
-    cpSync('landing/index.html', join(site, 'index.html'));
+    writeLanding(site); // главная (пиво) и /kava/
     rmSync(join(site, 'landing'), { recursive: true, force: true });
     mkdirSync(join(site, 'landing'), { recursive: true });
     writeFileSync(join(site, 'landing', 'index.html'), redirectHtml(`${SITE_URL}/`));
