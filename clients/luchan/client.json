@@ -1,0 +1,82 @@
+{
+  "name": "Luchan",
+  "sheetCsvUrl": "https://docs.google.com/spreadsheets/d/1xEcLdGJupY7Y99e_DBFXzNQhUrri26mEbBUdSCTWHHo/export?format=csv",
+  "cloudflareProject": "luchan-map",
+  "githubPages": true,
+  "countries": [
+    "UKR"
+  ],
+  "texts": {
+    "title": "Де найближча крамниця Luchan · Луцьк і Волинь",
+    "heading": "Де найближча крамниця Luchan?",
+    "subheading": "Фірмові крамниці Luchan Brothers' Brewery",
+    "panelLabel": "Крамниці Luchan",
+    "logoAlt": "Luchan Brothers' Brewery",
+    "mobileHeading": "Де Luchan?"
+  },
+  "images": {
+    "logo": "logo.jpg",
+    "og": "og.jpg"
+  },
+  "font": {
+    "family": "Montserrat",
+    "googleWeights": [
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "fallback": "'Segoe UI', Roboto, Arial, sans-serif",
+    "heading": {
+      "family": "Oswald",
+      "googleWeights": [
+        500,
+        600,
+        700
+      ]
+    }
+  },
+  "colors": {
+    "cream": "#FBF1E8",
+    "paper": "#FFFAF5",
+    "navy": "#1C1C1C",
+    "navy2": "#3D3D3D",
+    "orange": "#F4782E",
+    "gold": "#D2601A",
+    "line": "#F2D9C4",
+    "muted": "#6F6760"
+  },
+  "basemap": {
+    "background": "#F5F1EA",
+    "water": "#C9DDE3",
+    "park": "#E1E4CF",
+    "building": "#E8E2D7",
+    "label": "#3D3D3D"
+  },
+  "marker": {
+    "shape": "hex",
+    "text": "L",
+    "colors": {
+      "shop": "#F4782E",
+      "bar": "#1C1C1C"
+    }
+  },
+  "cityOrder": [
+    "Луцьк",
+    "Ківерці",
+    "Боратин",
+    "Зміїнець",
+    "Маневичі"
+  ],
+  "editKeyHash": "a781711e91f405160be4c85aef036f62552802f086495eccfad02aca99d16893",
+  "typeLabels": {
+    "shop": "Крамниця",
+    "bar": "Бар"
+  },
+  "focusCity": "Луцьк",
+  "googleNames": [
+    "Фірмова крамниця Luchan",
+    "Luchan Brothers Brewery"
+  ]
+}
