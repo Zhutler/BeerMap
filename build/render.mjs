@@ -106,6 +106,7 @@ export function renderClient({ client: c, places, cities, mask, outDir }) {
     logo: c.images.logo, near: c.images.near || NEAR_FALLBACK,
     pageUrl: `${SITE_URL}/${c.id}/`, ogImage: `${SITE_URL}/${c.id}/${c.images.og || c.images.logo}`, // og.jpg 1200×630 (npm run og), иначе лого
     themeColor: c.colors.navy,
+    logoShape: c.logoShape === 'free' ? 'logo-free' : '', // logoShape: "free" – лого своей формы (шестиугольник), без круга
     vendor: vendorDir,
     fontLinks: fontLinks(c.font),
     rootVars: rootVars(c),
