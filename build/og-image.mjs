@@ -15,13 +15,15 @@ export function ogArgs(c, out) {
   const k = c.colors, logo = join(c.dir, c.images.logo);
   return [
     '-size', '1200x630', `xc:${k.cream}`,
-    // лого в круге слева, как в шапке карты
-    '(', logo, '-alpha', 'set', '-resize', '300x300^', '-gravity', 'center', '-extent', '300x300',
-    '(', '-size', '300x300', 'xc:none', '-fill', 'white', '-draw', 'circle 150,150 150,1', ')',
-    '-compose', 'DstIn', '-composite', ')',
-    '-gravity', 'NorthWest', '-geometry', '+90+165', '-compose', 'Over', '-composite',
-    // кольцо вокруг лого
-    '-fill', 'none', '-stroke', k.navy, '-strokewidth', '8', '-draw', 'circle 240,315 240,161', '-stroke', 'none',
+    // лого слева, как в шапке карты: в круге с кольцом или (logoShape: "free") своей формы целиком
+    ...(c.logoShape === 'free'
+      ? ['(', logo, '-background', 'none', '-resize', '320x320', '-gravity', 'center', '-extent', '320x320', ')',
+        '-gravity', 'NorthWest', '-geometry', '+80+155', '-compose', 'Over', '-composite']
+      : ['(', logo, '-alpha', 'set', '-resize', '300x300^', '-gravity', 'center', '-extent', '300x300',
+        '(', '-size', '300x300', 'xc:none', '-fill', 'white', '-draw', 'circle 150,150 150,1', ')',
+        '-compose', 'DstIn', '-composite', ')',
+        '-gravity', 'NorthWest', '-geometry', '+90+165', '-compose', 'Over', '-composite',
+        '-fill', 'none', '-stroke', k.navy, '-strokewidth', '8', '-draw', 'circle 240,315 240,161', '-stroke', 'none']),
     // заголовок и подзаголовок справа
     '(', '-background', 'none', '-fill', k.navy, '-font', FONT, '-size', '660x220', '-gravity', 'West', `caption:${c.texts.heading}`, ')',
     '-gravity', 'NorthWest', '-geometry', '+450+150', '-composite',

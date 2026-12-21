@@ -15,8 +15,10 @@
     "mobileHeading": "Де Luchan?"
   },
   "images": {
-    "logo": "logo.jpg",
-    "og": "og.jpg"
+    "logo": "logo.png",
+    "og": "og.jpg",
+    "markerShop": "marker.png",
+    "markerBar": "marker.png"
   },
   "font": {
     "family": "Montserrat",
@@ -78,5 +80,6 @@
   "googleNames": [
     "Фірмова крамниця Luchan",
     "Luchan Brothers Brewery"
-  ]
+  ],
+  "logoShape": "free"
 }

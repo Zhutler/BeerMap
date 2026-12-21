@@ -262,3 +262,6 @@ img.cap{width:38px;height:38px;display:block}
   .drinks{grid-template-columns:1fr}
   .dform{flex-direction:column}.dform .ph{width:100%;height:140px}
 }
+
+/* logoShape: "free" – лого своєї форми (напр. шестикутник): без кола, вписане цілком */
+.logo-free .head img,.logo-free .mhead img{border-radius:0;object-fit:contain;background:none}
