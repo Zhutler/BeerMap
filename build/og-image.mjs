@@ -16,7 +16,7 @@ export function ogArgs(c, out) {
   return [
     '-size', '1200x630', `xc:${k.cream}`,
     // лого слева, как в шапке карты: в круге с кольцом или (logoShape: "free") своей формы целиком
-    ...(c.logoShape === 'free'
+    ...(c.logoShape
       ? ['(', logo, '-background', 'none', '-resize', '320x320', '-gravity', 'center', '-extent', '320x320', ')',
         '-gravity', 'NorthWest', '-geometry', '+80+155', '-compose', 'Over', '-composite']
       : ['(', logo, '-alpha', 'set', '-resize', '300x300^', '-gravity', 'center', '-extent', '300x300',

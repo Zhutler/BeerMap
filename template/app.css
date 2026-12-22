@@ -272,3 +272,15 @@ img.cap{width:38px;height:38px;display:block}
 
 /* logoShape: "free" – лого своєї форми (напр. шестикутник): без кола, вписане цілком */
 .logo-free .head img,.logo-free .mhead img{border-radius:0;object-fit:contain;background:none}
+/* logoShape: "wide" – логотип-напис: на всю ширину над заголовком; на телефоні в плашці замість кружка */
+.logo-wide .head{flex-wrap:wrap;gap:8px 14px}
+.logo-wide .head img{width:min(200px,70%);height:auto;border-radius:0}
+.logo-wide .head>div{flex:1 1 100%}
+.logo-wide .mhead{padding:6px 16px 6px 14px}
+.logo-wide .mhead img{width:auto;height:32px;border-radius:0}
+/* сліди від людини до закладу (images.trail) */
+.step{pointer-events:none!important}
+.step img{width:18px;height:28px;display:block;transform:rotate(var(--a));opacity:0;animation:step .32s cubic-bezier(.3,1.6,.5,1) forwards}
+.step.still img{animation:none;opacity:.85}
+@keyframes step{from{opacity:0;transform:rotate(var(--a)) scale(1.7)}to{opacity:.85;transform:rotate(var(--a))}}
+@media (prefers-reduced-motion:reduce){.step img{animation:none;opacity:.85}}
