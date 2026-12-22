@@ -178,6 +178,22 @@ test('воркер: телефон магазина: колонка phone доп
   });
 });
 
+test('воркер: часы от владельца пишутся в колонку hours; непонятные не сохраняются; чужой ключ не пускает', async () => {
+  const row = ['VASCO craft beer', 'shop', 'Харків', 'вулиця Сумська', '25', '', '', '', '', '', '', '', 'так'];
+  const at = { name: 'VASCO craft beer', street: 'вулиця Сумська', house: '25' };
+  const net = mockNet({ sheetRows: [row] });
+  await withWorker(net, async call => {
+    const r = await call('hours', { ...at, hours: 'щодня 10:00–22:00' });
+    assert.equal(r.status, 200); assert.equal((await r.json()).h.length, 7);
+    assert.deepEqual(JSON.parse(net.log.find(l => l.url.includes('values:batchUpdate')).body).data,
+      [{ range: "'Точки'!N1", values: [['hours']] }, { range: "'Точки'!N2", values: [['щодня 10:00–22:00']] }]);
+    assert.ok(net.log.some(l => l.url.includes('/dispatches')), 'сборка запущена');
+    assert.equal((await call('hours', { ...at, hours: 'вранці' })).status, 422);
+    assert.deepEqual((await (await call('hours', { ...at, hours: '' })).json()).h, []);
+    assert.equal((await call('hours', { ...at, key: 'wrong', hours: '10-22' })).status, 403);
+  });
+});
+
 test('город, которого нет в справочнике: рамка по координатам точек (добавлены ссылкой)', async () => {
   const cities = {};
   const fails = await resolveCities([{ city: 'Обухів', lat: 50.11, lng: 30.62 }], { cities, country: 'UKR', providers: [], offline: true });

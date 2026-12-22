@@ -1,9 +1,10 @@
 // Загрузка и разбор Google-таблицы (опубликована как CSV).
 import { parse } from 'csv-parse/sync';
 import { parsePhone } from './phone.mjs';
+import { parseHours } from './schedule.mjs';
 
 export const COLUMNS = ['name', 'type', 'city', 'street', 'house', 'old_street', 'instagram',
-  'gmaps_url', 'place_id', 'lat', 'lng', 'note', 'active', 'phone'];
+  'gmaps_url', 'place_id', 'lat', 'lng', 'note', 'active', 'phone', 'hours'];
 const REQUIRED = ['name', 'type', 'city', 'street', 'house'];
 
 const TYPE_ALIASES = {
@@ -94,10 +95,12 @@ export function parseSheet(text) {
       lng: parseNumber(r.lng),
       note: clean(r.note),
       phone: parsePhone(r.phone), // необязательная колонка: кнопка «Подзвонити» в карточке
+      ownHours: parseHours(r.hours), // необязательная колонка: часы от владельца, главнее Google
       active: parseActive(r.active),
     };
     // опечатка в номере не должна снимать карту с публикации: точка остаётся, просто без кнопки звонка
     if (p.phone === null) { console.warn(`  ⚠ строка ${row}: «${clean(r.phone)}» не похоже на телефон, кнопки звонка не будет`); p.phone = ''; }
+    if (p.ownHours === null) { console.warn(`  ⚠ строка ${row}: часы «${clean(r.hours)}» не разобрать, берём из Google`); p.ownHours = []; }
     if (!p.name) err('пустое name');
     if (!p.type) err(`type «${clean(r.type)}» неизвестен, нужно shop или bar`);
     if (!p.city) err('пустое city');
