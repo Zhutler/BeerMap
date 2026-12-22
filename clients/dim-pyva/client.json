@@ -18,7 +18,11 @@
   "images": {
     "logo": "logo.jpg",
     "markerShop": "marker.png",
-    "markerBar": "marker.png"
+    "markerBar": "marker.png",
+    "near": "near.svg",
+    "me": "me.svg",
+    "cluster": "cluster.svg",
+    "trail": "trail.svg"
   },
   "font": {
     "family": "Montserrat",
