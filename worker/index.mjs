@@ -7,6 +7,7 @@
 // POST /api/add     { client, key, placeId, type }     → { ok, row, reactivated? }
 // POST /api/remove  { client, key, placeId?, name, street, house } → { ok, row }
 // POST /api/phone   { client, key, placeId?, name, street, house, phone } → { ok, phone } (пусто = прибрати номер)
+// POST /api/hours   { client, key, placeId?, name, street, house, hours } → { ok, hours, h } (пусто = години з Google)
 // POST /api/bulk-resolve { client, key, lines: [≤8] } → { ok, results: [{ line, place | candidates | error }] }
 // POST /api/address { client, key, name, line } → { ok, place } (магазин без картки Google: координати будинку)
 // POST /api/add { client, key, type, address: { name, city, street, house, lat, lng } } → рядок без place_id
@@ -29,6 +30,7 @@
 import { resolveLink, resolveLine, placeToRow } from '../build/gmaps-link.mjs';
 import { openSheet, placeDetails, sheetIdFromUrl } from '../build/google.mjs';
 import { parsePhone } from '../build/phone.mjs';
+import { parseHours } from '../build/schedule.mjs';
 import { normText } from '../build/geocode/match.mjs';
 import { recordHit, readStats } from './stats.mjs';
 import { addressFromPlace, addressRow, sameAddress } from './address.mjs';
@@ -132,6 +134,19 @@ export async function handle(request, env) {
   try {
     const frozen = await getStatus(env.STATS, body.client) === 'frozen';
     if (frozen && path !== '/api/check') return json({ ok: false, frozen: true, error: FROZEN, contact: contact(env) }, 402);
+    // одна клітинка точки (phone, hours). У старих таблицях такої колонки немає: дописуємо
+    const setField = async (field, value, reply) => {
+      const sheet = await openSheet(env.GOOGLE_SERVICE_ACCOUNT_JSON, sid);
+      const { header, rows } = await sheet.read();
+      const c = h => header.indexOf(h);
+      const live = rows.filter(x => !isOff(x.values[c('active')]));
+      const hit = live.find(x => same(x.values[c('name')], body.name) && same(x.values[c('street')], body.street) && same(x.values[c('house')], body.house))
+        || (body.placeId && live.find(x => x.values[c('place_id')] === body.placeId));
+      if (!hit) return fail('Цієї точки вже немає в таблиці.', 404);
+      const col = c(field) < 0 ? header.length : c(field);
+      await sheet.update([...(c(field) < 0 ? [{ row: 1, col, value: field }] : []), { row: hit.row, col, value }]);
+      return json({ ok: true, row: hit.row, ...reply, built: await triggerBuild(env, body.client) });
+    };
     switch (path) {
       case '/api/check': return frozen ? json({ ok: true, frozen: true, name: client.name, message: FROZEN, contact: contact(env) })
         : json({ ok: true, name: client.name, instant: !!env.DISPATCH_TOKEN, stats: !!env.STATS });
@@ -259,21 +274,15 @@ export async function handle(request, env) {
         const built = await triggerBuild(env, body.client);
         return json({ ok: true, row: hit.row, built });
       }
-      case '/api/phone': { // номер магазину: кнопка дзвінка в картці. Колонки phone у старих таблицях немає: дописуємо
+      case '/api/phone': { // номер магазину: кнопка дзвінка в картці
         const phone = parsePhone(body.phone);
         if (phone === null) return fail('Не схоже на номер телефону. Приклад: 095 123 45 67.', 422);
-        const sheet = await openSheet(env.GOOGLE_SERVICE_ACCOUNT_JSON, sid);
-        const { header, rows } = await sheet.read();
-        const c = h => header.indexOf(h);
-        const live = rows.filter(x => !isOff(x.values[c('active')]));
-        const hit = live.find(x => same(x.values[c('name')], body.name) && same(x.values[c('street')], body.street) && same(x.values[c('house')], body.house))
-          || (body.placeId && live.find(x => x.values[c('place_id')] === body.placeId));
-        if (!hit) return fail('Цієї точки вже немає в таблиці.', 404);
-        const cells = [], col = c('phone') < 0 ? header.length : c('phone');
-        if (c('phone') < 0) cells.push({ row: 1, col, value: 'phone' });
-        await sheet.update([...cells, { row: hit.row, col, value: phone }]);
-        const built = await triggerBuild(env, body.client);
-        return json({ ok: true, row: hit.row, phone, built });
+        return await setField('phone', phone, { phone });
+      }
+      case '/api/hours': { // години від власника: головніші за Google; порожньо = знову години з Google
+        const hours = String(body.hours ?? '').trim(), h = parseHours(hours);
+        if (h === null) return fail('Не розібрали години. Приклад: 10:00–22:00.', 422);
+        return await setField('hours', hours, { hours, h });
       }
       case '/api/drink-add': {
         if (!env.STATS) return fail('База не підключена.', 503);

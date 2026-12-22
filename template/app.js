@@ -257,7 +257,7 @@ function popupHtml(p) {
       ${p.tel ? `<a class="call" data-id="${esc(p.id)}" href="tel:${esc(p.tel)}">${esc(cfg.phoneLabel)}<small>${esc(telText(p.tel))}</small></a>` : ''}
       ${p.ig ? `<a class="ig" href="https://instagram.com/${encodeURIComponent(p.ig)}" target="_blank" rel="noopener">Instagram</a>` : ''}
       <button class="share" data-share="${esc(p.id)}" aria-label="Поділитися посиланням на ${esc(p.name)}">Поділитися</button>
-    </div>${editOn ? `<button class="rm" data-tel="${PLACES.indexOf(p)}">${p.tel ? 'Змінити телефон' : 'Додати телефон'}</button> <button class="rm" data-rm="${PLACES.indexOf(p)}">Прибрати з карти</button>` : ''}</div>`;
+    </div>${editOn ? `<button class="rm" data-tel="${PLACES.indexOf(p)}">${p.tel ? 'Змінити телефон' : 'Додати телефон'}</button> <button class="rm" data-hrs="${PLACES.indexOf(p)}">${p.h && p.h.length ? 'Змінити години' : 'Додати години'}</button> <button class="rm" data-rm="${PLACES.indexOf(p)}">Прибрати з карти</button>` : ''}</div>`;
 }
 PLACES.forEach((p, i) => {
   const m = L.marker(p.c, { icon: icon(p.type), title: p.name, keyboard: true }).bindPopup(() => popupHtml(p), { maxWidth: 280 });
@@ -765,6 +765,53 @@ document.addEventListener('click', e => {
       say(`${r.phone ? `Номер ${telText(r.phone)} збережено` : 'Номер прибрано'}. Для всіх оновиться ${whenText()}.`, 7000);
     };
     inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); save.click(); } };
+  });
+  dlg.showModal();
+});
+// години від власника (колонка hours): головніші за Google. Щодня однаково або окремо по днях; порожній день = вихідний
+const WD = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'], WD_ORDER = [1, 2, 3, 4, 5, 6, 0];
+function dayHours(p) { // [[з, до] | null] × 7; перерву зводимо до «від першого відкриття до останнього закриття»
+  const out = Array(7).fill(null);
+  for (const [s, e] of p.h || []) {
+    if (e - s >= WEEK) return out.map(() => ['00:00', '00:00']);
+    const d = Math.floor(s / 1440) % 7;
+    out[d] = [out[d] ? out[d][0] : hhmm(s), hhmm(e)];
+  }
+  return out;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-hrs]'); if (!b) return;
+  const p = PLACES[+b.dataset.hrs], cur = dayHours(p), same = cur.every(x => String(x) === String(cur[0]));
+  if (isMobile()) panel.dataset.open = 'false';
+  document.getElementById('edTitle').textContent = 'Години роботи';
+  const row = (key, label, v) => `<div class="hrow" data-d="${key}"><span>${label}</span><input type="time" aria-label="${label}: з" value="${v ? v[0] : ''}"><i>–</i><input type="time" aria-label="${label}: до" value="${v ? v[1] : ''}"></div>`;
+  showStep(`<p class="hint">${esc(p.name)}: ${esc(p.city)}, ${esc(shortStreet(p.street))}, ${esc(p.house)}</p>
+    <div id="edAll"${same ? '' : ' hidden'}>${row('all', 'Щодня', cur[0])}</div>
+    <div id="edDays"${same ? ' hidden' : ''}>${WD_ORDER.map(d => row(d, WD[d], cur[d])).join('')}<p class="hint">Порожній день – вихідний.</p></div>
+    <button type="button" class="link" id="edSplit">${same ? 'Різні години по днях' : 'Однаково щодня'}</button>
+    <div class="acts"><button type="button" data-close>Скасувати</button><button type="button" class="primary" id="edHrsSave">Зберегти</button></div>`, () => {
+    const all = document.getElementById('edAll'), days = document.getElementById('edDays'), split = document.getElementById('edSplit'), save = document.getElementById('edHrsSave');
+    const get = el => [...el.querySelectorAll('input')].map(i => i.value);
+    split.onclick = () => {
+      const toDays = days.hidden, from = toDays ? get(all) : get(days.querySelector('.hrow'));
+      (toDays ? days : all).querySelectorAll('.hrow').forEach(r => r.querySelectorAll('input').forEach((inp, k) => { inp.value = from[k]; }));
+      days.hidden = !toDays; all.hidden = toDays; split.textContent = toDays ? 'Однаково щодня' : 'Різні години по днях';
+    };
+    save.onclick = async () => {
+      stepEl.querySelector('.err')?.remove();
+      const err = t => stepEl.querySelector('.acts').insertAdjacentHTML('beforebegin', `<p class="err">${esc(t)}</p>`);
+      const rows = [...(days.hidden ? all : days).querySelectorAll('.hrow')].map(r => ({ d: r.dataset.d, v: get(r) }));
+      if (rows.some(r => !r.v[0] !== !r.v[1])) return err('Вкажіть і відкриття, і закриття.');
+      const set = rows.filter(r => r.v[0]);
+      const hours = set.map(r => `${r.d === 'all' ? 'щодня' : WD[r.d]} ${r.v.join('–')}`).join('; ');
+      save.disabled = true; save.textContent = 'Зберігаємо…';
+      const r = await api('hours', { placeId: p.placeId, name: p.name, street: p.street, house: p.house, hours });
+      if (!r.ok) { save.disabled = false; save.textContent = 'Зберегти'; return err(r.error); }
+      if (r.h.length) { p.h = r.h; delete p.st; } else if (!p.placeId) delete p.h; // прибрали: години з Google повернуться зі збіркою
+      editInstant = r.built !== false;
+      dlg.close(); map.closePopup(); renderList();
+      say(`${r.h.length ? 'Години збережено' : p.placeId ? 'Повернемо години з Google' : 'Години прибрано'}. Для всіх оновиться ${whenText()}.`, 7000);
+    };
   });
   dlg.showModal();
 });

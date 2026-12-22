@@ -29,6 +29,7 @@ export async function fillHours({ places, cache, env = process.env, log = () => 
   let fetched = 0;
   const errors = [];
   for (const p of places) {
+    if (p.ownHours?.length) { p.hours = p.ownHours; continue; } // владелец вписал сам: главнее Google
     if (!p.placeId) continue;
     let hit = cache[p.placeId];
     const stale = !hit || (now - Date.parse(hit.at)) / 864e5 > REFRESH_DAYS;
