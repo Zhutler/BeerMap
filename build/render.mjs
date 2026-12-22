@@ -88,7 +88,7 @@ export function renderClient({ client: c, places, cities, mask, outDir }) {
   const data = {
     cfg: {
       typeLabels: c.typeLabels, cityOrder: c.cityOrder, focusCity, colors: c.colors, basemap: c.basemap,
-      marker: c.marker, markerImg: { bar: c.images.markerBar || '', shop: c.images.markerShop || '' }, clusterImg: c.images.cluster || '', fontFamily: c.font.family, nearIcon: c.images.near || NEAR_FALLBACK, meIcon: c.images.me || '',
+      marker: c.marker, markerImg: { bar: c.images.markerBar || '', shop: c.images.markerShop || '' }, clusterImg: c.images.cluster || '', fontFamily: c.font.family, nearIcon: c.images.near || NEAR_FALLBACK, meIcon: c.images.me || '', trailImg: c.images.trail || '',
       // кнопка «Додати точку» (личная ссылка ?edit=): адрес воркера, если он опубликован
       filterShop: c.texts.filterShop, filterBar: c.texts.filterBar,
       about: c.about ? { title: c.about.title || 'Детальніше про компанію', lead: c.about.lead, text: c.about.text, facts: c.about.facts || [], drinksTitle: c.about.drinksTitle || 'Спробуйте наші напої' } : null,
@@ -108,7 +108,7 @@ export function renderClient({ client: c, places, cities, mask, outDir }) {
     logo: c.images.logo, near: c.images.near || NEAR_FALLBACK,
     pageUrl: `${SITE_URL}/${c.id}/`, ogImage: `${SITE_URL}/${c.id}/${c.images.og || c.images.logo}`, // og.jpg 1200×630 (npm run og), иначе лого
     themeColor: c.colors.navy,
-    logoShape: c.logoShape === 'free' ? 'logo-free' : '', // logoShape: "free" – лого своей формы (шестиугольник), без круга
+    logoShape: ['free', 'wide'].includes(c.logoShape) ? `logo-${c.logoShape}` : '', // «free»: лого своей формы без круга; «wide»: широкая надпись над заголовком
     vendor: vendorDir,
     fontLinks: fontLinks(c.font),
     rootVars: rootVars(c),

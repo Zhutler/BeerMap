@@ -261,7 +261,7 @@ function popupHtml(p) {
 }
 PLACES.forEach((p, i) => {
   const m = L.marker(p.c, { icon: icon(p.type), title: p.name, keyboard: true }).bindPopup(() => popupHtml(p), { maxWidth: 280 });
-  m.on('click', () => setActive(i, false));
+  m.on('click', () => { setActive(i, false); if (cfg.trailImg && me) walk(p.c); });
   markers[i] = m;
 });
 const removed = new Set(); // прибрані власником (до наступної збірки)
@@ -422,7 +422,7 @@ function locateMe() {
     const nearest = x => PLACES.filter(matches).reduce((b, p) => (!b || km(x, p.c) < km(x, b.c) ? p : b), null);
     const same = nearest(got.ll) === nearest(ll);
     got = { ll, acc };
-    if (same && meMarker) { me = ll; meMarker.setLatLng(ll); renderList(); } else setMe(ll, acc);
+    if (same && meMarker) { me = ll; meMarker.setLatLng(ll); renderList(); if (trailTo) walk(trailTo, false); } else setMe(ll, acc);
   };
   const fail = err => {
     if (run !== geoRun) return;
@@ -436,7 +436,28 @@ function locateMe() {
 }
 nearBtn.onclick = locateMe; fab.onclick = locateMe;
 const NEAR_KM = 30; // ближче за це в кадр беремо ще й сусідні заклади; далі тільки людину і найближчий
+// Слідом до найближчого (images.trail, картинка «носком» угору): від людини до закладу по черзі з'являються сліди.
+// Рахуємо в пікселях екрана, тож після зуму перебудовуємо без анімації.
+let trail = [], trailTo = null;
+function clearTrail() { trail.forEach(m => map.removeLayer(m)); trail = []; trailTo = null; }
+function walk(to, animate = true) {
+  if (!cfg.trailImg || !me) return;
+  clearTrail(); trailTo = to;
+  const a = map.latLngToLayerPoint(me), b = map.latLngToLayerPoint(to), D = a.distanceTo(b), from = 32, len = D - from - 34;
+  if (len < 0) return; // стоїть біля дверей
+  const n = Math.min(26, Math.floor(len / 24) + 1), nx = -(b.y - a.y) / D, ny = (b.x - a.x) / D, bend = Math.min(56, D * .16); // дуга, а не лінійка
+  for (let i = 0; i < n; i++) {
+    const t = (from + (n > 1 ? len * i / (n - 1) : len / 2)) / D, h = 4 * bend * t * (1 - t), dh = 4 * bend * (1 - 2 * t), side = i % 2 ? 7 : -7;
+    const dx = b.x - a.x + nx * dh, dy = b.y - a.y + ny * dh, l = Math.hypot(dx, dy);
+    const pt = L.point(a.x + (b.x - a.x) * t + nx * h - dy / l * side, a.y + (b.y - a.y) * t + ny * h + dx / l * side);
+    trail.push(L.marker(map.layerPointToLatLng(pt), { interactive: false, keyboard: false, zIndexOffset: -5000,
+      icon: L.divIcon({ className: `step${animate ? '' : ' still'}`, iconSize: [18, 28], iconAnchor: [9, 14],
+        html: `<img src="${esc(cfg.trailImg)}" alt="" style="--a:${Math.round(Math.atan2(dy, dx) * 180 / Math.PI + 90)}deg;animation-delay:${i * 130}ms">` }) }).addTo(map));
+  }
+}
+map.on('zoomend', () => { if (trailTo) walk(trailTo, false); });
 function setMe(ll, acc = 0) {
+  clearTrail();
   me = ll;
   if (meMarker) map.removeLayer(meMarker);
   // «Ви тут»: своя картинка клієнта (images.me, напр. бджілка) або кругла іконка «Що поруч»
@@ -454,6 +475,7 @@ function setMe(ll, acc = 0) {
     const lim = n.d <= NEAR_KM ? Math.max(n.d * 1.5, n.d + 1) : n.d;
     const pts = sorted.filter(x => x.d <= lim).slice(0, 3).map(x => x.p.c);
     map.flyToBounds([me, ...pts], { ...pad(70), maxZoom: 16, duration: .8 });
+    if (cfg.trailImg) map.once('moveend', () => { if (me === ll) walk(n.p.c); });
   } else {
     map.flyTo(me, Math.max(map.getZoom(), 13), { duration: .8 });
   }

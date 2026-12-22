@@ -1,0 +1,81 @@
+{
+  "name": "Блукач",
+  "sheetCsvUrl": "https://docs.google.com/spreadsheets/d/1bvMV3Edm191zrMluqkFK4l3iHgcLVwxnIufaPapBsyA/export?format=csv",
+  "cloudflareProject": "blukach-map",
+  "githubPages": true,
+  "countries": [
+    "UKR"
+  ],
+  "texts": {
+    "title": "Куди забрів Блукач? Де випити й купити пиво",
+    "heading": "Куди забрів Блукач?",
+    "subheading": "Бари й магазини, де ллється наше пиво",
+    "panelLabel": "Де знайти пиво Блукач",
+    "logoAlt": "Блукач, крафтова пивоварня",
+    "mobileHeading": "Куди забрів?"
+  },
+  "images": {
+    "logo": "logo.png",
+    "markerBar": "marker-bar.svg",
+    "markerShop": "marker-shop.svg",
+    "cluster": "cluster.svg",
+    "me": "me.svg",
+    "near": "near.svg",
+    "trail": "trail.svg",
+    "og": "og.jpg"
+  },
+  "font": {
+    "family": "Rubik",
+    "googleWeights": [
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "fallback": "'Segoe UI', Roboto, Arial, sans-serif",
+    "heading": {
+      "family": "Shantell Sans",
+      "googleWeights": [
+        800
+      ]
+    }
+  },
+  "colors": {
+    "cream": "#FFFFFF",
+    "paper": "#FFFFFF",
+    "navy": "#213885",
+    "navy2": "#46579C",
+    "orange": "#EE7B4F",
+    "gold": "#C9562B",
+    "line": "#D3DAF0",
+    "muted": "#66719E"
+  },
+  "basemap": {
+    "background": "#F1F4FC",
+    "water": "#BFD0F3",
+    "park": "#D8EBDD",
+    "building": "#E4E8F6",
+    "label": "#46579C"
+  },
+  "marker": {
+    "shape": "drop",
+    "text": "Б",
+    "colors": {
+      "shop": "#EE7B4F",
+      "bar": "#213885"
+    }
+  },
+  "cityOrder": [
+    "Луцьк",
+    "Львів",
+    "Київ"
+  ],
+  "editKeyHash": "eccccfef7233d12f81da9196d151ff5bb6430e364c75849f02984aefd0bbd8f2",
+  "logoShape": "wide",
+  "typeLabels": {
+    "shop": "Магазин",
+    "bar": "Бар"
+  },
+  "focusCity": "Львів"
+}
