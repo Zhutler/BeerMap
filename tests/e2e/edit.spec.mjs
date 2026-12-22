@@ -139,7 +139,7 @@ test('владелец: «Прибрати з карти» в карточке �
     markers[i].openPopup();
     return places[i].name;
   });
-  await page.locator('.leaflet-popup button.rm').click();
+  await page.locator('.leaflet-popup button[data-rm]').click();
   await expect.poll(() => page.evaluate(() => __beermap.cluster.getLayers().length)).toBe(before - 1);
   expect(calls.find(c => c.action === 'remove').body).toMatchObject({ name });
   await expect(page.locator(isMobile ? '#toast' : '#status')).toContainText('прибрано');
