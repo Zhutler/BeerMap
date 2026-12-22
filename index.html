@@ -175,6 +175,10 @@ footer{background:var(--ink);color:#8C8678;padding-top:0}
   section{padding:48px 0}
   .ex iframe{height:420px}
 }
+.modes{display:inline-flex;border:2px solid var(--ink);border-radius:999px;padding:3px;background:#fff;margin-left:auto;margin-right:14px}
+.modes a{padding:7px 16px;border-radius:999px;font-weight:800;font-size:14px;text-decoration:none}
+.modes a[aria-current]{background:var(--ink);color:#fff}
+@media (max-width:480px){header.top{flex-wrap:wrap;row-gap:12px}.modes{order:3;width:100%;margin:0}.modes a{flex:1;text-align:center}}
 </style>
 </head>
 <body>
@@ -183,6 +187,7 @@ footer{background:var(--ink);color:#8C8678;padding-top:0}
 <div class="wrap">
   <header class="top">
     <a class="logo" href="/" aria-label="dekupyty"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="52 30 96 136"><path d="M126.5 77 H135 Q139 77 139 81 V98.5 Q139 101.5 136.4 102.9 L124 109.5" fill="none" stroke="#1F2430" stroke-width="6.6" stroke-linejoin="round"/><path d="M62.5 64 V112 C62.5 118 64 121.5 67 125.5 L94.5 158.5 L122 125.5 C125 121.5 126.5 118 126.5 112 V64 Z" fill="#1F2430"/><path d="M68 64 V103 A26.5 26.5 0 0 0 121 103 V64 Z" fill="#FBF3E4"/><path d="M72 79.7 H117 V103 A22.5 22.5 0 0 1 72 103 Z" fill="#E8912F"/><path d="M76.6 79.8 H81.6 C80.9 98 82 110 86.6 120.6 C80.4 116.4 76.6 108.6 76.6 98 Z" fill="#F8CB8C"/><circle cx="101.1" cy="88.1" r="3.1" fill="#F8CB8C"/><circle cx="108.1" cy="95.6" r="2.5" fill="#F8CB8C"/><circle cx="102.1" cy="102.8" r="1.6" fill="#F8CB8C"/><circle cx="106.3" cy="108.9" r="1.05" fill="#F8CB8C"/><g fill="none" stroke="#E8912F" stroke-width="4.4"><circle cx="68.5" cy="56.5" r="8"/><circle cx="87" cy="52.5" r="15"/><circle cx="109" cy="51" r="9.6"/><circle cx="122.6" cy="57.6" r="6.8"/><rect x="61" y="54" width="68" height="11" rx="5.5"/><circle cx="83.5" cy="62" r="9.5"/><rect x="102.8" y="58" width="7.6" height="16.6" rx="3.8"/></g><g fill="#FFFBF2"><circle cx="68.5" cy="56.5" r="8"/><circle cx="87" cy="52.5" r="15"/><circle cx="109" cy="51" r="9.6"/><circle cx="122.6" cy="57.6" r="6.8"/><rect x="61" y="54" width="68" height="11" rx="5.5"/><circle cx="83.5" cy="62" r="9.5"/><rect x="102.8" y="58" width="7.6" height="16.6" rx="3.8"/></g></svg><b>de<span>kupyty</span></b></a>
+    <nav class="modes" aria-label="Для кого карта"><a href="/" aria-current="page">Пиво</a><a href="/kava/">Кава</a></nav>
     <a class="btn ghost" href="https://t.me/Zhuuk" target="_blank" rel="noopener" data-contact>Написати</a>
   </header>
 
