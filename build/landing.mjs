@@ -1,7 +1,8 @@
 // Лендинг dekupyty.com: один шаблон landing/index.html, режимы (пиво, кава) в landing/modes.json.
 //   node build/landing.mjs [папка]   → <папка>/index.html и <папка>/kava/index.html (по умолчанию dist/landing)
+// Ролик и картинки отдельными файлами в landing/promo/<режим>/ (не вшивать в страницу: иначе она весит 7 МБ).
 // Новый режим = новый блок в modes.json (тексты, цвета, путь), а не копия страницы.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const loadModes = () => JSON.parse(readFileSync('landing/modes.json', 'utf8'));
@@ -25,6 +26,7 @@ export function renderLanding(id, modes = loadModes(), tpl = readFileSync('landi
 /** Все режимы в папку сайта: '' → index.html, kava → kava/index.html */
 export function writeLanding(out) {
   const modes = loadModes();
+  cpSync('landing/promo', join(out, 'promo'), { recursive: true }); // ролики й картинки: promo/<режим>/
   for (const [id, m] of Object.entries(modes)) {
     mkdirSync(join(out, m.path), { recursive: true });
     writeFileSync(join(out, m.path, 'index.html'), renderLanding(id, modes));
