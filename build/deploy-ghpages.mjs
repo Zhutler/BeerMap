@@ -61,7 +61,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 <h1>Де купити</h1><ul>${clients.map(c => `<li><a href="${c.id}/">${c.title}</a></li>`).join('')}</ul>\n`);
   // Главная dekupyty.com: лендинг продукта (landing/). Старый адрес /landing/ переадресует на главную
   if (existsSync('landing/index.html')) {
-    writeLanding(site); // главная (пиво) и /kava/
+    rmSync(join(site, 'promo'), { recursive: true, force: true });
+    writeLanding(site); // главная (пиво), /kava/ и их ролики в /promo/
     rmSync(join(site, 'landing'), { recursive: true, force: true });
     mkdirSync(join(site, 'landing'), { recursive: true });
     writeFileSync(join(site, 'landing', 'index.html'), redirectHtml(`${SITE_URL}/`));
