@@ -64,6 +64,38 @@ function softwareGL() {
     return /swiftshader|llvmpipe|software|basic render/i.test(r);
   } catch (e) { return true; }
 }
+// Віддалили карту, а плитки нового масштабу ще качаються й розбираються: навколо старого кадру порожньо 1–2 секунди.
+// Тому, поки карта стоїть, готуємо їх заздалегідь і кладемо в кеш самої maplibre (браузерного кешу мало: довгий саме
+// розбір). Внутрішні поля maplibre 4.7.1, версію закріплено; зміниться – просто не буде запасу, карта працює як раніше.
+let warmRun = 0;
+async function warmZoomOut(gl) {
+  if (navigator.connection && navigator.connection.saveData) return;
+  const run = ++warmRun;
+  try {
+    const sc = gl.style.sourceCaches.openmaptiles, src = sc._source, any = Object.values(sc._tiles)[0]; if (!any) return;
+    const Tile = any.constructor, Id = any.tileID.constructor, want = [];
+    const { lat, lng } = map.getCenter(), box = gl.getContainer(), w = box.clientWidth / 1024, h = box.clientHeight / 1024;
+    const levels = matchMedia('(hover:hover) and (pointer:fine)').matches ? 2 : 1; // колесом крутять швидко
+    for (let k = 1; k <= levels; k++) {
+      const z = map.getZoom() - 1 - k; if (z + 1 < map.getMinZoom()) break;
+      if (z >= src.maxzoom) continue; // та сама плитка, що вже на екрані
+      const n = 2 ** z, cx = (lng + 180) / 360 * n, cy = (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n;
+      const level = [];
+      for (let x = Math.max(0, Math.floor(cx - w)); x <= Math.min(n - 1, Math.floor(cx + w)); x++)
+        for (let y = Math.max(0, Math.floor(cy - h)); y <= Math.min(n - 1, Math.floor(cy + h)); y++) level.push({ id: new Id(z, 0, z, x, y), d: Math.hypot(x + .5 - cx, y + .5 - cy) });
+      want.push(...level.sort((a, b) => a.d - b.d).map(t => t.id)); // від центру до країв
+    }
+    const next = async () => {
+      for (let id; run === warmRun && (id = want.shift());) {
+        if (sc._tiles[id.key] || sc._cache.has(id)) continue;
+        const t = new Tile(id, src.tileSize * id.overscaleFactor());
+        await src.loadTile(t);
+        if (gl.style && t.hasData() && !sc._tiles[id.key] && !sc._cache.has(id)) sc._cache.add(id, t, t.getExpiryTimeout()); else src.unloadTile(t);
+      }
+    };
+    await Promise.all([next(), next(), next()]);
+  } catch (e) { /* без запасу: карта працює, лише віддалення з паузою */ }
+}
 const WHEEL_PAD = matchMedia('(hover:hover) and (pointer:fine)').matches && !softwareGL() ? 0.5 : 0.15;
 document.getElementById('map').style.background = cfg.basemap.background;
 try {
@@ -72,6 +104,7 @@ try {
   const gl = base.getMaplibreMap();
   gl.on('style.load', () => brandStyle(gl));
   gl.on('error', e => console.warn('map style', e && e.error && e.error.message));
+  gl.on('idle', () => warmZoomOut(gl));
 } catch (e) { useOsmFallback(); }
 map.setMaxZoom(19);
 
