@@ -10,6 +10,11 @@ const clients = process.env.CLIENTS
 // Хосты геокодеров: браузер посетителя не должен к ним обращаться
 const GEOCODERS = /nominatim|photon\.komoot|visicom|maptiler|geocod|maps\.googleapis/i;
 
+// Проверки раскладки значков прыгают по карте десятки раз, а подложка для них не нужна: на машине CI без видеокарты
+// её рисует процессор, секунды на прыжок, и тесты упирались в лимит времени (22.12, demo-kava). Значки и кластеры те же.
+const dropBasemap = page => page.evaluate(() => { const { map } = __beermap;
+  map.eachLayer(l => { if (l.getMaplibreMap) map.removeLayer(l); }); });
+
 test('есть что проверять', () => { expect(clients.length, 'нет собранных клиентов в dist/').toBeGreaterThan(0); });
 
 for (const id of clients) {
@@ -66,6 +71,7 @@ for (const id of clients) {
       // как человек «трогает» карту: стартовый облёт к главному городу отменяется. Иначе на медленной машине CI
       // тест успевал прыгнуть к точке раньше облёта, и камера улетала (Hoppy Hog в Одессе, облёт во Львов)
       await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown')));
+      await dropBasemap(page);
       // Вид на всю страну: близкие точки должны собраться в кластеры
       await page.evaluate(() => { const { map } = __beermap; map.setView(map.getCenter(), map.getMinZoom(), { animate: false }); });
       await page.waitForTimeout(500);
@@ -97,6 +103,7 @@ for (const id of clients) {
       // как человек «трогает» карту: стартовый облёт к главному городу отменяется. Иначе на медленной машине CI
       // тест успевал прыгнуть к точке раньше облёта, и камера улетала (Hoppy Hog в Одессе, облёт во Львов)
       await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown')));
+      await dropBasemap(page);
       const bad = [];
       const cityList = await page.evaluate(() => [...new Set(__beermap.places.map(p => p.city))]);
       test.setTimeout(30_000 + cityList.length * 10 * 4_000); // 10 зумов на город, на машине CI медленнее
