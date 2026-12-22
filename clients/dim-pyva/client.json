@@ -12,7 +12,8 @@
     "subheading": "Магазини живого пива біля дому",
     "panelLabel": "Магазини Дім Пива",
     "logoAlt": "Дім Пива",
-    "mobileHeading": "Де Дім Пива?"
+    "mobileHeading": "Де Дім Пива?",
+    "phoneLabel": "Передзамовити"
   },
   "images": {
     "logo": "logo.jpg",

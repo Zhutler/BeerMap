@@ -161,6 +161,23 @@ test('воркер: «Прибрати» ставит active = ні, повто�
   });
 });
 
+test('воркер: телефон магазина: колонка phone дописывается, если её нет; опечатка не сохраняется; пусто убирает номер', async () => {
+  const row = ['VASCO craft beer', 'shop', 'Харків', 'вулиця Сумська', '25', '', '', '', 'ChIJhoppyhog000001', '', '', '', 'так'];
+  const at = { name: 'VASCO craft beer', street: 'вулиця Сумська', house: '25' };
+  const net = mockNet({ sheetRows: [row] });
+  await withWorker(net, async call => {
+    const r = await call('phone', { ...at, phone: '095-780-63-55' });
+    assert.equal(r.status, 200); assert.equal((await r.json()).phone, '+380957806355');
+    assert.deepEqual(JSON.parse(net.log.find(l => l.url.includes('values:batchUpdate')).body).data,
+      [{ range: "'Точки'!N1", values: [['phone']] }, { range: "'Точки'!N2", values: [['+380957806355']] }]);
+    assert.ok(net.log.some(l => l.url.includes('/dispatches')), 'сборка запущена');
+    assert.equal((await call('phone', { ...at, phone: '095-780' })).status, 422);
+    assert.equal((await (await call('phone', { ...at, phone: '' })).json()).phone, '');
+    assert.equal((await call('phone', { ...at, house: '99', phone: '0957806355' })).status, 404);
+    assert.equal((await call('phone', { ...at, key: 'wrong', phone: '0957806355' })).status, 403);
+  });
+});
+
 test('город, которого нет в справочнике: рамка по координатам точек (добавлены ссылкой)', async () => {
   const cities = {};
   const fails = await resolveCities([{ city: 'Обухів', lat: 50.11, lng: 30.62 }], { cities, country: 'UKR', providers: [], offline: true });

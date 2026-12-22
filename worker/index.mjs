@@ -6,6 +6,7 @@
 // POST /api/resolve { client, key, url }               → { ok, place } | { ok, candidates } | { ok:false, error }
 // POST /api/add     { client, key, placeId, type }     → { ok, row, reactivated? }
 // POST /api/remove  { client, key, placeId?, name, street, house } → { ok, row }
+// POST /api/phone   { client, key, placeId?, name, street, house, phone } → { ok, phone } (пусто = прибрати номер)
 // POST /api/bulk-resolve { client, key, lines: [≤8] } → { ok, results: [{ line, place | candidates | error }] }
 // POST /api/address { client, key, name, line } → { ok, place } (магазин без картки Google: координати будинку)
 // POST /api/add { client, key, type, address: { name, city, street, house, lat, lng } } → рядок без place_id
@@ -27,6 +28,7 @@
 // Переменные: REPO (owner/name), BRANCH. База D1 для статистики: binding STATS (worker/stats.mjs).
 import { resolveLink, resolveLine, placeToRow } from '../build/gmaps-link.mjs';
 import { openSheet, placeDetails, sheetIdFromUrl } from '../build/google.mjs';
+import { parsePhone } from '../build/phone.mjs';
 import { normText } from '../build/geocode/match.mjs';
 import { recordHit, readStats } from './stats.mjs';
 import { addressFromPlace, addressRow, sameAddress } from './address.mjs';
@@ -256,6 +258,22 @@ export async function handle(request, env) {
         await sheet.update([{ row: hit.row, col: ac, value: 'ні' }]);
         const built = await triggerBuild(env, body.client);
         return json({ ok: true, row: hit.row, built });
+      }
+      case '/api/phone': { // номер магазину: кнопка дзвінка в картці. Колонки phone у старих таблицях немає: дописуємо
+        const phone = parsePhone(body.phone);
+        if (phone === null) return fail('Не схоже на номер телефону. Приклад: 095 123 45 67.', 422);
+        const sheet = await openSheet(env.GOOGLE_SERVICE_ACCOUNT_JSON, sid);
+        const { header, rows } = await sheet.read();
+        const c = h => header.indexOf(h);
+        const live = rows.filter(x => !isOff(x.values[c('active')]));
+        const hit = live.find(x => same(x.values[c('name')], body.name) && same(x.values[c('street')], body.street) && same(x.values[c('house')], body.house))
+          || (body.placeId && live.find(x => x.values[c('place_id')] === body.placeId));
+        if (!hit) return fail('Цієї точки вже немає в таблиці.', 404);
+        const cells = [], col = c('phone') < 0 ? header.length : c('phone');
+        if (c('phone') < 0) cells.push({ row: 1, col, value: 'phone' });
+        await sheet.update([...cells, { row: hit.row, col, value: phone }]);
+        const built = await triggerBuild(env, body.client);
+        return json({ ok: true, row: hit.row, phone, built });
       }
       case '/api/drink-add': {
         if (!env.STATS) return fail('База не підключена.', 503);

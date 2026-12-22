@@ -2,8 +2,8 @@
 // Без cookies и IP: только «клиент, день, событие, точка → число». Схема:
 //   CREATE TABLE hits (client TEXT, day TEXT, kind TEXT, place TEXT DEFAULT '', n INTEGER DEFAULT 0,
 //                      PRIMARY KEY (client, day, kind, place))
-export const KINDS = ['open', 'route', 'share', 'near', 'order']; // order: перехід у магазин/застосунок клієнта
-const PLACE_KINDS = new Set(['route', 'share']); // по точке считаем только маршрут и «Поділитися»
+export const KINDS = ['open', 'route', 'share', 'near', 'order', 'call']; // order: перехід у магазин/застосунок клієнта; call: дзвінок у точку
+const PLACE_KINDS = new Set(['route', 'share', 'call']); // по точке считаем маршрут, «Поділитися» и звонок
 const kyivDay = (d = new Date()) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Kyiv' }); // YYYY-MM-DD
 
 export async function recordHit(db, client, body) {
@@ -22,6 +22,6 @@ export async function readStats(db, client, days = 30) {
   const { results: t } = await db.prepare('SELECT kind, SUM(n) AS n FROM hits WHERE client = ?1 AND day >= ?2 GROUP BY kind').bind(client, from).all();
   for (const r of t) totals[r.kind] = r.n;
   const { results: byDay } = await db.prepare("SELECT day, SUM(n) AS n FROM hits WHERE client = ?1 AND day >= ?2 AND kind = 'open' GROUP BY day ORDER BY day").bind(client, from).all();
-  const { results: top } = await db.prepare("SELECT place, SUM(n) AS n FROM hits WHERE client = ?1 AND day >= ?2 AND kind = 'route' AND place != '' GROUP BY place ORDER BY n DESC LIMIT 10").bind(client, from).all();
-  return { days, from, totals, byDay, topRoutes: top };
+  const top = async kind => (await db.prepare("SELECT place, SUM(n) AS n FROM hits WHERE client = ?1 AND day >= ?2 AND kind = ?3 AND place != '' GROUP BY place ORDER BY n DESC LIMIT 10").bind(client, from, kind).all()).results;
+  return { days, from, totals, byDay, topRoutes: await top('route'), topCalls: await top('call') };
 }

@@ -2,7 +2,7 @@
 (() => {
 const D = JSON.parse(document.getElementById('map-data').textContent);
 const { cfg, cities, mask } = D;
-const PLACES = D.places; // {name,type,city,street,house,old,ig,gmaps,placeId,note,c:[lat,lng]}
+const PLACES = D.places; // {name,type,city,street,house,old,ig,gmaps,placeId,note,tel,c:[lat,lng]}
 const TYPE_LABEL = cfg.typeLabels;
 const CITY_ORDER = cfg.cityOrder;
 // ?city=Львів у посиланні (QR на фестивалі): карта одразу відкривається на цьому місті
@@ -243,6 +243,8 @@ function routeUrl(p) {
   if (/^\d/.test(p.house || '')) return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(addrText)}`;
   return `https://www.google.com/maps/dir/?api=1&destination=${p.c[0]},${p.c[1]}`;
 }
+// +380957806355 → 095 780 63 55 (так номер і диктують); інші країни як є
+const telText = t => t.replace(/^\+38(0\d\d)(\d{3})(\d\d)(\d\d)$/, '$1 $2 $3 $4');
 function popupHtml(p) {
   const addr = `${p.street.replace(/^вулиця /i, 'вул. ')}, ${p.house}`;
   return `<div class="pop">
@@ -252,9 +254,10 @@ function popupHtml(p) {
     ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}
     <div class="acts">
       <a class="go" data-id="${esc(p.id)}" href="${esc(routeUrl(p))}" target="_blank" rel="noopener">Прокласти маршрут</a>
+      ${p.tel ? `<a class="call" data-id="${esc(p.id)}" href="tel:${esc(p.tel)}">${esc(cfg.phoneLabel)}<small>${esc(telText(p.tel))}</small></a>` : ''}
       ${p.ig ? `<a class="ig" href="https://instagram.com/${encodeURIComponent(p.ig)}" target="_blank" rel="noopener">Instagram</a>` : ''}
       <button class="share" data-share="${esc(p.id)}" aria-label="Поділитися посиланням на ${esc(p.name)}">Поділитися</button>
-    </div>${editOn ? `<button class="rm" data-rm="${PLACES.indexOf(p)}">Прибрати з карти</button>` : ''}</div>`;
+    </div>${editOn ? `<button class="rm" data-tel="${PLACES.indexOf(p)}">${p.tel ? 'Змінити телефон' : 'Додати телефон'}</button> <button class="rm" data-rm="${PLACES.indexOf(p)}">Прибрати з карти</button>` : ''}</div>`;
 }
 PLACES.forEach((p, i) => {
   const m = L.marker(p.c, { icon: icon(p.type), title: p.name, keyboard: true }).bindPopup(() => popupHtml(p), { maxWidth: 280 });
@@ -711,7 +714,7 @@ function openAdd() { if (isMobile()) panel.dataset.open = 'false'; document.getE
 dlg.addEventListener('click', e => { if (e.target.closest('[data-close]')) dlg.close(); });
 dlg.addEventListener('close', () => { if (pendingMarker) dropPending(); });
 document.addEventListener('click', async e => {
-  const b = e.target.closest('button.rm'); if (!b) return;
+  const b = e.target.closest('button[data-rm]'); if (!b) return;
   const p = PLACES[+b.dataset.rm];
   if (!confirm(`Прибрати «${p.name}» (${p.city}, ${shortStreet(p.street)}, ${p.house}) з карти?`)) return;
   b.disabled = true; b.textContent = 'Прибираємо…';
@@ -720,6 +723,28 @@ document.addEventListener('click', async e => {
   editInstant = r.built !== false;
   map.closePopup(); removed.add(p); applyFilterToMarkers(); renderList();
   say(`«${p.name}» прибрано. Для всіх зникне ${whenText()}.`, 7000);
+});
+// телефон магазину: кнопка дзвінка в картці (колонка phone у таблиці)
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-tel]'); if (!b) return;
+  const i = +b.dataset.tel, p = PLACES[i];
+  if (isMobile()) panel.dataset.open = 'false';
+  document.getElementById('edTitle').textContent = 'Телефон магазину';
+  showStep(`<p class="hint">${esc(p.name)}: ${esc(p.city)}, ${esc(shortStreet(p.street))}, ${esc(p.house)}. У картці з’явиться кнопка «${esc(cfg.phoneLabel)}». Порожньо: без кнопки.</p>
+    <input id="edTel" type="tel" inputmode="tel" autocomplete="off" placeholder="095 123 45 67" value="${esc(p.tel ? telText(p.tel) : '')}">
+    <div class="acts"><button type="button" data-close>Скасувати</button><button type="button" class="primary" id="edTelSave">Зберегти</button></div>`, () => {
+    const inp = document.getElementById('edTel'), save = document.getElementById('edTelSave');
+    save.onclick = async () => {
+      save.disabled = true; save.textContent = 'Зберігаємо…'; stepEl.querySelector('.err')?.remove();
+      const r = await api('phone', { placeId: p.placeId, name: p.name, street: p.street, house: p.house, phone: inp.value.trim() });
+      if (!r.ok) { save.disabled = false; save.textContent = 'Зберегти'; inp.insertAdjacentHTML('afterend', `<p class="err">${esc(r.error)}</p>`); return; }
+      p.tel = r.phone || undefined; editInstant = r.built !== false;
+      dlg.close(); map.closePopup();
+      say(`${r.phone ? `Номер ${telText(r.phone)} збережено` : 'Номер прибрано'}. Для всіх оновиться ${whenText()}.`, 7000);
+    };
+    inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); save.click(); } };
+  });
+  dlg.showModal();
 });
 if (EDIT_KEY && cfg.editApi) {
   api('check').then(r => {
@@ -836,12 +861,13 @@ async function openStats() {
   const T = r.totals, max = Math.max(1, ...r.byDay.map(d => d.n));
   const byId = Object.fromEntries(PLACES.map(p => [p.id, p]));
   const card = (n, label) => `<div class="stat"><b>${n}</b><small>${label}</small></div>`;
+  const top = (list, title) => list && list.length ? `<h3 class="sh">${title}</h3><ol class="top">${list.map(x => { const p = byId[x.place];
+      return `<li><span>${esc(p ? p.name : x.place)}${p ? `<small>${esc(p.city)}, ${esc(shortStreet(p.street))}, ${esc(p.house)}</small>` : ''}</span><b>${x.n}</b></li>`; }).join('')}</ol>` : '';
   showStep(`<p class="hint">За останні 30 днів. Без cookies: лише лічильники, хто саме відкривав, не знаємо.</p>
     <div class="stats">${card(T.open, plural(T.open, 'відкриття', 'відкриття', 'відкриттів') + ' карти')}${card(T.route, plural(T.route, 'маршрут', 'маршрути', 'маршрутів'))}
-      ${card(T.share, 'поділилися')}${card(T.near, '«Що поруч»')}${cfg.order ? card(T.order || 0, 'перейшли замовити') : ''}</div>
+      ${card(T.share, 'поділилися')}${card(T.near, '«Що поруч»')}${cfg.order ? card(T.order || 0, 'перейшли замовити') : ''}${PLACES.some(p => p.tel) ? card(T.call || 0, plural(T.call || 0, 'дзвінок', 'дзвінки', 'дзвінків') + ' у магазини') : ''}</div>
     ${r.byDay.length ? `<div class="bars" aria-label="Відкриття по днях">${r.byDay.map(d => `<i style="height:${Math.max(4, Math.round(d.n / max * 100))}%" title="${esc(d.day)}: ${d.n}"></i>`).join('')}</div>` : ''}
-    ${r.topRoutes.length ? `<h3 class="sh">Куди найчастіше будують маршрут</h3><ol class="top">${r.topRoutes.map(x => { const p = byId[x.place];
-      return `<li><span>${esc(p ? p.name : x.place)}${p ? `<small>${esc(p.city)}, ${esc(shortStreet(p.street))}, ${esc(p.house)}</small>` : ''}</span><b>${x.n}</b></li>`; }).join('')}</ol>` : ''}
+    ${top(r.topCalls, 'Куди найчастіше дзвонять')}${top(r.topRoutes, 'Куди найчастіше будують маршрут')}
     <p class="more"><button type="button" class="link" id="edToEmbed">Карта на ваш сайт: код для вставки</button></p>
     <div class="acts"><button type="button" class="primary" data-close>Закрити</button></div>`, () => { document.getElementById('edToEmbed').onclick = () => { dlg.close(); openEmbed(); }; });
 }
@@ -888,7 +914,7 @@ function count(kind, place) {
   try { navigator.sendBeacon(`${cfg.editApi}/api/hit`, body); } catch (e) { /* статистика не важливіша за карту */ }
 }
 count('open');
-document.addEventListener('click', e => { const a = e.target.closest('a.go'); if (a) count('route', a.dataset.id); }, true);
+document.addEventListener('click', e => { const a = e.target.closest('a.go, a.call'); if (a) count(a.matches('.call') ? 'call' : 'route', a.dataset.id); }, true);
 
 /* ---------- поділитися точкою: посилання ?place=<id> відкриває саме її ---------- */
 document.addEventListener('click', async e => {

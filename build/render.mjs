@@ -57,6 +57,7 @@ export function toClientPlace(p, loc) {
   if (p.gmapsUrl) o.gmaps = p.gmapsUrl;
   if (p.placeId) o.placeId = p.placeId;
   if (p.note) o.note = p.note;
+  if (p.phone) o.tel = p.phone;
   if (p.hours) o.h = p.hours; // часы работы: [[начало, конец]] в минутах недели от неділі 00:00
   if (p.status) o.st = p.status;
   return o;
@@ -91,6 +92,7 @@ export function renderClient({ client: c, places, cities, mask, outDir }) {
       // кнопка «Додати точку» (личная ссылка ?edit=): адрес воркера, если он опубликован
       filterShop: c.texts.filterShop, filterBar: c.texts.filterBar,
       about: c.about ? { title: c.about.title || 'Детальніше про компанію', lead: c.about.lead, text: c.about.text, facts: c.about.facts || [], drinksTitle: c.about.drinksTitle || 'Спробуйте наші напої' } : null,
+      phoneLabel: c.texts.phoneLabel || 'Подзвонити',
       order: c.order ? { url: c.order.url, label: c.order.label || 'Замовити з доставкою' } : null,
       id: c.id, name: c.name, pageUrl: `${SITE_URL}/${c.id}/`, editApi: c.editKeyHash ? (process.env.BEERMAP_EDIT_API || '') : '',
     },

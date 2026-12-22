@@ -1,8 +1,9 @@
 // Загрузка и разбор Google-таблицы (опубликована как CSV).
 import { parse } from 'csv-parse/sync';
+import { parsePhone } from './phone.mjs';
 
 export const COLUMNS = ['name', 'type', 'city', 'street', 'house', 'old_street', 'instagram',
-  'gmaps_url', 'place_id', 'lat', 'lng', 'note', 'active'];
+  'gmaps_url', 'place_id', 'lat', 'lng', 'note', 'active', 'phone'];
 const REQUIRED = ['name', 'type', 'city', 'street', 'house'];
 
 const TYPE_ALIASES = {
@@ -92,8 +93,11 @@ export function parseSheet(text) {
       lat: parseNumber(r.lat),
       lng: parseNumber(r.lng),
       note: clean(r.note),
+      phone: parsePhone(r.phone), // необязательная колонка: кнопка «Подзвонити» в карточке
       active: parseActive(r.active),
     };
+    // опечатка в номере не должна снимать карту с публикации: точка остаётся, просто без кнопки звонка
+    if (p.phone === null) { console.warn(`  ⚠ строка ${row}: «${clean(r.phone)}» не похоже на телефон, кнопки звонка не будет`); p.phone = ''; }
     if (!p.name) err('пустое name');
     if (!p.type) err(`type «${clean(r.type)}» неизвестен, нужно shop или bar`);
     if (!p.city) err('пустое city');
