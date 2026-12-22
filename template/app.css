@@ -144,6 +144,13 @@ img.cap{width:38px;height:38px;display:block}
 .pop .acts{display:flex;gap:8px;margin-top:13px}
 .pop a{text-decoration:none;font-weight:800;font-size:13px;border-radius:999px;padding:8px 13px}
 .pop a.go{background:var(--orange);color:#fff}
+.pop a.call{background:var(--navy);color:var(--cream);line-height:1.15;padding:5px 14px 6px}
+.pop a.call small{display:block;font-size:11px;font-weight:700;opacity:.8;white-space:nowrap}
+/* є номер магазину: дві головні кнопки на всю ширину картки, одна під одною */
+.pop .acts:has(.call) :is(a.go,a.call){flex:1 1 100%;text-align:center}
+.pop .acts:has(.call) a.go{padding:12px 14px}
+.pop .acts:has(.call) :is(a.ig,button.share){flex:1}
+.pop .acts:has(.call) a.ig{text-align:center}
 .pop a.ig{border:2px solid var(--navy);color:var(--navy);padding:6px 12px}
 .pop button.share{border:2px solid var(--line);background:none;color:var(--navy);border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;cursor:pointer}
 .pop .acts{flex-wrap:wrap}

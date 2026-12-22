@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { parsePhone } from '../../build/phone.mjs';
 import { readFileSync } from 'node:fs';
 import { parseSheet, parseNumber, parseInstagram, parseActive } from '../../build/sheet.mjs';
 
@@ -66,4 +67,13 @@ test('пустые строки с одним только active пропуск
   const { places, errors } = parseSheet(csv);
   assert.deepEqual(errors, []);
   assert.deepEqual(places.map(p => [p.name, p.active]), [['A', true], ['B', false]]);
+});
+
+test('телефон: форматы, как пишут люди и как портит таблица; опечатка не роняет карту', () => {
+  for (const v of ['095-780-63-55', '+38 (095) 780 63 55', '380957806355', '957806355', '095 780 63 55']) assert.equal(parsePhone(v), '+380957806355', v);
+  assert.equal(parsePhone('+48 512 345 678'), '+48512345678');
+  assert.equal(parsePhone(''), ''); assert.equal(parsePhone('095-780'), null); assert.equal(parsePhone('javascript:alert(1)'), null);
+  const csv = 'name,type,city,street,house,phone\nА,shop,Київ,вулиця Перша,1,0957806355\nБ,shop,Київ,вулиця Перша,2,не вказано\nВ,shop,Київ,вулиця Перша,3,';
+  const { places, errors } = parseSheet(csv);
+  assert.deepEqual(errors, []); assert.deepEqual(places.map(p => p.phone), ['+380957806355', '', '']);
 });
