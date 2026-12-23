@@ -17,7 +17,11 @@
   "images": {
     "logo": "logo.png",
     "og": "og.jpg",
-    "markerShop": "marker.png",
+    "markerShop": "marker.svg",
+    "near": "near.svg",
+    "me": "me.svg",
+    "cluster": "cluster.svg",
+    "trail": "trail.svg",
     "markerBar": "marker.png"
   },
   "font": {
