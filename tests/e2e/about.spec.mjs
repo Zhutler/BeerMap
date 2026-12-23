@@ -110,3 +110,18 @@ test('своя надпись на кнопке (about.button): видна на 
   if (isMobile) { const h = await page.locator('.mhead').boundingBox(); expect(h.x + h.width).toBeLessThanOrEqual(348); expect(h.height).toBeLessThan(64); }
   await btn.click(); await expect(page.locator('#aboutDlg #aboutTitle')).toHaveText("Luchan Brothers' Brewery");
 });
+
+test('статистика: «Наше пиво» считается раз за визит; владелец со своей ссылкой не накручивает', async ({ page, isMobile }) => {
+  test.skip(!clients.includes('luchan'), 'нужна собранная luchan');
+  await page.addInitScript(() => { window.__beermapCountAnywhere = true; navigator.sendBeacon = (u, b) => { (window.__hits ||= []).push(JSON.parse(b)); return true; }; });
+  await page.route('**/api/**', r => r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, instant: true, drinks: START }) }));
+  const seen = async url => {
+    await page.goto(url); await page.waitForFunction(() => window.__beermap); await page.waitForTimeout(500);
+    for (let i = 0; i < 2; i++) { await page.locator(isMobile ? '#aboutMini' : '#aboutBtn').click(); await page.locator('#aboutClose').click(); }
+    return page.evaluate(() => (window.__hits || []).filter(h => h.kind === 'drinks'));
+  };
+  const hits = await seen('/luchan/');
+  test.skip(!hits.length && !(await page.evaluate(() => JSON.parse(document.getElementById('map-data').textContent).cfg.editApi)), 'сборка без BEERMAP_EDIT_API');
+  expect(hits).toEqual([{ client: 'luchan', kind: 'drinks' }]);
+  expect(await seen('/luchan/?edit=k')).toEqual([]);
+});
