@@ -894,7 +894,7 @@ function renderAbout() {
       <p class="lead">${esc(A.lead)}</p></div>
     ${A.facts.length ? `<ul class="facts">${A.facts.map(f => `<li>${factIcon(f.icon)}<span>${esc(f.text)}</span></li>`).join('')}</ul>` : ''}
     <p class="atext">${esc(A.text)}</p>
-    <section class="drinks-sec"><h3><span>✦</span>${esc(A.drinksTitle)}</h3><div class="drinks" id="drinks"></div></section>`;
+    <section class="drinks-sec"><h3><span>✦</span>${esc(A.drinksTitle)}</h3><div class="drinks${A.big ? ' big' : ''}" id="drinks"></div></section>`;
   renderDrinks();
 }
 let aboutSeen = false; // у статистику: раз за відвідування, а не кожне натискання
