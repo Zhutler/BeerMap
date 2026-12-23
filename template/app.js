@@ -949,7 +949,10 @@ aboutBody.addEventListener('click', async e => {
 });
 document.getElementById('aboutClose').onclick = () => aboutDlg.close();
 aboutDlg.addEventListener('click', e => { if (e.target === aboutDlg) aboutDlg.close(); }); // клік повз вікно закриває
-if (cfg.about) ['aboutBtn', 'aboutMini'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = () => openAbout(); });
+if (cfg.about) ['aboutBtn', 'aboutMini'].forEach(id => {
+  const b = document.getElementById(id); b.hidden = false; b.onclick = () => openAbout();
+  if (cfg.about.button) { b.textContent = cfg.about.button; b.removeAttribute('aria-label'); b.classList.add('labeled'); } // «Наше пиво» помітніше за кружок ⓘ
+});
 
 /* ---------- статистика для пивоварні (лише власник, за 30 днів) ---------- */
 const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c; };

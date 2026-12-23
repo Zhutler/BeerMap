@@ -99,3 +99,14 @@ test('у клиента без about кнопки «Детальніше» не�
   await expect(page.locator('#aboutMini')).toBeHidden();
   await expect(page.locator('#drinkBtn')).toBeHidden();
 });
+
+test('своя надпись на кнопке (about.button): видна на телефоне и компьютере, плашка помещается в узкий экран', async ({ page, isMobile }) => {
+  test.skip(!clients.includes('luchan'), 'нужна собранная luchan');
+  await page.route('**/api/drinks**', r => r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, drinks: START }) }));
+  if (isMobile) await page.setViewportSize({ width: 360, height: 700 });
+  await page.goto('/luchan/'); await page.waitForFunction(() => window.__beermap);
+  const btn = page.locator(isMobile ? '#aboutMini' : '#aboutBtn');
+  await expect(btn).toBeVisible(); await expect(btn).toHaveText('Наше пиво');
+  if (isMobile) { const h = await page.locator('.mhead').boundingBox(); expect(h.x + h.width).toBeLessThanOrEqual(348); expect(h.height).toBeLessThan(64); }
+  await btn.click(); await expect(page.locator('#aboutDlg #aboutTitle')).toHaveText("Luchan Brothers' Brewery");
+});
