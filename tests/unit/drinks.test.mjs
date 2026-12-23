@@ -18,7 +18,7 @@ async function setup() {
   };
   const post = (path, body) => handle(new Request(`https://w.test/api/${path}`, { method: 'POST', body: JSON.stringify(body) }), env);
   const get = path => handle(new Request(`https://w.test/api/${path}`), env);
-  return { post, get, restore: () => { globalThis.fetch = real; } };
+  return { post, get, db, env, restore: () => { globalThis.fetch = real; } };
 }
 
 test('напитки: владелец добавляет с фото, гости видят список и картинку, чужой ключ и чужой клиент не могут удалить', async () => {
@@ -57,5 +57,19 @@ test('напитки: заморожен (не продлил) → добавл�
     const id = (await (await get('drinks?client=test-drinks')).json()).drinks[0].id;
     assert.equal((await post('drink-remove', { client: 'test-drinks', key: 'k1', id })).status, 402);
     assert.equal((await (await get('drinks?client=test-drinks')).json()).drinks.length, 1);
+  } finally { restore(); }
+});
+
+test('личная страница /my/<slug>: отдаётся только по точному адресу и закрыта от поиска; без таблицы – 404, а не ошибка', async () => {
+  const { db, env, restore } = await setup();
+  try {
+    const my = slug => handle(new Request(`https://w.test/my/${slug}`), env), slug = 'a1b2c3d4e5f6a7b8c9d0';
+    assert.equal((await my(slug)).status, 404);
+    db.exec('CREATE TABLE pages (slug TEXT PRIMARY KEY, html TEXT)');
+    db.prepare('INSERT INTO pages VALUES (?, ?)').run(slug, '<p>привіт</p>');
+    const r = await my(slug);
+    assert.equal(r.status, 200); assert.equal(await r.text(), '<p>привіт</p>');
+    assert.match(r.headers.get('X-Robots-Tag'), /noindex/); assert.match(r.headers.get('Content-Type'), /text\/html/);
+    for (const bad of ['', 'a1b2c3d4e5f6a7b8c9d1', '%25', slug + '0']) assert.equal((await my(bad)).status, 404, bad);
   } finally { restore(); }
 });

@@ -114,6 +114,14 @@ export async function handle(request, env) {
     if (!ph) return new Response('not found', { status: 404, headers: CORS });
     return new Response(ph.bytes, { headers: { 'Content-Type': ph.type, 'Cache-Control': 'public, max-age=31536000, immutable', ...CORS } });
   }
+  // Личная страница владельца сервиса: HTML лежит в D1 (таблица pages), адрес = случайный slug. В поиск не попадает
+  if (request.method === 'GET' && path.startsWith('/my/')) {
+    const slug = path.slice(4);
+    const row = /^[a-f0-9]{20}$/.test(slug) && env.STATS
+      && (await env.STATS.prepare('SELECT html FROM pages WHERE slug = ?1').bind(slug).all().catch(() => ({ results: [] }))).results[0];
+    if (!row) return new Response('not found', { status: 404 });
+    return new Response(row.html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'private, no-cache' } });
+  }
   if (request.method === 'GET' && path === '/api/frozen') return json({ ok: true, frozen: await frozenClients(env.STATS) });
   if (request.method !== 'POST' || !path.startsWith('/api/')) return fail('not found', 404);
 
