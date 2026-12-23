@@ -24,7 +24,7 @@ test('счётчики: суммируются по дням, точка тол�
   assert.equal(await recordHit(db, 'nzm', { kind: 'drop table' }), false);
   await recordHit(db, 'ld', { kind: 'open' }); // другой клиент не смешивается
   const s = await readStats(db, 'nzm', 30);
-  assert.deepEqual(s.totals, { open: 4, route: 3, share: 0, near: 0, order: 0, call: 0 });
+  assert.deepEqual(s.totals, { open: 4, route: 3, share: 0, near: 0, order: 0, call: 0, drinks: 0 });
   assert.equal(s.byDay.length, 1); assert.equal(s.byDay[0].n, 4);
   assert.deepEqual(s.topRoutes.map(r => [r.place, r.n]), [['budupivo-bolharska-87a', 2], ['shanson-fontanska-doroha-153', 1]]);
   assert.equal(db.raw.prepare("SELECT COUNT(*) c FROM hits WHERE place != '' AND kind = 'open'").get().c, 0);
@@ -32,9 +32,10 @@ test('счётчики: суммируются по дням, точка тол�
 
 test('звонки в магазин: считаются по точкам, отдельный топ', async () => {
   const db = d1();
+  assert.equal(await recordHit(db, 'dp', { kind: 'drinks' }), true); // окно «Наше пиво», без точки
   for (const place of ['dim-pyva-1', 'dim-pyva-2', 'dim-pyva-1']) assert.equal(await recordHit(db, 'dp', { kind: 'call', place }), true);
   const s = await readStats(db, 'dp', 30);
-  assert.equal(s.totals.call, 3); assert.deepEqual(s.topRoutes, []);
+  assert.equal(s.totals.call, 3); assert.equal(s.totals.drinks, 1); assert.deepEqual(s.topRoutes, []);
   assert.deepEqual(s.topCalls.map(r => [r.place, r.n]), [['dim-pyva-1', 2], ['dim-pyva-2', 1]]);
 });
 
@@ -50,7 +51,7 @@ test('воркер: /api/hit без ключа, /api/stats только с кл�
     assert.equal((await call('stats', { key: 'wrong' })).status, 403);
     const s = await (await call('stats', { key: 'k' })).json();
     assert.equal(s.ok, true);
-    assert.deepEqual(s.totals, { open: 1, route: 1, share: 0, near: 0, order: 0, call: 0 });
+    assert.deepEqual(s.totals, { open: 1, route: 1, share: 0, near: 0, order: 0, call: 0, drinks: 0 });
     assert.equal((await call('hit', { client: 'nope', kind: 'open' })).status, 404);
   } finally { globalThis.fetch = real; }
 });

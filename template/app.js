@@ -897,7 +897,9 @@ function renderAbout() {
     <section class="drinks-sec"><h3><span>✦</span>${esc(A.drinksTitle)}</h3><div class="drinks" id="drinks"></div></section>`;
   renderDrinks();
 }
+let aboutSeen = false; // у статистику: раз за відвідування, а не кожне натискання
 async function openAbout(add) {
+  if (!add && !aboutSeen) { aboutSeen = true; count('drinks'); }
   if (isMobile()) panel.dataset.open = 'false';
   renderAbout(); aboutDlg.showModal();
   if (!drinks) { drinks = await loadDrinks(); renderDrinks(); }
@@ -970,7 +972,7 @@ async function openStats() {
       return `<li><span>${esc(p ? p.name : x.place)}${p ? `<small>${esc(p.city)}, ${esc(shortStreet(p.street))}, ${esc(p.house)}</small>` : ''}</span><b>${x.n}</b></li>`; }).join('')}</ol>` : '';
   showStep(`<p class="hint">За останні 30 днів. Без cookies: лише лічильники, хто саме відкривав, не знаємо.</p>
     <div class="stats">${card(T.open, plural(T.open, 'відкриття', 'відкриття', 'відкриттів') + ' карти')}${card(T.route, plural(T.route, 'маршрут', 'маршрути', 'маршрутів'))}
-      ${card(T.share, 'поділилися')}${card(T.near, '«Що поруч»')}${cfg.order ? card(T.order || 0, 'перейшли замовити') : ''}${PLACES.some(p => p.tel) ? card(T.call || 0, plural(T.call || 0, 'дзвінок', 'дзвінки', 'дзвінків') + ' у магазини') : ''}</div>
+      ${card(T.share, 'поділилися')}${card(T.near, '«Що поруч»')}${cfg.order ? card(T.order || 0, 'перейшли замовити') : ''}${PLACES.some(p => p.tel) ? card(T.call || 0, plural(T.call || 0, 'дзвінок', 'дзвінки', 'дзвінків') + ' у магазини') : ''}${cfg.about ? card(T.drinks || 0, `«${esc(cfg.about.button || 'Детальніше')}»`) : ''}</div>
     ${r.byDay.length ? `<div class="bars" aria-label="Відкриття по днях">${r.byDay.map(d => `<i style="height:${Math.max(4, Math.round(d.n / max * 100))}%" title="${esc(d.day)}: ${d.n}"></i>`).join('')}</div>` : ''}
     ${top(r.topCalls, 'Куди найчастіше дзвонять')}${top(r.topRoutes, 'Куди найчастіше будують маршрут')}
     <p class="more"><button type="button" class="link" id="edToEmbed">Карта на ваш сайт: код для вставки</button></p>
