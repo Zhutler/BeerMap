@@ -63,6 +63,7 @@ export function loadClient(id) {
   // «Детальніше» (необязательно): about.lead + about.text, факты с иконками; напитки владелец ведёт сам (worker/drinks.mjs)
   if (c.about != null) {
     if (!c.about.lead || !c.about.text) errs.push('about.lead и about.text');
+    if (c.about.view != null && c.about.view !== 'big') errs.push('about.view: "big" или убрать');
     if ((c.about.button || '').length > 14) errs.push('about.button: до 14 символов (плашка на телефоне)');
     for (const f of c.about.facts || []) if (!['calendar', 'pin', 'bottle'].includes(f.icon) || !f.text) errs.push('about.facts: { icon: calendar|pin|bottle, text }');
   }

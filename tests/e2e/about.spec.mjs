@@ -125,3 +125,18 @@ test('статистика: «Наше пиво» считается раз за
   expect(hits).toEqual([{ client: 'luchan', kind: 'drinks' }]);
   expect(await seen('/luchan/?edit=k')).toEqual([]);
 });
+
+test('крупная витрина (about.view: big): бутылки большие, логотип не сплющен, плашка помещается в 360 px', async ({ page, isMobile }) => {
+  test.skip(!clients.includes('blukach'), 'нужна собранная blukach');
+  await page.route('**/api/drinks**', r => r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, drinks: [...START, ...START] }) }));
+  if (isMobile) await page.setViewportSize({ width: 360, height: 700 });
+  await page.goto('/blukach/'); await page.waitForFunction(() => window.__beermap);
+  if (isMobile) { const h = await page.locator('.mhead').boundingBox(); expect(h.x + h.width).toBeLessThanOrEqual(360); }
+  await page.locator(isMobile ? '#aboutMini' : '#aboutBtn').click();
+  const img = page.locator('#drinks img').first(); await expect(img).toBeVisible();
+  expect((await img.boundingBox()).height).toBeGreaterThan(200);
+  const [a, b] = await page.locator('#drinks .drink').evaluateAll(els => els.slice(0, 2).map(e => e.getBoundingClientRect().top));
+  expect(a, 'минимум две бутылки в ряд').toBe(b);
+  const k = await page.locator('#aboutBody .co img').evaluate(i => [i.clientWidth / i.clientHeight, i.naturalWidth / i.naturalHeight, getComputedStyle(i).objectFit]);
+  expect(k[2] === 'contain' || Math.abs(k[0] - k[1]) < 0.05).toBe(true);
+});

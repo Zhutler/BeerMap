@@ -111,9 +111,10 @@ for (const id of clients) {
         for (let z = 5; z <= 14; z++) {
           await page.evaluate(([c, z]) => { const { map, places } = __beermap; const pts = places.filter(p => p.city === c).map(p => p.c);
             map.setView([pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length], z, { animate: false }); }, [city, z]);
-          // мерим, когда кластеры доиграли анимацию: два замера подряд одинаковые (на медленной машине CI ловили середину анимации)
+          // мерим, когда кластеры доиграли анимацию: два замера подряд одинаковые. На загруженной машине CI анимация замирает,
+          // и одинаковыми бывали два замера её середины (Блукач, Луцьк): наложение – ошибка, только если само не проходит за ~5 секунд
           let n = -1, prev = -2, sig = '', prevSig = '';
-          for (let k = 0; k < 10 && !(n === prev && sig === prevSig); k++) {
+          for (let k = 0; k < 20 && !(n === 0 && n === prev && sig === prevSig); k++) {
             await page.waitForTimeout(k ? 250 : 400);
             prev = n; prevSig = sig;
             ({ n, sig } = await page.evaluate(() => {
