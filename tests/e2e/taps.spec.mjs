@@ -45,6 +45,20 @@ test('гость: кнопка только при свежих отметках
   expect(await page.locator('#list .place').count()).toBeGreaterThan(5); expect(errors).toEqual([]);
 });
 
+test('ссылка на точку (?place=): карточка открылась раньше отметок и сама их показывает', async ({ page }) => {
+  await page.goto(`/${ID}/`); await page.waitForFunction(() => window.__beermap);
+  const id = await page.evaluate(() => __beermap.places[0].id);
+  const { api } = await page.evaluate(() => ({ api: JSON.parse(document.getElementById('map-data').textContent).cfg.editApi }));
+  test.skip(!api, 'сборка без BEERMAP_EDIT_API');
+  await page.route(`${api}/api/**`, async route => {
+    await new Promise(r => setTimeout(r, 4000)); // медленная связь: карточка успевает открыться
+    await route.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, drinks: DRINKS, taps: [{ place: id, drink: 'd0', at: ago(1) }], sips: [] }) });
+  });
+  await page.goto(`/${ID}/?place=${id}`);
+  await expect(page.locator('.pop')).toBeVisible(); await expect(page.locator('.pop .taps')).toHaveCount(0);
+  await expect(page.locator('.pop .taps')).toBeVisible({ timeout: 8000 });
+});
+
 test('владелец: отмечает пиво в точке и точки для пива', async ({ page, isMobile }) => {
   const { ids, sent } = await setup(page, `/${ID}/?edit=k`);
   // отметке 40 дней: карта сама спрашивает, «Ні» ведёт к выбору пива
