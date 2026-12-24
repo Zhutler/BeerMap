@@ -444,12 +444,12 @@ const nearBtn = document.getElementById('near'), fab = document.getElementById('
 // Два запити одразу: швидкий (Wi-Fi/вишки або свіжа точка до 5 хв, зазвичай < 1 с) і точний (GPS, буває 15–30 с).
 // Показуємо першу відповідь, точну – тихо доуточнюємо (камера не стрибає, якщо найближчий заклад той самий).
 let geoRun = 0;
-function locateMe() {
-  count('near');
-  if (!navigator.geolocation) { say('Браузер не вміє визначати місцезнаходження.'); return; }
+function locateMe(quiet) { // quiet: шукаємо для «Де знайти». Не вийшло – просто лишаємо всі місця на карті
+  quiet = quiet === true; if (!quiet) count('near');
+  if (!navigator.geolocation) { if (!quiet) say('Браузер не вміє визначати місцезнаходження.'); return; }
   const run = ++geoRun; let got = null, fails = 0, denied = false;
   const busy = on => [nearBtn, fab].forEach(b => on ? b.setAttribute('aria-busy', 'true') : b.removeAttribute('aria-busy'));
-  busy(true); say('Шукаємо вас…', 15000);
+  busy(true); if (!quiet) say('Шукаємо вас…', 15000);
   const ok = (pos, precise) => {
     if (run !== geoRun) return;
     const ll = [pos.coords.latitude, pos.coords.longitude], acc = pos.coords.accuracy || 0;
@@ -464,7 +464,7 @@ function locateMe() {
     if (run !== geoRun) return;
     if (err && err.code === 1) denied = true;
     if (++fails < 2 || got) return;
-    busy(false);
+    busy(false); if (quiet) return;
     say((denied ? 'Доступ до геолокації заборонено.' : 'Не вдалося визначити місцезнаходження.') + ' Перевірте дозвіл на геолокацію в браузері.', 7000);
   };
   navigator.geolocation.getCurrentPosition(p => ok(p, false), fail, { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 });
@@ -519,7 +519,9 @@ function setMe(ll, acc = 0) {
   const accText = acc > 800 ? ` Місце визначено приблизно (±${fmtKm(acc / 1000)}).` : '';
   const FAR_KM = 50; // далі: у місті людини точок немає, кажемо це прямо
   // далеко й є доставка: одразу пропонуємо замовити (cfg.order: магазин або застосунок клієнта)
-  if (n && n.d > FAR_KM) say(`У вашому місті поки немає. Найближче: ${n.p.name}, ${n.p.city}, ${fmtKm(n.d)}.${accText}`, 9000, cfg.order && { text: cfg.order.label, href: cfg.order.url });
+  const drink = onlyDrink && drinks && drinks.find(d => d.id === onlyDrink), more = sorted.length - 1;
+  if (n && drink) say(`«${drink.title}» ${n.d > FAR_KM ? 'у вашому місті поки не відмічали. Найближче' : 'найближче'}: ${n.p.name}${n.d > FAR_KM ? `, ${n.p.city}` : ''}, ${fmtKm(n.d)}.${more ? ` Ще ${more} ${plural(more, 'місце', 'місця', 'місць')} у списку.` : ''}${accText}`, 9000);
+  else if (n && n.d > FAR_KM) say(`У вашому місті поки немає. Найближче: ${n.p.name}, ${n.p.city}, ${fmtKm(n.d)}.${accText}`, 9000, cfg.order && { text: cfg.order.label, href: cfg.order.url });
   else if (n) say(`Найближче: ${n.p.name}, ${fmtKm(n.d)}.${isMobile() ? ' Потягніть список угору, щоб побачити всі.' : ''}${accText}`, 7000);
   else say(`Поруч нічого не знайшли.${accText}`, 7000);
 }
@@ -880,7 +882,7 @@ async function loadDrinks() {
   try { const j = await (await fetch(`${cfg.editApi}/api/drinks?client=${encodeURIComponent(cfg.id)}`)).json(); if (j.ok) { taps = j.taps || []; sips = j.sips || []; } return j.ok ? j.drinks : []; }
   catch (e) { return []; }
 }
-const drinkCard = d => `<article class="drink" data-id="${esc(d.id)}">
+const drinkCard = d => `<article class="drink" data-id="${esc(d.id)}"${!editOn && placesWith(d) ? ` data-find="${esc(d.id)}"` : ''}>
   ${d.photo ? `<img src="${esc(d.photo)}" alt="" loading="lazy">` : '<div class="nophoto"></div>'}
   <div><h4>${esc(d.title)}</h4>${d.style ? `<span class="tag">${esc(d.style)}</span>` : ''}
   ${d.abv || d.volume ? `<p class="meta">${[d.abv && `Алк. ${esc(d.abv)}`, d.volume && esc(d.volume)].filter(Boolean).join(' <i>|</i> ')}</p>` : ''}
@@ -923,9 +925,10 @@ function tapsBtn(p) {
   const n = new Set(freshTaps(t => t.place === p.id).map(t => t.drink)).size;
   return n ? `<button class="taps" data-taps="${PLACES.indexOf(p)}">${p.type === 'bar' ? 'Що тут ллють' : 'Що тут є'}<i>${n}</i></button>` : '';
 }
+const placesWith = d => new Set(freshTaps(t => t.drink === d.id && PLACES.some(p => p.id === t.place)).map(t => t.place)).size;
 function findBtn(d) {
   if (!cfg.about.taps) return '';
-  const n = new Set(freshTaps(t => t.drink === d.id && PLACES.some(p => p.id === t.place)).map(t => t.place)).size;
+  const n = placesWith(d);
   if (editOn) return `<button class="find" data-where="${esc(d.id)}">Де стоїть<i>${n}</i></button>`;
   return n ? `<button class="find" data-find="${esc(d.id)}">Де знайти<i>${n}</i></button>` : '';
 }
@@ -1023,11 +1026,14 @@ function showOnly(id) {
   onlyEl.hidden = !d; if (d) onlyEl.innerHTML = `${esc(d.title)}<i>×</i>`;
   map.closePopup(); applyFilterToMarkers(); renderList();
   const pts = d ? PLACES.filter(matches).map(p => p.c) : [];
-  if (pts.length) map.flyToBounds(pts, { ...pad(70), maxZoom: 15, duration: .8 });
+  if (!d) { clearTrail(); return; }
+  // одразу найближче місце з цим напоєм: якщо людину вже знайшли – ведемо, якщо ні – питаємо, а поки показуємо всі
+  if (pts.length && me) { setMe(me); return; }
+  if (pts.length) { map.flyToBounds(pts, { ...pad(70), maxZoom: 15, duration: .8 }); say(`«${d.title}»: ${pts.length} ${plural(pts.length, 'місце', 'місця', 'місць')} на карті.`, 7000); locateMe(true); }
 }
 onlyEl.onclick = () => showOnly(null);
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-taps],[data-sip],[data-tapsedit],[data-tapsok],[data-find],[data-where]'); if (!b) return;
+  const b = e.target.closest('[data-taps],[data-sip],[data-tapsedit],[data-tapsok],[data-find],[data-where]'); if (!b || (b.dataset.find && b.closest('.ro'))) return;
   const D = b.dataset;
   if (D.taps) openTaps(PLACES[+D.taps]);
   else if (D.sip) openSip(PLACES[+D.sip]);

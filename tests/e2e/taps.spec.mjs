@@ -38,7 +38,7 @@ test('гость: кнопка только при свежих отметках
   await page.locator('#aboutClose').click();
   await page.locator(isMobile ? '#aboutMini' : '#aboutBtn').click();
   await expect(dlg.locator('.find')).toHaveCount(2); // «Читанки» нигде нет: кнопки нет
-  await dlg.locator('[data-find="d0"]').click();
+  await dlg.locator('.find[data-find="d0"]').click();
   await expect(dlg).toBeHidden(); await expect(page.locator('#only')).toContainText('Вирій');
   await expect.poll(() => page.locator('#list .place').count()).toBe(2);
   await page.locator('#only').click(); await expect(page.locator('#only')).toBeHidden();
@@ -107,4 +107,22 @@ test('гость: «П\'ю тут» работает рядом с баром, �
   expect(sent).toHaveLength(1); expect(sent[0]).toMatchObject({ place: ids[3], drink: 'd1' }); expect(JSON.stringify(sent[0])).not.toMatch(/lat|lng|coord/i);
   await open(page, 3); await page.locator('.pop .taps').click();
   await expect(dlg.locator('.drink h4')).toHaveText(['Довга історія']); await expect(dlg.locator('.tapsnote')).toContainText('За відмітками гостей цієї карти');
+});
+
+test('фільтр за сортом: тап по картці → найближче місце з цим напоєм, решта в списку; без геолокації – усі на карті', async ({ page, context, isMobile }) => {
+  const { ids } = await setup(page); const dlg = page.locator('#aboutDlg'), msg = page.locator(isMobile ? '#toast' : '#status');
+  // без дозволу: показали обидва місця, помилкою не лякаємо
+  await page.evaluate(() => { navigator.geolocation.getCurrentPosition = (ok, no) => setTimeout(() => no({ code: 1 }), 50); });
+  await page.locator(isMobile ? '#aboutMini' : '#aboutBtn').click();
+  await dlg.locator('.drink', { hasText: 'Читанка' }).click(); await expect(dlg).toBeVisible(); // її ніде не відмітили: картка не веде нікуди
+  await dlg.locator('.drink', { hasText: 'Вирій' }).locator('h4').click(); await expect(dlg).toBeHidden();
+  await expect(page.locator('#only')).toContainText('Вирій'); await page.waitForTimeout(400); await expect(msg).toContainText('2 місця'); await expect(msg).not.toContainText('заборонено');
+  await page.locator('#only').click();
+  // з геолокацією: поруч із другою точкою, вона й найближча
+  const c = await page.evaluate(i => __beermap.places[i].c, 1);
+  await page.evaluate(c => { navigator.geolocation.getCurrentPosition = ok => setTimeout(() => ok({ coords: { latitude: c[0] + 0.004, longitude: c[1], accuracy: 20 } }), 50); }, c);
+  await page.locator(isMobile ? '#aboutMini' : '#aboutBtn').click(); await dlg.locator('.drink', { hasText: 'Вирій' }).locator('h4').click();
+  const name = await page.evaluate(() => __beermap.places[1].name);
+  await expect(msg).toContainText('«Вирій» найближче: ' + name); await expect(msg).toContainText('Ще 1 місце');
+  await expect.poll(() => page.locator('#list .place').count()).toBe(2); await expect(page.locator('#list .place').first()).toContainText(name);
 });
