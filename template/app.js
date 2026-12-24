@@ -922,7 +922,7 @@ function findBtn(d) {
 function openTaps(p) {
   const list = freshTaps(t => t.place === p.id), got = new Set(list.map(t => t.drink)); count('taps', p.id);
   document.getElementById('aboutTitle').textContent = p.name;
-  aboutBody.innerHTML = `<p class="atext tapsnote">Оновлено ${agoText(Math.min(...list.map(tapAge)))}. За даними виробника: асортимент міг змінитися.</p>
+  aboutBody.innerHTML = `<p class="atext tapsnote">Оновлено ${agoText(Math.min(...list.map(tapAge)))}. ${esc(cfg.about.tapsNote || 'За даними виробника: асортимент міг змінитися.')}</p>
     <div class="drinks${cfg.about.big ? ' big' : ''} ro">${drinks.filter(d => got.has(d.id)).map(drinkCard).join('')}</div>`;
   if (isMobile()) panel.dataset.open = 'false';
   aboutDlg.showModal();

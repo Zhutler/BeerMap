@@ -1,0 +1,91 @@
+{
+  "name": "Hoppy Hog Family Brewery",
+  "sheetCsvUrl": "https://docs.google.com/spreadsheets/d/1T_z2WIFoz3_mmx04cQpiUTbT31WXSsi8XEnniGEOzwc/export?format=csv",
+  "cloudflareProject": "hoppy-hog-map",
+  "githubPages": true,
+  "countries": [
+    "UKR"
+  ],
+  "texts": {
+    "title": "Hoppy Hog · де налити й купити",
+    "heading": "Де пасеться Hoppy Hog?",
+    "subheading": "Бари та магазини з нашим пивом",
+    "panelLabel": "Де знайти Hoppy Hog",
+    "logoAlt": "Hoppy Hog Family Brewery",
+    "mobileHeading": "Де Кабан?"
+  },
+  "images": {
+    "logo": "logo.png",
+    "near": "near.svg",
+    "me": "me.svg",
+    "trail": "trail.svg",
+    "cluster": "cluster.svg",
+    "markerShop": "marker-shop.svg",
+    "markerBar": "marker-bar.svg",
+    "og": "og.jpg"
+  },
+  "font": {
+    "family": "Montserrat",
+    "googleWeights": [
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "fallback": "'Segoe UI', Roboto, Arial, sans-serif"
+  },
+  "colors": {
+    "cream": "#F3F4EC",
+    "paper": "#FFFFFB",
+    "navy": "#0E1A20",
+    "navy2": "#33434A",
+    "orange": "#5F8A1C",
+    "gold": "#4F7416",
+    "line": "#DDE3CF",
+    "muted": "#66737A"
+  },
+  "basemap": {
+    "background": "#F2F2EA",
+    "water": "#C6DADF",
+    "park": "#DCE6C6",
+    "building": "#E5E4D8",
+    "label": "#33434A"
+  },
+  "marker": {
+    "shape": "cap",
+    "text": "HH",
+    "colors": {
+      "shop": "#0E1A20",
+      "bar": "#5F8A1C"
+    }
+  },
+  "cityOrder": [
+    "Одеса",
+    "Київ",
+    "Львів",
+    "Дніпро"
+  ],
+  "editKeyHash": "f4e8f7a1bcee843ce208864699905eda3fc163b97c9cf34c710caceca9f3e4b0",
+  "logoShape": "free",
+  "about": {
+    "title": "Hoppy Hog Family Brewery",
+    "button": "Наше пиво",
+    "view": "big",
+    "taps": true,
+    "tapsNote": "За відмітками гостей на Untappd: сорти могли змінитися.",
+    "lead": "Сімейна крафтова броварня з Одеси.",
+    "text": "Томатні гозе, десертні стаути, соковиті IPA і фруктові сауери. А в наших барах «У Хмільного Кабана» ще й м'ясо зі смокера.",
+    "facts": [
+      {
+        "icon": "pin",
+        "text": "Одеса"
+      },
+      {
+        "icon": "bottle",
+        "text": "Майже 400 сортів"
+      }
+    ],
+    "drinksTitle": "З нашого корита"
+  }
+}
