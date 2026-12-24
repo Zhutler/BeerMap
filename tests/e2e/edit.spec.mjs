@@ -18,6 +18,8 @@ async function openEdit(page, { key = 'k', check = { ok: true, instant: true } }
   await page.route(`${api}/api/**`, async route => {
     const action = route.request().url().split('/api/')[1];
     const body = JSON.parse(route.request().postData() || '{}');
+    // карта с витриной (about.taps) сразу спрашивает напитки: это не действие владельца
+    if (action.startsWith('drinks')) return route.fulfill({ contentType: 'application/json', body: '{"ok":true,"drinks":[],"taps":[]}', headers: { 'Access-Control-Allow-Origin': '*' } });
     calls.push({ action, body });
     const reply = {
       check: () => check,

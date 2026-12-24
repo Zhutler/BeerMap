@@ -291,7 +291,7 @@ function popupHtml(p) {
       ${tapsBtn(p)}
       ${p.ig ? `<a class="ig" href="https://instagram.com/${encodeURIComponent(p.ig)}" target="_blank" rel="noopener">Instagram</a>` : ''}
       <button class="share" data-share="${esc(p.id)}" aria-label="Поділитися посиланням на ${esc(p.name)}">Поділитися</button>
-    </div>${editOn ? `<button class="rm" data-tel="${PLACES.indexOf(p)}">${p.tel ? 'Змінити телефон' : 'Додати телефон'}</button> <button class="rm" data-hrs="${PLACES.indexOf(p)}">${p.h && p.h.length ? 'Змінити години' : 'Додати години'}</button> ${cfg.about && cfg.about.taps ? `<button class="rm" data-tapsedit="${PLACES.indexOf(p)}">Відмітити пиво</button> ${okBtn(p)} ` : ''}<button class="rm" data-rm="${PLACES.indexOf(p)}">Прибрати з карти</button>` : ''}</div>`;
+    </div>${editOn ? `<button class="rm" data-tel="${PLACES.indexOf(p)}">${p.tel ? 'Змінити телефон' : 'Додати телефон'}</button> <button class="rm" data-hrs="${PLACES.indexOf(p)}">${p.h && p.h.length ? 'Змінити години' : 'Додати години'}</button> ${cfg.about && cfg.about.taps ? `<button class="rm" data-tapsedit="${PLACES.indexOf(p)}">Відмітити напої</button> ${okBtn(p)} ` : ''}<button class="rm" data-rm="${PLACES.indexOf(p)}">Прибрати з карти</button>` : ''}</div>`;
 }
 PLACES.forEach((p, i) => {
   const m = L.marker(p.c, { icon: icon(p.type), title: p.name, keyboard: true }).bindPopup(() => popupHtml(p), { maxWidth: 280 });
@@ -922,7 +922,7 @@ function findBtn(d) {
 function openTaps(p) {
   const list = freshTaps(t => t.place === p.id), got = new Set(list.map(t => t.drink)); count('taps', p.id);
   document.getElementById('aboutTitle').textContent = p.name;
-  aboutBody.innerHTML = `<p class="atext tapsnote">Оновлено ${agoText(Math.min(...list.map(tapAge)))}. За даними пивоварні: асортимент міг змінитися.</p>
+  aboutBody.innerHTML = `<p class="atext tapsnote">Оновлено ${agoText(Math.min(...list.map(tapAge)))}. За даними виробника: асортимент міг змінитися.</p>
     <div class="drinks${cfg.about.big ? ' big' : ''} ro">${drinks.filter(d => got.has(d.id)).map(drinkCard).join('')}</div>`;
   if (isMobile()) panel.dataset.open = 'false';
   aboutDlg.showModal();
@@ -933,7 +933,7 @@ const TAPS_ASK = 14;
 const oldest = p => Math.max(-1, ...taps.filter(t => t.place === p.id).map(tapAge));
 function okBtn(p) {
   const n = oldest(p);
-  return n < 0 ? '' : n === 0 ? '<span class="okd">✓ Пиво актуальне</span>' : `<button class="rm okb" data-tapsok="${PLACES.indexOf(p)}">✓ Усе актуально</button>`;
+  return n < 0 ? '' : n === 0 ? '<span class="okd">✓ Актуально сьогодні</span>' : `<button class="rm okb" data-tapsok="${PLACES.indexOf(p)}">✓ Усе актуально</button>`;
 }
 async function confirmTaps(list) {
   const r = await api('taps', { confirm: list.map(p => p.id) });
@@ -962,8 +962,8 @@ function editTaps({ p, d, then }) {
   document.getElementById('aboutTitle').textContent = p ? p.name : d.title;
   const pick = (id, html, cls) => `<button type="button" class="pick ${cls}" data-pick="${esc(id)}" aria-pressed="${on.has(id)}">${html}</button>`;
   const cities = {}; if (d) PLACES.filter(x => !removed.has(x)).forEach(x => (cities[x.city] ??= []).push(x));
-  aboutBody.innerHTML = `<p class="atext tapsnote">${p ? 'Торкніться пива, яке зараз тут є.' : 'Торкніться місць, де зараз є це пиво.'} Гості бачать відмітки три тижні, збереження оновлює дату.</p>
-    ${p ? (drinks.length ? `<div class="picks">${drinks.map(x => pick(x.id, `${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy">` : ''}<b>${esc(x.title)}</b>`, 'btl')).join('')}</div>` : '<p class="hint">Спершу додайте пиво у вітрину.</p>')
+  aboutBody.innerHTML = `<p class="atext tapsnote">${p ? 'Торкніться того, що зараз тут є.' : 'Торкніться місць, де це зараз є.'} Гості бачать відмітки три тижні, збереження оновлює дату.</p>
+    ${p ? (drinks.length ? `<div class="picks">${drinks.map(x => pick(x.id, `${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy">` : ''}<b>${esc(x.title)}</b>`, 'btl')).join('')}</div>` : '<p class="hint">Спершу додайте напої у вітрину.</p>')
       : Object.entries(cities).map(([c, xs]) => `<h3 class="pcity">${esc(c)}</h3><div class="plist">${xs.map(x => pick(x.id, `<b>${esc(x.name)}</b><small>${esc(shortStreet(x.street))}, ${esc(x.house)}</small>`, 'plc')).join('')}</div>`).join('')}
     <div class="tapsave"><button type="button" class="primary" id="tapSave">Зберегти</button></div>`;
   aboutBody.scrollTop = 0;
