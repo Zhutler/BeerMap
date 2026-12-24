@@ -17,7 +17,7 @@ async function setup(page, url = `/${ID}/`) {
   const sent = []; let taps = [{ place: ids[0], drink: 'd0', at: ago(3) }, { place: ids[0], drink: 'd1', at: ago(5) }, { place: ids[1], drink: 'd0', at: ago(1) }, { place: ids[2], drink: 'd0', at: ago(40) }];
   await page.route(`${api}/api/**`, async route => {
     const action = route.request().url().split('/api/')[1].split('?')[0], body = JSON.parse(route.request().postData() || '{}');
-    if (action === 'taps') { sent.push(body); taps = body.place ? [...taps.filter(t => t.place !== body.place), ...body.drinks.map(d => ({ place: body.place, drink: d, at: ago(0) }))] : [...taps.filter(t => t.drink !== body.drink), ...body.places.map(p => ({ place: p, drink: body.drink, at: ago(0) }))]; }
+    if (action === 'taps') { sent.push(body); taps = body.confirm ? taps.map(t => body.confirm.includes(t.place) ? { ...t, at: ago(0) } : t) : body.place ? [...taps.filter(t => t.place !== body.place), ...body.drinks.map(d => ({ place: body.place, drink: d, at: ago(0) }))] : [...taps.filter(t => t.drink !== body.drink), ...body.places.map(p => ({ place: p, drink: body.drink, at: ago(0) }))]; }
     await route.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(action === 'drinks' ? { ok: true, drinks: DRINKS, taps } : { ok: true, instant: true, taps }) });
   });
   const loaded = page.waitForResponse(r => r.url().includes('/api/drinks'));
@@ -46,6 +46,9 @@ test('гость: кнопка только при свежих отметках
 
 test('владелец: отмечает пиво в точке и точки для пива', async ({ page, isMobile }) => {
   const { ids, sent } = await setup(page, `/${ID}/?edit=k`);
+  // отметке 40 дней: карта сама спрашивает, «Ні» ведёт к выбору пива
+  const dlg = page.locator('#aboutDlg'); await expect(dlg).toContainText('Ще актуально?'); await expect(dlg.locator('.ask')).toHaveCount(1);
+  await page.locator('#aboutClose').click();
   await open(page, 0); await page.locator('.pop [data-tapsedit]').click();
   await expect(page.locator('.pick[aria-pressed="true"]')).toHaveCount(2);
   await page.locator('[data-pick="d2"]').click(); await page.locator('[data-pick="d0"]').click(); await page.locator('#tapSave').click();
@@ -55,4 +58,17 @@ test('владелец: отмечает пиво в точке и точки д
   await expect(page.locator('.pick[aria-pressed="true"]')).toHaveCount(1);
   await page.locator(`[data-pick="${ids[3]}"]`).click(); await page.locator('#tapSave').click();
   await expect(page.locator('#aboutDlg')).toBeHidden(); expect(sent[1].places.sort()).toEqual([ids[0], ids[3]].sort());
+});
+
+test('владелец: «Ще актуально?» Так / Ні и «Усе актуально» в карточке', async ({ page }) => {
+  const { ids, sent } = await setup(page, `/${ID}/?edit=k`);
+  const dlg = page.locator('#aboutDlg'); await expect(dlg.locator('.ask')).toHaveCount(1);
+  await dlg.locator('[data-no]').click(); await expect(dlg.locator('.pick[aria-pressed="true"]')).toHaveCount(1); // «Ні»: поправить список
+  await page.locator('#aboutClose').click();
+  await page.reload(); await page.waitForFunction(() => window.__beermap);
+  await dlg.locator('[data-yes]').click(); await expect(dlg).toBeHidden();
+  expect(sent).toEqual([expect.objectContaining({ confirm: [ids[2]] })]);
+  await page.waitForTimeout(800); await open(page, 0);
+  await page.locator('.pop [data-tapsok]').click(); await expect.poll(() => sent.length).toBe(2); expect(sent[1].confirm).toEqual([ids[0]]);
+  await open(page, 0); await expect(page.locator('.pop .okd')).toBeVisible(); await expect(page.locator('.pop [data-tapsok]')).toHaveCount(0);
 });

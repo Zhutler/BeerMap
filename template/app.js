@@ -291,7 +291,7 @@ function popupHtml(p) {
       ${tapsBtn(p)}
       ${p.ig ? `<a class="ig" href="https://instagram.com/${encodeURIComponent(p.ig)}" target="_blank" rel="noopener">Instagram</a>` : ''}
       <button class="share" data-share="${esc(p.id)}" aria-label="Поділитися посиланням на ${esc(p.name)}">Поділитися</button>
-    </div>${editOn ? `<button class="rm" data-tel="${PLACES.indexOf(p)}">${p.tel ? 'Змінити телефон' : 'Додати телефон'}</button> <button class="rm" data-hrs="${PLACES.indexOf(p)}">${p.h && p.h.length ? 'Змінити години' : 'Додати години'}</button> ${cfg.about && cfg.about.taps ? `<button class="rm" data-tapsedit="${PLACES.indexOf(p)}">Відмітити пиво</button> ` : ''}<button class="rm" data-rm="${PLACES.indexOf(p)}">Прибрати з карти</button>` : ''}</div>`;
+    </div>${editOn ? `<button class="rm" data-tel="${PLACES.indexOf(p)}">${p.tel ? 'Змінити телефон' : 'Додати телефон'}</button> <button class="rm" data-hrs="${PLACES.indexOf(p)}">${p.h && p.h.length ? 'Змінити години' : 'Додати години'}</button> ${cfg.about && cfg.about.taps ? `<button class="rm" data-tapsedit="${PLACES.indexOf(p)}">Відмітити пиво</button> ${okBtn(p)} ` : ''}<button class="rm" data-rm="${PLACES.indexOf(p)}">Прибрати з карти</button>` : ''}</div>`;
 }
 PLACES.forEach((p, i) => {
   const m = L.marker(p.c, { icon: icon(p.type), title: p.name, keyboard: true }).bindPopup(() => popupHtml(p), { maxWidth: 280 });
@@ -861,6 +861,7 @@ if (EDIT_KEY && cfg.editApi) {
     if (r.stats) ['statsBtn', 'fabStats'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = openStats; });
     const eb = document.getElementById('embedBtn'); eb.hidden = false; eb.onclick = openEmbed;
     if (cfg.about) { const db = document.getElementById('drinkBtn'); db.hidden = false; db.onclick = () => openAbout(true); }
+    tapsReady();
   });
 } else if (EDIT_KEY) say('Редагування поки недоступне.', 7000);
 
@@ -873,6 +874,7 @@ const ICONS = {
 };
 const factIcon = k => `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k] || ''}</svg>`;
 let drinks = null;
+function tapsReady() { if (editOn && drinks && cfg.about && cfg.about.taps && !aboutDlg.open && !document.querySelector('dialog[open]')) askTaps(); } // питаємо, коли є і ключ, і відмітки
 async function loadDrinks() {
   if (!cfg.editApi) return [];
   try { const j = await (await fetch(`${cfg.editApi}/api/drinks?client=${encodeURIComponent(cfg.id)}`)).json(); if (j.ok) taps = j.taps || []; return j.ok ? j.drinks : []; }
@@ -925,8 +927,37 @@ function openTaps(p) {
   if (isMobile()) panel.dataset.open = 'false';
   aboutDlg.showModal();
 }
+/* Власник підтверджує, що нічого не змінилось: у картці однією кнопкою, а давні відмітки (два тижні, за тиждень до того,
+   як вони зникнуть у гостей) карта сама питає при вході: «Ще актуально?» Так / Ні. */
+const TAPS_ASK = 14;
+const oldest = p => Math.max(-1, ...taps.filter(t => t.place === p.id).map(tapAge));
+function okBtn(p) {
+  const n = oldest(p);
+  return n < 0 ? '' : n === 0 ? '<span class="okd">✓ Пиво актуальне</span>' : `<button class="rm okb" data-tapsok="${PLACES.indexOf(p)}">✓ Усе актуально</button>`;
+}
+async function confirmTaps(list) {
+  const r = await api('taps', { confirm: list.map(p => p.id) });
+  if (r.ok) taps = r.taps; else say(r.error, 9000);
+  return r.ok;
+}
+const staleTaps = () => PLACES.filter(p => !removed.has(p) && oldest(p) >= TAPS_ASK).sort((a, b) => oldest(b) - oldest(a));
+function askTaps() {
+  const list = staleTaps();
+  if (!list.length) { if (aboutDlg.open) { aboutDlg.close(); say('Дякуємо, все підтверджено!', 5000); } return; }
+  document.getElementById('aboutTitle').textContent = 'Ще актуально?';
+  const names = p => drinks.filter(d => taps.some(t => t.place === p.id && t.drink === d.id)).map(d => esc(d.title)).join(', ');
+  aboutBody.innerHTML = `<p class="atext tapsnote">Ці відмітки давно не оновлювали. Через три тижні гості перестають їх бачити.</p>
+    <div class="asks">${list.map(p => `<div class="ask"><div><b>${esc(p.name)}</b><small>${esc(p.city)}, ${esc(shortStreet(p.street))}, ${esc(p.house)} · ${agoText(oldest(p))}</small><p>${names(p)}</p></div>
+      <div class="yn"><button type="button" data-yes="${PLACES.indexOf(p)}">Так</button><button type="button" data-no="${PLACES.indexOf(p)}">Ні</button></div></div>`).join('')}</div>
+    ${list.length > 1 ? '<div class="tapsave"><button type="button" class="primary" id="askAll">Усе актуально</button></div>' : ''}`;
+  const go = async (b, ps) => { aboutBody.querySelectorAll('button').forEach(x => x.disabled = true); b.textContent = '…'; await confirmTaps(ps); askTaps(); };
+  aboutBody.querySelectorAll('[data-yes]').forEach(b => b.onclick = () => go(b, [PLACES[+b.dataset.yes]]));
+  aboutBody.querySelectorAll('[data-no]').forEach(b => b.onclick = () => editTaps({ p: PLACES[+b.dataset.no], then: askTaps }));
+  const all = document.getElementById('askAll'); if (all) all.onclick = () => go(all, list);
+  if (!aboutDlg.open) aboutDlg.showModal();
+}
 /** Власник: тапом відмічає пляшки в точці або точки для пляшки */
-function editTaps({ p, d }) {
+function editTaps({ p, d, then }) {
   const on = new Set(taps.filter(t => p ? t.place === p.id : t.drink === d.id).map(t => p ? t.drink : t.place));
   document.getElementById('aboutTitle').textContent = p ? p.name : d.title;
   const pick = (id, html, cls) => `<button type="button" class="pick ${cls}" data-pick="${esc(id)}" aria-pressed="${on.has(id)}">${html}</button>`;
@@ -942,7 +973,7 @@ function editTaps({ p, d }) {
     save.disabled = true; save.textContent = 'Зберігаємо…';
     const r = await api('taps', p ? { place: p.id, drinks: [...on] } : { drink: d.id, places: [...on] });
     if (!r.ok) { save.disabled = false; save.textContent = 'Зберегти'; save.insertAdjacentHTML('beforebegin', `<p class="err">${esc(r.error)}</p>`); return; }
-    taps = r.taps; aboutDlg.close(); map.closePopup(); say('Збережено: гості вже бачать.', 5000);
+    taps = r.taps; if (then) return then(); aboutDlg.close(); map.closePopup(); say('Збережено: гості вже бачать.', 5000);
   };
   if (!aboutDlg.open) aboutDlg.showModal();
 }
@@ -956,10 +987,11 @@ function showOnly(id) {
 }
 onlyEl.onclick = () => showOnly(null);
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-taps],[data-tapsedit],[data-find],[data-where]'); if (!b) return;
+  const b = e.target.closest('[data-taps],[data-tapsedit],[data-tapsok],[data-find],[data-where]'); if (!b) return;
   const D = b.dataset;
   if (D.taps) openTaps(PLACES[+D.taps]);
   else if (D.tapsedit) editTaps({ p: PLACES[+D.tapsedit] });
+  else if (D.tapsok) { b.disabled = true; confirmTaps([PLACES[+D.tapsok]]).then(ok => { b.disabled = false; if (ok) { map.closePopup(); say('Підтверджено: дата оновлена.', 5000); } }); }
   else if (D.where) editTaps({ d: drinks.find(x => x.id === D.where) });
   else { aboutDlg.close(); showOnly(D.find); }
 });
@@ -1017,7 +1049,7 @@ aboutBody.addEventListener('click', async e => {
 });
 document.getElementById('aboutClose').onclick = () => aboutDlg.close();
 aboutDlg.addEventListener('click', e => { if (e.target === aboutDlg) aboutDlg.close(); }); // клік повз вікно закриває
-if (cfg.about && cfg.about.taps) loadDrinks().then(d => { drinks = d; }); // відмітки потрібні ще до відкриття вітрини: кнопка в картці
+if (cfg.about && cfg.about.taps) loadDrinks().then(d => { drinks = d; tapsReady(); }); // відмітки потрібні ще до відкриття вітрини: кнопка в картці
 if (cfg.about) ['aboutBtn', 'aboutMini'].forEach(id => {
   const b = document.getElementById(id); b.hidden = false; b.onclick = () => openAbout();
   if (cfg.about.button) { b.textContent = cfg.about.button; b.removeAttribute('aria-label'); b.classList.add('labeled'); } // «Наше пиво» помітніше за кружок ⓘ

@@ -90,10 +90,14 @@ test('«Що тут є»: отметки по точке и по напитку,
     db.prepare("UPDATE taps SET at = '2020-01-01'").run();
     const again = await (await post('taps', { ...me, place: 'bar-2', drinks: [a] })).json();
     assert.notEqual(again.taps.find(t => t.place === 'bar-2').at, '2020-01-01', 'сохранили ещё раз: дата свежая');
+    db.prepare("UPDATE taps SET at = '2020-01-01'").run();
+    const conf = (await (await post('taps', { ...me, confirm: ['bar-1', 'нема'] })).json()).taps;
+    assert.equal(conf.length, 3, 'состав не меняется');
+    assert.deepEqual(conf.filter(t => t.at !== '2020-01-01').map(t => t.place), ['bar-1'], 'дата обновилась только у подтверждённой');
     await post('taps', { ...me, place: 'bar-2', drinks: [] });
     await post('drink-remove', { ...me, id: b });
     assert.deepEqual(await taps(), ['bar-3:a']);
-    for (const bad of [{}, { place: 5 }, { place: 'Ж' }, { drink: alien, places: ['bar-1'] }]) assert.equal((await post('taps', { ...me, ...bad })).status, 422, JSON.stringify(bad));
+    for (const bad of [{}, { confirm: [] }, { confirm: 'bar-1' }, { place: 5 }, { place: 'Ж' }, { drink: alien, places: ['bar-1'] }]) assert.equal((await post('taps', { ...me, ...bad })).status, 422, JSON.stringify(bad));
     await post('admin/set', { adminKey: 'boss', client: 'test-drinks', status: 'frozen' });
     assert.equal((await post('taps', { ...me, place: 'bar-1', drinks: [a] })).status, 402);
   } finally { restore(); }
