@@ -91,7 +91,7 @@ test('відмітки з Untappd: тільки де власник мовчит
   await expect(dlg.locator('.drink h4')).toHaveText(['Вирій']); await expect(dlg.locator('.tapsnote a')).toHaveAttribute('href', 'https://untappd.com/Test');
   await page.locator('#aboutClose').click();
   await open(page, 0); await page.locator('.pop .taps').click(); // тут отметил сам владелец: его список главнее
-  await expect(dlg.locator('.drink h4')).toHaveText(['Вирій', 'Довга історія']); await expect(dlg.locator('.tapsnote')).toContainText('За даними виробника');
+  await expect(dlg.locator('.drink h4')).toHaveText(['Вирій', 'Довга історія']); await expect(dlg.locator('.tapsnote')).toContainText('За даними виробника й закладу');
 });
 
 test('гость: «П\'ю тут» работает рядом с баром, издалека – нет; координаты никуда не уходят', async ({ page, context }) => {

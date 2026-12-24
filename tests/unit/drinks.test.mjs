@@ -122,3 +122,28 @@ test('«П\'ю тут»: без ключа, только напитки карт
     db.prepare("UPDATE sips SET day = '2020-01-01'").run(); assert.deepEqual(await list(), []);
   } finally { restore(); }
 });
+
+test('ссылка для бара: меняет только свою точку, новая выключает старую, без ключа владельца не создать, заморожен – нельзя', async () => {
+  const { post, get, db, restore } = await setup();
+  try {
+    const me = { client: 'test-drinks', key: 'k1' }, a = (await (await post('drink-add', { ...me, title: 'Вирій' })).json()).drink.id, b = (await (await post('drink-add', { ...me, title: 'Читанка' })).json()).drink.id;
+    const taps = async () => (await (await get('drinks?client=test-drinks')).json()).taps.map(t => `${t.place}:${t.drink === a ? 'a' : 'b'}`).sort();
+    await post('taps', { ...me, place: 'bar-2', drinks: [a] });
+    assert.equal((await post('bar-link', { client: 'test-drinks', key: 'nope', place: 'bar-1' })).status, 403);
+    assert.equal((await post('bar-link', { ...me, place: "x'" })).status, 422);
+    const { token } = await (await post('bar-link', { ...me, place: 'bar-1' })).json(), bar = (body, t = token) => post('bar', { client: 'test-drinks', bar: t, ...body });
+    assert.match(token, /^[0-9a-f]{24}$/); assert.doesNotMatch(JSON.stringify(db.prepare('SELECT * FROM bar_links').all()), new RegExp(token), 'в базе только хеш');
+    assert.equal((await (await bar({})).json()).place, 'bar-1');
+    assert.equal((await bar({ place: 'bar-2', drink: b, places: ['bar-2'], drinks: [a, b] })).status, 200); // пробует чужой бар
+    assert.deepEqual(await taps(), ['bar-1:a', 'bar-1:b', 'bar-2:a'], 'чужая точка не изменилась');
+    for (const act of ['taps', 'drink-remove', 'bar-link', 'stats', 'remove']) assert.equal((await post(act, { client: 'test-drinks', key: token, bar: token, place: 'bar-2', drinks: [], id: a })).status, 403, act);
+    assert.equal((await post('bar', { client: 'other', bar: token })).status, 404);
+    assert.deepEqual((await (await post('bar-links', me)).json()).places, ['bar-1']);
+    const t2 = (await (await post('bar-link', { ...me, place: 'bar-1' })).json()).token;
+    assert.equal((await bar({ drinks: [] })).status, 403, 'старая ссылка не работает'); assert.equal((await bar({ drinks: [b] }, t2)).status, 200);
+    assert.deepEqual(await taps(), ['bar-1:b', 'bar-2:a']);
+    await post('admin/set', { adminKey: 'boss', client: 'test-drinks', status: 'frozen' }); assert.equal((await bar({ drinks: [a] }, t2)).status, 402);
+    await post('admin/set', { adminKey: 'boss', client: 'test-drinks', status: 'active' });
+    await post('bar-link', { ...me, place: 'bar-1', remove: true }); assert.equal((await bar({}, t2)).status, 403, 'выключена');
+  } finally { restore(); }
+});

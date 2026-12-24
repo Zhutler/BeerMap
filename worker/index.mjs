@@ -21,6 +21,8 @@
 // POST /api/drink-remove { client, key, id } → { ok }
 // POST /api/taps { client, key, place, drinks: [id] } или { client, key, drink, places: [id точки] }, или { client, key, confirm: [id точки] } (состав тот же, свежая дата) → { ok, taps } («Що тут є», worker/taps.mjs)
 // POST /api/sip { client, place, drink } (гость, без ключа) → { ok, sips } («П'ю тут», worker/sips.mjs)
+// POST /api/bar-link { client, key, place, remove? } → { ok, token } (владелец: ссылка ?bar= для бара) · POST /api/bar-links → { ok, places }
+// POST /api/bar  { client, bar } → { ok, place }; { client, bar, drinks: [id] } → { ok, taps } (бармен, только своя точка; worker/bars.mjs)
 // GET  /api/frozen                            → { ok, frozen: [id] } (ночная сборка их пропускает)
 // POST /api/admin/list { adminKey }           → { ok, clients: [{ id, name, draft, status, changed, note, opens30 }] }
 // POST /api/admin/set  { adminKey, client, status: active|frozen, note? } → { ok }
@@ -39,6 +41,7 @@ import { addressFromPlace, addressRow, sameAddress } from './address.mjs';
 import { listDrinks, addDrink, removeDrink, drinkPhoto } from './drinks.mjs';
 import { listTaps, setTaps } from './taps.mjs';
 import { listSips, addSip, dropSips } from './sips.mjs';
+import { makeBarLink, barLinks, barPlace } from './bars.mjs';
 import { getStatus, setStatus, listBilling, frozenClients, opensByClient, STATUSES } from './billing.mjs';
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
@@ -139,6 +142,19 @@ export async function handle(request, env) {
   if (path === '/api/hit') { // посетители карты: без ключа, ответ не нужен
     try { if (env.STATS) await recordHit(env.STATS, body.client, body); } catch (e) { console.error(e); }
     return new Response(null, { status: 204, headers: CORS });
+  }
+  if (path === '/api/bar') {
+    if (!env.STATS || !client.about?.taps) return fail('На цій карті відміток немає.', 404);
+    try {
+      const place = await barPlace(env.STATS, body.client, body.bar);
+      if (!place) return fail('Посилання для бару більше не діє. Попросіть у пивоварні нове.', 403);
+      if (await getStatus(env.STATS, body.client) === 'frozen') return fail('Пивоварня тимчасово не оновлює карту.', 402);
+      if (body.drinks == null) return json({ ok: true, place });
+      const r = await setTaps(env.STATS, body.client, { place, drinks: body.drinks });
+      if (r.error) return fail(r.error, 422);
+      await dropSips(env.STATS, body.client, { place });
+      return json({ ok: true, place, ...r });
+    } catch (e) { console.error(e); return fail('Не вдалося зберегти. Спробуйте ще раз.', 500); }
   }
   if (path === '/api/sip') {
     if (!env.STATS || !client.about?.taps || client.about.guests === false) return fail('На цій карті відміток немає.', 404);
@@ -316,6 +332,12 @@ export async function handle(request, env) {
         if (body.confirm == null) await dropSips(env.STATS, body.client, body);
         return json({ ok: true, ...r });
       }
+      case '/api/bar-link': {
+        if (!env.STATS) return fail('База не підключена.', 503);
+        const r = await makeBarLink(env.STATS, body.client, body.place, body.remove === true);
+        return r.error ? fail(r.error, 422) : json({ ok: true, ...r });
+      }
+      case '/api/bar-links': return json({ ok: true, places: env.STATS ? await barLinks(env.STATS, body.client) : [] });
       case '/api/drink-remove': {
         if (!env.STATS) return fail('База не підключена.', 503);
         return await removeDrink(env.STATS, body.client, body.id) ? json({ ok: true }) : fail('Цього напою вже немає.', 404);
