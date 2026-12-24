@@ -298,6 +298,9 @@ img.cap{width:38px;height:38px;display:block}
 .drinks.big .drink h4{font-family:var(--font-head);font-size:18px}
 /* «Що тут є» (about.taps): кнопка в картці, «Де знайти» у вітрині, відмітки власника */
 .pop button.taps{background:var(--navy);color:var(--cream);border:0;border-radius:999px;padding:8px 13px;font:800 13px var(--font);cursor:pointer}
+.pop button.sip{border:2px solid var(--orange);background:#fff;color:var(--navy);border-radius:999px;padding:7px 13px;font:800 13px var(--font);cursor:pointer}
+.sips .pick.btl{opacity:1}.sips .pick.btl:disabled:not([aria-busy]){opacity:.5}
+.pick.btl[aria-busy="true"]{opacity:1;border-color:var(--orange);animation:sip .7s ease-in-out infinite alternate}@keyframes sip{to{transform:scale(1.04)}}
 .taps i,.find i{font-style:normal;margin-left:7px;opacity:.75}
 .drink .find{margin-top:10px;border:0;border-radius:999px;background:var(--navy);color:var(--cream);padding:8px 14px;font:800 13px var(--font);cursor:pointer}
 .ro .find,.ro .del{display:none}

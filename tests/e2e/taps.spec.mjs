@@ -14,11 +14,12 @@ async function setup(page, url = `/${ID}/`) {
   await page.goto(`/${ID}/`); await page.waitForFunction(() => window.__beermap);
   const { api, ids } = await page.evaluate(() => ({ api: JSON.parse(document.getElementById('map-data').textContent).cfg.editApi, ids: __beermap.places.map(p => p.id) }));
   test.skip(!api, 'сборка без BEERMAP_EDIT_API');
-  const sent = []; let taps = [{ place: ids[0], drink: 'd0', at: ago(3) }, { place: ids[0], drink: 'd1', at: ago(5) }, { place: ids[1], drink: 'd0', at: ago(1) }, { place: ids[2], drink: 'd0', at: ago(40) }];
+  const sent = []; let sips = []; let taps = [{ place: ids[0], drink: 'd0', at: ago(3) }, { place: ids[0], drink: 'd1', at: ago(5) }, { place: ids[1], drink: 'd0', at: ago(1) }, { place: ids[2], drink: 'd0', at: ago(40) }];
   await page.route(`${api}/api/**`, async route => {
     const action = route.request().url().split('/api/')[1].split('?')[0], body = JSON.parse(route.request().postData() || '{}');
     if (action === 'taps') { sent.push(body); taps = body.confirm ? taps.map(t => body.confirm.includes(t.place) ? { ...t, at: ago(0) } : t) : body.place ? [...taps.filter(t => t.place !== body.place), ...body.drinks.map(d => ({ place: body.place, drink: d, at: ago(0) }))] : [...taps.filter(t => t.drink !== body.drink), ...body.places.map(p => ({ place: p, drink: body.drink, at: ago(0) }))]; }
-    await route.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(action === 'drinks' ? { ok: true, drinks: DRINKS, taps } : { ok: true, instant: true, taps }) });
+    if (action === 'sip') { sent.push(body); sips = [...sips, { place: body.place, drink: body.drink, at: ago(0), n: 1 }]; }
+    await route.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(action === 'sip' ? { ok: true, sips } : action === 'drinks' ? { ok: true, drinks: DRINKS, taps, sips } : { ok: true, instant: true, taps }) });
   });
   const loaded = page.waitForResponse(r => r.url().includes('/api/drinks'));
   await page.goto(url); await page.waitForFunction(() => window.__beermap); await loaded; await page.waitForTimeout(1200);
@@ -91,4 +92,19 @@ test('відмітки з Untappd: тільки де власник мовчит
   await page.locator('#aboutClose').click();
   await open(page, 0); await page.locator('.pop .taps').click(); // тут отметил сам владелец: его список главнее
   await expect(dlg.locator('.drink h4')).toHaveText(['Вирій', 'Довга історія']); await expect(dlg.locator('.tapsnote')).toContainText('За даними виробника');
+});
+
+test('гость: «П\'ю тут» работает рядом с баром, издалека – нет; координаты никуда не уходят', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation']);
+  const { ids, sent } = await setup(page); const dlg = page.locator('#aboutDlg');
+  const at = await page.evaluate(() => __beermap.places[3].c);
+  await context.setGeolocation({ latitude: at[0] + 0.05, longitude: at[1], accuracy: 20 }); // 5 км
+  await open(page, 3); await expect(page.locator('.pop .taps')).toHaveCount(0);
+  await page.locator('.pop .sip').click(); await dlg.locator('[data-pick="d1"]').click();
+  await expect(dlg.locator('#sipMsg')).toContainText('ви не тут'); expect(sent).toEqual([]);
+  await context.setGeolocation({ latitude: at[0] + 0.001, longitude: at[1], accuracy: 20 });
+  await dlg.locator('[data-pick="d1"]').click(); await expect(dlg).toBeHidden({ timeout: 15000 });
+  expect(sent).toHaveLength(1); expect(sent[0]).toMatchObject({ place: ids[3], drink: 'd1' }); expect(JSON.stringify(sent[0])).not.toMatch(/lat|lng|coord/i);
+  await open(page, 3); await page.locator('.pop .taps').click();
+  await expect(dlg.locator('.drink h4')).toHaveText(['Довга історія']); await expect(dlg.locator('.tapsnote')).toContainText('За відмітками гостей цієї карти');
 });
