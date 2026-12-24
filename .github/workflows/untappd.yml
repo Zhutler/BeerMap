@@ -1,0 +1,42 @@
+# «Що тут ллють»: раз в две недели обновляем отметки гостей с Untappd (build/untappd.mjs) и пересобираем только эти карты.
+name: Отметки с Untappd
+
+on:
+  schedule:
+    - cron: '23 4 1,15 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write   # закоммитить data/untappd
+  actions: write    # запустить сборку карт
+
+concurrency:
+  group: untappd
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      # Не ответили по одному клиенту: у него остаются прошлые данные, остальные обновляются, а в конце задача красная
+      - id: run
+        run: node build/untappd.mjs || echo "failed=1" >> "$GITHUB_OUTPUT"
+      - name: Сохранить и пересобрать карты
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add data/untappd
+          clients=$(git diff --cached --name-only -- data/untappd | sed -n 's#^data/untappd/\(.*\)\.json$#\1#p' | grep -vx venues | paste -sd' ' -)
+          if git diff --cached --quiet; then echo "Ничего не изменилось"; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Отметки с Untappd: $(date -u +%F)"
+          git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"
+          if [ -n "$clients" ]; then gh workflow run build-deploy.yml --ref "${GITHUB_REF_NAME}" -f client="$clients"; fi
+      - if: steps.run.outputs.failed == '1'
+        run: echo "::warning::Untappd ответил не по всем картам, там остались прошлые отметки"; exit 1

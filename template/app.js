@@ -288,7 +288,7 @@ function popupHtml(p) {
     <div class="acts">
       <a class="go" data-id="${esc(p.id)}" href="${esc(routeUrl(p))}" target="_blank" rel="noopener">Прокласти маршрут</a>
       ${p.tel ? `<a class="call" data-id="${esc(p.id)}" href="tel:${esc(p.tel)}">${esc(cfg.phoneLabel)}<small>${esc(telText(p.tel))}</small></a>` : ''}
-      ${tapsBtn(p)}
+      ${tapsBtn(p)}${sipBtn(p)}
       ${p.ig ? `<a class="ig" href="https://instagram.com/${encodeURIComponent(p.ig)}" target="_blank" rel="noopener">Instagram</a>` : ''}
       <button class="share" data-share="${esc(p.id)}" aria-label="Поділитися посиланням на ${esc(p.name)}">Поділитися</button>
     </div>${editOn ? `<button class="rm" data-tel="${PLACES.indexOf(p)}">${p.tel ? 'Змінити телефон' : 'Додати телефон'}</button> <button class="rm" data-hrs="${PLACES.indexOf(p)}">${p.h && p.h.length ? 'Змінити години' : 'Додати години'}</button> ${cfg.about && cfg.about.taps ? `<button class="rm" data-tapsedit="${PLACES.indexOf(p)}">Відмітити напої</button> ${okBtn(p)} ` : ''}<button class="rm" data-rm="${PLACES.indexOf(p)}">Прибрати з карти</button>` : ''}</div>`;
@@ -444,12 +444,12 @@ const nearBtn = document.getElementById('near'), fab = document.getElementById('
 // Два запити одразу: швидкий (Wi-Fi/вишки або свіжа точка до 5 хв, зазвичай < 1 с) і точний (GPS, буває 15–30 с).
 // Показуємо першу відповідь, точну – тихо доуточнюємо (камера не стрибає, якщо найближчий заклад той самий).
 let geoRun = 0;
-function locateMe() {
-  count('near');
-  if (!navigator.geolocation) { say('Браузер не вміє визначати місцезнаходження.'); return; }
+function locateMe(quiet) { // quiet: шукаємо для «Де знайти». Не вийшло – просто лишаємо всі місця на карті
+  quiet = quiet === true; if (!quiet) count('near');
+  if (!navigator.geolocation) { if (!quiet) say('Браузер не вміє визначати місцезнаходження.'); return; }
   const run = ++geoRun; let got = null, fails = 0, denied = false;
   const busy = on => [nearBtn, fab].forEach(b => on ? b.setAttribute('aria-busy', 'true') : b.removeAttribute('aria-busy'));
-  busy(true); say('Шукаємо вас…', 15000);
+  busy(true); if (!quiet) say('Шукаємо вас…', 15000);
   const ok = (pos, precise) => {
     if (run !== geoRun) return;
     const ll = [pos.coords.latitude, pos.coords.longitude], acc = pos.coords.accuracy || 0;
@@ -464,7 +464,7 @@ function locateMe() {
     if (run !== geoRun) return;
     if (err && err.code === 1) denied = true;
     if (++fails < 2 || got) return;
-    busy(false);
+    busy(false); if (quiet) return;
     say((denied ? 'Доступ до геолокації заборонено.' : 'Не вдалося визначити місцезнаходження.') + ' Перевірте дозвіл на геолокацію в браузері.', 7000);
   };
   navigator.geolocation.getCurrentPosition(p => ok(p, false), fail, { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 });
@@ -519,7 +519,9 @@ function setMe(ll, acc = 0) {
   const accText = acc > 800 ? ` Місце визначено приблизно (±${fmtKm(acc / 1000)}).` : '';
   const FAR_KM = 50; // далі: у місті людини точок немає, кажемо це прямо
   // далеко й є доставка: одразу пропонуємо замовити (cfg.order: магазин або застосунок клієнта)
-  if (n && n.d > FAR_KM) say(`У вашому місті поки немає. Найближче: ${n.p.name}, ${n.p.city}, ${fmtKm(n.d)}.${accText}`, 9000, cfg.order && { text: cfg.order.label, href: cfg.order.url });
+  const drink = onlyDrink && drinks && drinks.find(d => d.id === onlyDrink), more = sorted.length - 1;
+  if (n && drink) say(`«${drink.title}» ${n.d > FAR_KM ? 'у вашому місті поки не відмічали. Найближче' : 'найближче'}: ${n.p.name}${n.d > FAR_KM ? `, ${n.p.city}` : ''}, ${fmtKm(n.d)}.${more ? ` Ще ${more} ${plural(more, 'місце', 'місця', 'місць')} у списку.` : ''}${accText}`, 9000);
+  else if (n && n.d > FAR_KM) say(`У вашому місті поки немає. Найближче: ${n.p.name}, ${n.p.city}, ${fmtKm(n.d)}.${accText}`, 9000, cfg.order && { text: cfg.order.label, href: cfg.order.url });
   else if (n) say(`Найближче: ${n.p.name}, ${fmtKm(n.d)}.${isMobile() ? ' Потягніть список угору, щоб побачити всі.' : ''}${accText}`, 7000);
   else say(`Поруч нічого не знайшли.${accText}`, 7000);
 }
@@ -877,10 +879,10 @@ let drinks = null;
 function tapsReady() { if (editOn && drinks && cfg.about && cfg.about.taps && !aboutDlg.open && !document.querySelector('dialog[open]')) askTaps(); } // питаємо, коли є і ключ, і відмітки
 async function loadDrinks() {
   if (!cfg.editApi) return [];
-  try { const j = await (await fetch(`${cfg.editApi}/api/drinks?client=${encodeURIComponent(cfg.id)}`)).json(); if (j.ok) taps = j.taps || []; return j.ok ? j.drinks : []; }
+  try { const j = await (await fetch(`${cfg.editApi}/api/drinks?client=${encodeURIComponent(cfg.id)}`)).json(); if (j.ok) { taps = j.taps || []; sips = j.sips || []; } return j.ok ? j.drinks : []; }
   catch (e) { return []; }
 }
-const drinkCard = d => `<article class="drink" data-id="${esc(d.id)}">
+const drinkCard = d => `<article class="drink" data-id="${esc(d.id)}"${!editOn && placesWith(d) ? ` data-find="${esc(d.id)}"` : ''}>
   ${d.photo ? `<img src="${esc(d.photo)}" alt="" loading="lazy">` : '<div class="nophoto"></div>'}
   <div><h4>${esc(d.title)}</h4>${d.style ? `<span class="tag">${esc(d.style)}</span>` : ''}
   ${d.abv || d.volume ? `<p class="meta">${[d.abv && `Алк. ${esc(d.abv)}`, d.volume && esc(d.volume)].filter(Boolean).join(' <i>|</i> ')}</p>` : ''}
@@ -906,26 +908,67 @@ function renderAbout() {
    старші за три тижні, не бачить зовсім: застарілий список гірший за жодного. Немає відміток – немає й кнопок. */
 const TAPS_DAYS = 21;
 var taps = [];
+// Відмітки гостей з Untappd (cfg.about.auto, build/untappd.mjs, раз на два тижні): тільки там, де власник сам нічого не відмітив
+var sips = []; // «П'ю тут»: відмітки гостей карти (worker/sips.mjs)
+const autoKey = s => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '');
+function autoTaps() {
+  if (!drinks) return [];
+  const A = cfg.about && cfg.about.auto, own = new Set(taps.map(t => t.place)), ids = new Map(drinks.map(d => [autoKey(d.title), d.id]));
+  return [...(A ? A.taps.filter(t => !own.has(t.place) && ids.has(autoKey(t.title))).map(t => ({ place: t.place, drink: ids.get(autoKey(t.title)), at: t.at, auto: true })) : []),
+    // гості карти: де є список власника, лише освіжають його дату
+    ...sips.filter(s => !own.has(s.place) || taps.some(t => t.place === s.place && t.drink === s.drink)).map(s => ({ place: s.place, drink: s.drink, at: s.at, guest: true }))];
+}
 const tapAge = t => Math.max(0, Math.round((Date.parse(new Date(window.__beermapNow || Date.now()).toLocaleDateString('sv-SE', { timeZone: 'Europe/Kyiv' })) - Date.parse(t.at)) / 864e5));
-function freshTaps(f) { return cfg.about && cfg.about.taps && taps ? taps.filter(t => f(t) && tapAge(t) <= TAPS_DAYS) : []; }
+function freshTaps(f) { return cfg.about && cfg.about.taps && taps ? [...taps, ...autoTaps()].filter(t => f(t) && tapAge(t) <= TAPS_DAYS) : []; }
 const agoText = n => n === 0 ? 'сьогодні' : n === 1 ? 'вчора' : `${n} ${plural(n, 'день', 'дні', 'днів')} тому`;
 function tapsBtn(p) {
-  const n = freshTaps(t => t.place === p.id).length;
+  const n = new Set(freshTaps(t => t.place === p.id).map(t => t.drink)).size;
   return n ? `<button class="taps" data-taps="${PLACES.indexOf(p)}">${p.type === 'bar' ? 'Що тут ллють' : 'Що тут є'}<i>${n}</i></button>` : '';
 }
+const placesWith = d => new Set(freshTaps(t => t.drink === d.id && PLACES.some(p => p.id === t.place)).map(t => t.place)).size;
 function findBtn(d) {
   if (!cfg.about.taps) return '';
-  const n = new Set(freshTaps(t => t.drink === d.id && PLACES.some(p => p.id === t.place)).map(t => t.place)).size;
+  const n = placesWith(d);
   if (editOn) return `<button class="find" data-where="${esc(d.id)}">Де стоїть<i>${n}</i></button>`;
   return n ? `<button class="find" data-find="${esc(d.id)}">Де знайти<i>${n}</i></button>` : '';
 }
 function openTaps(p) {
   const list = freshTaps(t => t.place === p.id), got = new Set(list.map(t => t.drink)); count('taps', p.id);
   document.getElementById('aboutTitle').textContent = p.name;
-  aboutBody.innerHTML = `<p class="atext tapsnote">Оновлено ${agoText(Math.min(...list.map(tapAge)))}. ${esc(cfg.about.tapsNote || 'За даними виробника: асортимент міг змінитися.')}</p>
+  aboutBody.innerHTML = `<p class="atext tapsnote">Оновлено ${agoText(Math.min(...list.map(tapAge)))}. ${!list.some(t => !t.auto && !t.guest) ? `За відмітками гостей ${[list.some(t => t.guest) && 'цієї карти', list.some(t => t.auto) && `на <a href="${esc(cfg.about.auto.url)}" target="_blank" rel="noopener">Untappd</a>`].filter(Boolean).join(' та ')}: сорти могли змінитися.` : esc(cfg.about.tapsNote || 'За даними виробника: асортимент міг змінитися.')}</p>
     <div class="drinks${cfg.about.big ? ' big' : ''} ro">${drinks.filter(d => got.has(d.id)).map(drinkCard).join('')}</div>`;
   if (isMobile()) panel.dataset.open = 'false';
   aboutDlg.showModal();
+}
+/* «П'ю тут»: гість відмічає, що п'є в цій точці, і це одразу бачать інші. Відстань рахує сам телефон, координати нікуди не йдуть. */
+const SIP_KM = 0.3;
+const sipBtn = p => !editOn && cfg.about && cfg.about.guests && cfg.editApi && drinks && drinks.length ? `<button class="sip" data-sip="${PLACES.indexOf(p)}">${p.type === 'bar' ? 'П\'ю тут' : 'Беру тут'} ${esc(cfg.about.sip)}</button>` : '';
+// спершу точно; якщо в приміщенні GPS мовчить – приблизно (Wi-Fi). Після «ви не тут» стару точку не беремо: людина могла щойно дійти
+const whereNow = fresh => new Promise((ok, no) => {
+  if (!navigator.geolocation) return no({});
+  const maximumAge = fresh ? 0 : 60000;
+  navigator.geolocation.getCurrentPosition(ok, e => e.code === 1 ? no(e) : navigator.geolocation.getCurrentPosition(ok, no, { enableHighAccuracy: false, timeout: 8000, maximumAge }), { enableHighAccuracy: true, timeout: 9000, maximumAge });
+});
+function openSip(p) {
+  const here = new Set(freshTaps(t => t.place === p.id).map(t => t.drink)), bar = p.type === 'bar';
+  document.getElementById('aboutTitle').textContent = bar ? 'Що п\'єте?' : 'Що берете?';
+  aboutBody.innerHTML = `<p class="atext tapsnote">${esc(p.name)}. Торкніться, і інші побачать, що це тут є. Працює, коли ви поруч.</p>
+    <div class="picks sips">${[...drinks].sort((a, b) => here.has(b.id) - here.has(a.id)).map(x => `<button type="button" class="pick btl" data-pick="${esc(x.id)}">${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy">` : ''}<b>${esc(x.title)}</b></button>`).join('')}</div>
+    <div class="tapsave" id="sipMsg" hidden></div>`;
+  let fresh = false; const msg = document.getElementById('sipMsg'), btns = aboutBody.querySelectorAll('[data-pick]');
+  const tell = t => { msg.hidden = !t; msg.innerHTML = t ? `<p class="err">${esc(t)}</p>` : ''; };
+  btns.forEach(b => b.onclick = async () => {
+    tell(''); btns.forEach(x => { x.disabled = true; }); b.setAttribute('aria-busy', 'true');
+    const free = t => { btns.forEach(x => { x.disabled = false; }); b.removeAttribute('aria-busy'); tell(t); };
+    let pos; try { pos = await whereNow(fresh); }
+    catch (e) { return free(e.code === 1 ? 'Дозвольте геолокацію: так карта знає, що ви справді тут. Вона нікуди її не передає.' : 'Не вдалося визначити, де ви. Спробуйте ще раз.'); }
+    const c = pos.coords; if (km([c.latitude, c.longitude], p.c) - Math.min(c.accuracy || 0, 500) / 1000 > SIP_KM) { fresh = true; return free('Схоже, ви не тут. Відмітити можна, коли ви поруч.'); }
+    const r = await api('sip', { place: p.id, drink: b.dataset.pick });
+    if (!r.ok) return free(r.error);
+    sips = r.sips; aboutDlg.close(); map.closePopup(); say(`Дякуємо! Тепер усі бачать: «${drinks.find(d => d.id === b.dataset.pick).title}» тут є.`, 6000);
+  });
+  if (isMobile()) panel.dataset.open = 'false';
+  aboutBody.scrollTop = 0; aboutDlg.showModal();
 }
 /* Власник підтверджує, що нічого не змінилось: у картці однією кнопкою, а давні відмітки (два тижні, за тиждень до того,
    як вони зникнуть у гостей) карта сама питає при вході: «Ще актуально?» Так / Ні. */
@@ -958,7 +1001,7 @@ function askTaps() {
 }
 /** Власник: тапом відмічає пляшки в точці або точки для пляшки */
 function editTaps({ p, d, then }) {
-  const on = new Set(taps.filter(t => p ? t.place === p.id : t.drink === d.id).map(t => p ? t.drink : t.place));
+  const on = new Set((p ? freshTaps(t => (t.auto || t.guest) && t.place === p.id).concat(taps) : taps).filter(t => p ? t.place === p.id : t.drink === d.id).map(t => p ? t.drink : t.place));
   document.getElementById('aboutTitle').textContent = p ? p.name : d.title;
   const pick = (id, html, cls) => `<button type="button" class="pick ${cls}" data-pick="${esc(id)}" aria-pressed="${on.has(id)}">${html}</button>`;
   const cities = {}; if (d) PLACES.filter(x => !removed.has(x)).forEach(x => (cities[x.city] ??= []).push(x));
@@ -983,13 +1026,17 @@ function showOnly(id) {
   onlyEl.hidden = !d; if (d) onlyEl.innerHTML = `${esc(d.title)}<i>×</i>`;
   map.closePopup(); applyFilterToMarkers(); renderList();
   const pts = d ? PLACES.filter(matches).map(p => p.c) : [];
-  if (pts.length) map.flyToBounds(pts, { ...pad(70), maxZoom: 15, duration: .8 });
+  if (!d) { clearTrail(); return; }
+  // одразу найближче місце з цим напоєм: якщо людину вже знайшли – ведемо, якщо ні – питаємо, а поки показуємо всі
+  if (pts.length && me) { setMe(me); return; }
+  if (pts.length) { map.flyToBounds(pts, { ...pad(70), maxZoom: 15, duration: .8 }); say(`«${d.title}»: ${pts.length} ${plural(pts.length, 'місце', 'місця', 'місць')} на карті.`, 7000); locateMe(true); }
 }
 onlyEl.onclick = () => showOnly(null);
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-taps],[data-tapsedit],[data-tapsok],[data-find],[data-where]'); if (!b) return;
+  const b = e.target.closest('[data-taps],[data-sip],[data-tapsedit],[data-tapsok],[data-find],[data-where]'); if (!b || (b.dataset.find && b.closest('.ro'))) return;
   const D = b.dataset;
   if (D.taps) openTaps(PLACES[+D.taps]);
+  else if (D.sip) openSip(PLACES[+D.sip]);
   else if (D.tapsedit) editTaps({ p: PLACES[+D.tapsedit] });
   else if (D.tapsok) { b.disabled = true; confirmTaps([PLACES[+D.tapsok]]).then(ok => { b.disabled = false; if (ok) { map.closePopup(); say('Підтверджено: дата оновлена.', 5000); } }); }
   else if (D.where) editTaps({ d: drinks.find(x => x.id === D.where) });

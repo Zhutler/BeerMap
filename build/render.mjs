@@ -1,5 +1,5 @@
 // Шаблон + конфиг + данные → dist/<client>/
-import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { translit } from './places.mjs';
 
@@ -63,6 +63,14 @@ export function toClientPlace(p, loc) {
   return o;
 }
 
+/** Отметки гостей с Untappd (build/untappd.mjs), только для точек и клиентов, где это включено */
+function autoTaps(c) {
+  const f = join('data', 'untappd', `${c.id}.json`);
+  if (!c.about.taps || !c.about.untappd || !existsSync(f)) return null;
+  const { page, taps } = JSON.parse(readFileSync(f, 'utf8'));
+  return page === c.about.untappd.page && taps.length ? { url: `https://untappd.com/${page}`, taps } : null;
+}
+
 export function renderClient({ client: c, places, cities, mask, outDir }) {
   // id точек уникальны внутри карты (одинаковые названия по одному адресу: -2, -3)
   const seenIds = new Map();
@@ -91,7 +99,7 @@ export function renderClient({ client: c, places, cities, mask, outDir }) {
       marker: c.marker, markerImg: { bar: c.images.markerBar || '', shop: c.images.markerShop || '' }, clusterImg: c.images.cluster || '', fontFamily: c.font.family, nearIcon: c.images.near || NEAR_FALLBACK, meIcon: c.images.me || '', trailImg: c.images.trail || '',
       // кнопка «Додати точку» (личная ссылка ?edit=): адрес воркера, если он опубликован
       filterShop: c.texts.filterShop, filterBar: c.texts.filterBar,
-      about: c.about ? { title: c.about.title || 'Детальніше про компанію', button: c.about.button || '', big: c.about.view === 'big', taps: c.about.taps === true, tapsNote: c.about.tapsNote || '', lead: c.about.lead, text: c.about.text, facts: c.about.facts || [], drinksTitle: c.about.drinksTitle || 'Спробуйте наші напої' } : null,
+      about: c.about ? { title: c.about.title || 'Детальніше про компанію', button: c.about.button || '', big: c.about.view === 'big', taps: c.about.taps === true, tapsNote: c.about.tapsNote || '', auto: autoTaps(c), guests: c.about.taps === true && c.about.guests !== false, sip: c.about.sip || '🍺', lead: c.about.lead, text: c.about.text, facts: c.about.facts || [], drinksTitle: c.about.drinksTitle || 'Спробуйте наші напої' } : null,
       phoneLabel: c.texts.phoneLabel || 'Подзвонити',
       order: c.order ? { url: c.order.url, label: c.order.label || 'Замовити з доставкою' } : null,
       id: c.id, name: c.name, pageUrl: `${SITE_URL}/${c.id}/`, editApi: c.editKeyHash ? (process.env.BEERMAP_EDIT_API || '') : '',

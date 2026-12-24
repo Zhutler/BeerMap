@@ -79,6 +79,16 @@
         "text": "20 сортів меду"
       }
     ],
-    "drinksTitle": "Оберіть свій мед"
+    "drinksTitle": "Оберіть свій мед",
+    "untappd": {
+      "page": "LocaDesertaMeadery",
+      "names": {
+        "NOWATER Apple -2025-": "NOWATER Яблуко",
+        "NOWATER Blackberry -2025-": "NOWATER Ожина",
+        "NOWATER Currant&Raspberry&Cherry -2025-": "NOWATER Смородина, малина, вишня",
+        "NOWATER Peach -2025-": "NOWATER Персик"
+      }
+    },
+    "sip": "🍯"
   }
 }

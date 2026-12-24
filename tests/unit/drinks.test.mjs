@@ -10,7 +10,7 @@ async function setup() {
   const db = new DatabaseSync(':memory:');
   const STATS = { prepare: sql => ({ bind: (...a) => ({ run: async () => db.prepare(sql).run(...a), all: async () => ({ results: db.prepare(sql).all(...a) }) }) }) };
   const env = { STATS, ADMIN_KEY_HASH: await hashKey('boss') };
-  const configs = { 'test-drinks': { name: 'Тест', editKeyHash: await hashKey('k1') }, other: { name: 'Інший', editKeyHash: await hashKey('k2') } };
+  const configs = { 'test-drinks': { name: 'Тест', editKeyHash: await hashKey('k1'), about: { taps: true } }, other: { name: 'Інший', editKeyHash: await hashKey('k2') } };
   const real = globalThis.fetch;
   globalThis.fetch = async url => {
     const m = String(url).match(/\/clients\/([^/]+)\/client\.json/);
@@ -100,5 +100,25 @@ test('«Що тут є»: отметки по точке и по напитку,
     for (const bad of [{}, { confirm: [] }, { confirm: 'bar-1' }, { place: 5 }, { place: 'Ж' }, { drink: alien, places: ['bar-1'] }]) assert.equal((await post('taps', { ...me, ...bad })).status, 422, JSON.stringify(bad));
     await post('admin/set', { adminKey: 'boss', client: 'test-drinks', status: 'frozen' });
     assert.equal((await post('taps', { ...me, place: 'bar-1', drinks: [a] })).status, 402);
+  } finally { restore(); }
+});
+
+test('«П\'ю тут»: без ключа, только напитки карты, одна отметка в день, лимит, владелец чистит лишнее', async () => {
+  const { post, get, db, env, restore } = await setup();
+  try {
+    const cfg = await (await post('drink-add', { client: 'test-drinks', key: 'k1', title: 'Вирій' })).json(), a = cfg.drink.id;
+    const b = (await (await post('drink-add', { client: 'test-drinks', key: 'k1', title: 'Читанка' })).json()).drink.id;
+    const sip = (body, ip = '1.1.1.1') => handle(new Request('https://w.test/api/sip', { method: 'POST', headers: { 'CF-Connecting-IP': ip }, body: JSON.stringify({ client: 'test-drinks', ...body }) }), env);
+    const list = async () => (await (await get('drinks?client=test-drinks')).json()).sips.map(s => [s.place, s.drink === a ? 'a' : 'b', s.n]).sort();
+    assert.equal((await sip({ place: 'bar-1', drink: a })).status, 200); await sip({ place: 'bar-1', drink: a }); await sip({ place: 'bar-1', drink: a }, '2.2.2.2'); await sip({ place: 'bar-1', drink: b });
+    assert.deepEqual(await list(), [['bar-1', 'a', 2], ['bar-1', 'b', 1]], 'повтор того же гостя не считается');
+    for (const bad of [{}, { place: 'bar-1', drink: 'nope' }, { place: "x'; DROP", drink: a }]) assert.equal((await sip(bad)).status, 422);
+    assert.equal((await sip({ client: 'other', place: 'bar-1', drink: a })).status, 404, 'карта без отметок');
+    assert.doesNotMatch(JSON.stringify(db.prepare('SELECT * FROM sips').all()), /1\.1\.1\.1/, 'адрес не храним');
+    await post('taps', { client: 'test-drinks', key: 'k1', place: 'bar-1', drinks: [a] }); // пива b тут нет: отметка гостя уходит
+    assert.deepEqual(await list(), [['bar-1', 'a', 2]]);
+    let last; for (let i = 0; i < 13; i++) last = await sip({ place: `bar-${i + 2}`, drink: a });
+    assert.equal(last.status, 422, 'дневной лимит гостя');
+    db.prepare("UPDATE sips SET day = '2020-01-01'").run(); assert.deepEqual(await list(), []);
   } finally { restore(); }
 });

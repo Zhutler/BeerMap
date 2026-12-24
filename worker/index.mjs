@@ -20,6 +20,7 @@
 // POST /api/drink-add { client, key, title, style?, abv?, volume?, text?, photo? (data:URL) } → { ok, drink }
 // POST /api/drink-remove { client, key, id } → { ok }
 // POST /api/taps { client, key, place, drinks: [id] } или { client, key, drink, places: [id точки] }, или { client, key, confirm: [id точки] } (состав тот же, свежая дата) → { ok, taps } («Що тут є», worker/taps.mjs)
+// POST /api/sip { client, place, drink } (гость, без ключа) → { ok, sips } («П'ю тут», worker/sips.mjs)
 // GET  /api/frozen                            → { ok, frozen: [id] } (ночная сборка их пропускает)
 // POST /api/admin/list { adminKey }           → { ok, clients: [{ id, name, draft, status, changed, note, opens30 }] }
 // POST /api/admin/set  { adminKey, client, status: active|frozen, note? } → { ok }
@@ -37,6 +38,7 @@ import { recordHit, readStats } from './stats.mjs';
 import { addressFromPlace, addressRow, sameAddress } from './address.mjs';
 import { listDrinks, addDrink, removeDrink, drinkPhoto } from './drinks.mjs';
 import { listTaps, setTaps } from './taps.mjs';
+import { listSips, addSip, dropSips } from './sips.mjs';
 import { getStatus, setStatus, listBilling, frozenClients, opensByClient, STATUSES } from './billing.mjs';
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
@@ -109,7 +111,7 @@ export async function handle(request, env) {
   if (request.method === 'GET' && path === '/api/drinks') {
     const id = new URL(request.url).searchParams.get('client');
     if (!env.STATS || !await loadClient(id, env)) return fail('Карту не знайдено', 404);
-    return json({ ok: true, drinks: await listDrinks(env.STATS, id, new URL(request.url).origin), taps: await listTaps(env.STATS, id) });
+    return json({ ok: true, drinks: await listDrinks(env.STATS, id, new URL(request.url).origin), taps: await listTaps(env.STATS, id), sips: await listSips(env.STATS, id) });
   }
   if (request.method === 'GET' && path.startsWith('/api/drink-photo/')) {
     const ph = env.STATS && await drinkPhoto(env.STATS, path.split('/').pop());
@@ -137,6 +139,13 @@ export async function handle(request, env) {
   if (path === '/api/hit') { // посетители карты: без ключа, ответ не нужен
     try { if (env.STATS) await recordHit(env.STATS, body.client, body); } catch (e) { console.error(e); }
     return new Response(null, { status: 204, headers: CORS });
+  }
+  if (path === '/api/sip') {
+    if (!env.STATS || !client.about?.taps || client.about.guests === false) return fail('На цій карті відміток немає.', 404);
+    try {
+      const r = await addSip(env.STATS, body.client, body, request.headers.get('CF-Connecting-IP') || '', env.GOOGLE_SERVICE_ACCOUNT_JSON || env.DISPATCH_TOKEN || '');
+      return r.error ? fail(r.error, 422) : json({ ok: true, ...r });
+    } catch (e) { console.error(e); return fail('Не вдалося зберегти. Спробуйте ще раз.', 500); }
   }
   if (!client.editKeyHash || !body.key || await hashKey(body.key) !== client.editKeyHash) return fail('Посилання для редагування застаріло. Попросіть нове.', 403);
   const sid = sheetIdFromUrl(client.sheetCsvUrl);
@@ -303,7 +312,9 @@ export async function handle(request, env) {
       case '/api/taps': {
         if (!env.STATS) return fail('База не підключена.', 503);
         const r = await setTaps(env.STATS, body.client, body);
-        return r.error ? fail(r.error, 422) : json({ ok: true, ...r });
+        if (r.error) return fail(r.error, 422);
+        if (body.confirm == null) await dropSips(env.STATS, body.client, body);
+        return json({ ok: true, ...r });
       }
       case '/api/drink-remove': {
         if (!env.STATS) return fail('База не підключена.', 503);
