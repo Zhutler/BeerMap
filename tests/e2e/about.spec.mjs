@@ -93,8 +93,8 @@ test('не продлил: напитки видны, но добавлять и
 });
 
 test('у клиента без about кнопки «Детальніше» нет', async ({ page }) => {
-  test.skip(!clients.includes('loca-deserta'), 'нужна собранная loca-deserta');
-  await page.goto('/loca-deserta/'); await page.waitForFunction(() => window.__beermap);
+  test.skip(!clients.includes('honir'), 'нужна собранная honir');
+  await page.goto('/honir/'); await page.waitForFunction(() => window.__beermap);
   await expect(page.locator('#aboutBtn')).toBeHidden();
   await expect(page.locator('#aboutMini')).toBeHidden();
   await expect(page.locator('#drinkBtn')).toBeHidden();

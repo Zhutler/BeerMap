@@ -35,7 +35,7 @@ test.describe('blukach', () => {
 });
 
 test('клиент без images.trail: следов нет', async ({ page, isMobile, context }) => {
-  const id = clients.find(c => c === 'loca-deserta'); test.skip(!id, 'нужна loca-deserta');
+  const id = clients.find(c => c === 'honir'); test.skip(!id, 'нужна honir');
   await context.grantPermissions(['geolocation']); await context.setGeolocation(ME);
   await near(page, id, isMobile); await page.waitForTimeout(3000);
   expect(await page.locator('.step').count()).toBe(0);

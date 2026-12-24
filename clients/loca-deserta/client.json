@@ -14,9 +14,13 @@
     "logoAlt": "Loca Deserta Meadery"
   },
   "images": {
-    "logo": "logo.jpg",
-    "near": "near.png",
-    "me": "bee.png",
+    "logo": "logo.png",
+    "near": "near.svg",
+    "me": "me.svg",
+    "trail": "trail.svg",
+    "markerShop": "marker-shop.svg",
+    "markerBar": "marker-bar.svg",
+    "cluster": "cluster.svg",
     "og": "og.jpg"
   },
   "font": {
@@ -41,11 +45,11 @@
     "muted": "#7A6B73"
   },
   "basemap": {
-    "background": "#F6F1F3",
-    "water": "#D6E3EA",
-    "park": "#E6E9DA",
-    "building": "#ECE4E7",
-    "label": "#4B3A44"
+    "background": "#F3F0EA",
+    "water": "#D3DFE2",
+    "park": "#E5E7D8",
+    "building": "#E8E3DB",
+    "label": "#3A2F35"
   },
   "marker": {
     "shape": "honey",
@@ -56,5 +60,25 @@
     }
   },
   "cityOrder": [],
-  "editKeyHash": "3da8ffff6d9f19e4cfbb26bbf16bab967884cc1da9b0ddfdde70e6f66333a0e2"
+  "editKeyHash": "3da8ffff6d9f19e4cfbb26bbf16bab967884cc1da9b0ddfdde70e6f66333a0e2",
+  "logoShape": "free",
+  "about": {
+    "title": "Loca Deserta",
+    "button": "Наш мед",
+    "view": "big",
+    "taps": true,
+    "lead": "Крафтова медоварня з Одеси.",
+    "text": "«Loca deserta» – так латиною називали Дике Поле. Мапа цих степів і на наших етикетках. Тепер є ще одна: де знайти наш мед.",
+    "facts": [
+      {
+        "icon": "pin",
+        "text": "Одеса"
+      },
+      {
+        "icon": "bottle",
+        "text": "NOWATER у пляшках 0,375 л"
+      }
+    ],
+    "drinksTitle": "NOWATER 2025"
+  }
 }
