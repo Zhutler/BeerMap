@@ -296,3 +296,24 @@ img.cap{width:38px;height:38px;display:block}
 .drinks.big .drink:not(.add){flex-direction:column;align-items:center;text-align:center;gap:10px;padding:16px 10px 14px}
 .drinks.big .drink img,.drinks.big .drink .nophoto{width:100%;height:270px}
 .drinks.big .drink h4{font-family:var(--font-head);font-size:18px}
+/* «Що тут є» (about.taps): кнопка в картці, «Де знайти» у вітрині, відмітки власника */
+.pop button.taps{background:var(--navy);color:var(--cream);border:0;border-radius:999px;padding:8px 13px;font:800 13px var(--font);cursor:pointer}
+.taps i,.find i{font-style:normal;margin-left:7px;opacity:.75}
+.drink .find{margin-top:10px;border:0;border-radius:999px;background:var(--navy);color:var(--cream);padding:8px 14px;font:800 13px var(--font);cursor:pointer}
+.ro .find,.ro .del{display:none}
+.tapsnote{color:var(--muted)}
+.only{position:absolute;z-index:640;right:16px;top:16px;border:2px solid var(--navy);border-radius:999px;background:var(--orange);color:#fff;padding:9px 16px;font:800 14px var(--font);box-shadow:0 3px 0 var(--navy);cursor:pointer}
+.only[hidden]{display:none}.only i{font-style:normal;margin-left:10px;font-size:18px;line-height:0}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.pcity{margin:14px 0 8px;font-size:16px;font-weight:900}
+.pick{position:relative;border:2px solid var(--line);border-radius:16px;background:#fff;color:var(--navy);padding:10px;font:800 13px var(--font);cursor:pointer}
+.pick.btl{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;opacity:.6}
+.pick.btl img{height:130px;max-width:100%;object-fit:contain;mix-blend-mode:multiply}
+.pick.plc{text-align:left;padding-right:40px}.pick small{display:block;color:var(--muted);font-weight:600}
+.pick[aria-pressed="true"]{border-color:var(--orange);background:color-mix(in srgb,var(--orange) 14%,#fff);opacity:1}
+.pick[aria-pressed="true"]::after{content:"✓";position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:var(--orange);color:#fff;display:grid;place-items:center;font-size:14px}
+.tapsave{position:sticky;bottom:-20px;margin:14px -4px -20px;padding:12px 4px 18px;background:var(--paper);text-align:right}
+.tapsave .primary{border:0;border-radius:999px;background:var(--orange);color:#fff;padding:12px 26px;font:800 15px var(--font);box-shadow:0 3px 0 var(--navy);cursor:pointer}
+.tapsave .err{color:#B3261E;font-weight:700;margin:0 0 8px}
+@media (max-width:700px){.only{right:auto;left:12px;top:calc(env(safe-area-inset-top,0px) + 76px)}}

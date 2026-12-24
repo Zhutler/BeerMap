@@ -73,3 +73,28 @@ test('личная страница /my/<slug>: отдаётся только п
     for (const bad of ['', 'a1b2c3d4e5f6a7b8c9d1', '%25', slug + '0']) assert.equal((await my(bad)).status, 404, bad);
   } finally { restore(); }
 });
+
+test('«Що тут є»: отметки по точке и по напитку, чужие и удалённые напитки не попадают, заморожен – нельзя', async () => {
+  const { post, get, db, restore } = await setup();
+  try {
+    const add = async (client, key, title) => (await (await post('drink-add', { client, key, title })).json()).drink.id;
+    const a = await add('test-drinks', 'k1', 'Вирій'), b = await add('test-drinks', 'k1', 'Довга історія'), alien = await add('other', 'k2', 'Чуже');
+    const taps = async () => (await (await get('drinks?client=test-drinks')).json()).taps.map(t => `${t.place}:${t.drink === a ? 'a' : t.drink === b ? 'b' : '?'}`).sort();
+    const me = { client: 'test-drinks', key: 'k1' };
+    assert.deepEqual(await taps(), []);
+    assert.equal((await post('taps', { ...me, key: 'wrong', place: 'bar-1', drinks: [a] })).status, 403);
+    const r = await (await post('taps', { ...me, place: 'bar-1', drinks: [a, b, alien, 'nope'] })).json();
+    assert.equal(r.taps.length, 2); assert.match(r.taps[0].at, /^\d{4}-\d\d-\d\d$/);
+    await post('taps', { ...me, drink: a, places: ['bar-2', 'bar-3', "x'; DROP TABLE taps"] }); // список точек заменяется целиком
+    assert.deepEqual(await taps(), ['bar-1:b', 'bar-2:a', 'bar-3:a']);
+    db.prepare("UPDATE taps SET at = '2020-01-01'").run();
+    const again = await (await post('taps', { ...me, place: 'bar-2', drinks: [a] })).json();
+    assert.notEqual(again.taps.find(t => t.place === 'bar-2').at, '2020-01-01', 'сохранили ещё раз: дата свежая');
+    await post('taps', { ...me, place: 'bar-2', drinks: [] });
+    await post('drink-remove', { ...me, id: b });
+    assert.deepEqual(await taps(), ['bar-3:a']);
+    for (const bad of [{}, { place: 5 }, { place: 'Ж' }, { drink: alien, places: ['bar-1'] }]) assert.equal((await post('taps', { ...me, ...bad })).status, 422, JSON.stringify(bad));
+    await post('admin/set', { adminKey: 'boss', client: 'test-drinks', status: 'frozen' });
+    assert.equal((await post('taps', { ...me, place: 'bar-1', drinks: [a] })).status, 402);
+  } finally { restore(); }
+});

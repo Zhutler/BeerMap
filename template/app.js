@@ -288,15 +288,17 @@ function popupHtml(p) {
     <div class="acts">
       <a class="go" data-id="${esc(p.id)}" href="${esc(routeUrl(p))}" target="_blank" rel="noopener">Прокласти маршрут</a>
       ${p.tel ? `<a class="call" data-id="${esc(p.id)}" href="tel:${esc(p.tel)}">${esc(cfg.phoneLabel)}<small>${esc(telText(p.tel))}</small></a>` : ''}
+      ${tapsBtn(p)}
       ${p.ig ? `<a class="ig" href="https://instagram.com/${encodeURIComponent(p.ig)}" target="_blank" rel="noopener">Instagram</a>` : ''}
       <button class="share" data-share="${esc(p.id)}" aria-label="Поділитися посиланням на ${esc(p.name)}">Поділитися</button>
-    </div>${editOn ? `<button class="rm" data-tel="${PLACES.indexOf(p)}">${p.tel ? 'Змінити телефон' : 'Додати телефон'}</button> <button class="rm" data-hrs="${PLACES.indexOf(p)}">${p.h && p.h.length ? 'Змінити години' : 'Додати години'}</button> <button class="rm" data-rm="${PLACES.indexOf(p)}">Прибрати з карти</button>` : ''}</div>`;
+    </div>${editOn ? `<button class="rm" data-tel="${PLACES.indexOf(p)}">${p.tel ? 'Змінити телефон' : 'Додати телефон'}</button> <button class="rm" data-hrs="${PLACES.indexOf(p)}">${p.h && p.h.length ? 'Змінити години' : 'Додати години'}</button> ${cfg.about && cfg.about.taps ? `<button class="rm" data-tapsedit="${PLACES.indexOf(p)}">Відмітити пиво</button> ` : ''}<button class="rm" data-rm="${PLACES.indexOf(p)}">Прибрати з карти</button>` : ''}</div>`;
 }
 PLACES.forEach((p, i) => {
   const m = L.marker(p.c, { icon: icon(p.type), title: p.name, keyboard: true }).bindPopup(() => popupHtml(p), { maxWidth: 280 });
   m.on('click', () => { setActive(i, false); if (cfg.trailImg && me) walk(p.c); });
   markers[i] = m;
 });
+let onlyDrink = null; // «Де знайти?» з вітрини: лише місця з цим напоєм
 const removed = new Set(); // прибрані власником (до наступної збірки)
 /* Пошук «як пишуть люди»: українською й російською, латиницею, з «вул./ул.», номером будинку й типом закладу.
    Усе зводимо до латиниці (г/ґ/х → h, и/і/ї/й/ы → i, е/є/э → e), а для слів від 4 літер ще й до кістяка
@@ -326,6 +328,7 @@ function matches(p) {
   if (removed.has(p)) return false;
   if (filter !== 'all' && p.type !== filter) return false;
   if (openNow) { const o = openState(p); if (!o || !o.open) return false; }
+  if (onlyDrink && !freshTaps(t => t.drink === onlyDrink && t.place === p.id).length) return false;
   if (!query) return true;
   const h = hay(p);
   return qWords(query).every(w => wordMatches(h, w));
@@ -872,14 +875,14 @@ const factIcon = k => `<svg width="26" height="26" viewBox="0 0 24 24" fill="non
 let drinks = null;
 async function loadDrinks() {
   if (!cfg.editApi) return [];
-  try { const j = await (await fetch(`${cfg.editApi}/api/drinks?client=${encodeURIComponent(cfg.id)}`)).json(); return j.ok ? j.drinks : []; }
+  try { const j = await (await fetch(`${cfg.editApi}/api/drinks?client=${encodeURIComponent(cfg.id)}`)).json(); if (j.ok) taps = j.taps || []; return j.ok ? j.drinks : []; }
   catch (e) { return []; }
 }
 const drinkCard = d => `<article class="drink" data-id="${esc(d.id)}">
   ${d.photo ? `<img src="${esc(d.photo)}" alt="" loading="lazy">` : '<div class="nophoto"></div>'}
   <div><h4>${esc(d.title)}</h4>${d.style ? `<span class="tag">${esc(d.style)}</span>` : ''}
   ${d.abv || d.volume ? `<p class="meta">${[d.abv && `Алк. ${esc(d.abv)}`, d.volume && esc(d.volume)].filter(Boolean).join(' <i>|</i> ')}</p>` : ''}
-  ${d.text ? `<p>${esc(d.text)}</p>` : ''}</div>
+  ${d.text ? `<p>${esc(d.text)}</p>` : ''}${findBtn(d)}</div>
   ${editOn ? `<button class="del" data-del="${esc(d.id)}" aria-label="Прибрати напій">×</button>` : ''}</article>`;
 function renderDrinks() {
   const box = document.getElementById('drinks'); if (!box) return;
@@ -897,6 +900,69 @@ function renderAbout() {
     <section class="drinks-sec"><h3><span>✦</span>${esc(A.drinksTitle)}</h3><div class="drinks${A.big ? ' big' : ''}" id="drinks"></div></section>`;
   renderDrinks();
 }
+/* «Що тут є»: які напої з вітрини стоять у точці (about.taps, worker/taps.mjs). Відмічає власник; гість бачить дату, а відмітки,
+   старші за три тижні, не бачить зовсім: застарілий список гірший за жодного. Немає відміток – немає й кнопок. */
+const TAPS_DAYS = 21;
+var taps = [];
+const tapAge = t => Math.max(0, Math.round((Date.parse(new Date(window.__beermapNow || Date.now()).toLocaleDateString('sv-SE', { timeZone: 'Europe/Kyiv' })) - Date.parse(t.at)) / 864e5));
+function freshTaps(f) { return cfg.about && cfg.about.taps && taps ? taps.filter(t => f(t) && tapAge(t) <= TAPS_DAYS) : []; }
+const agoText = n => n === 0 ? 'сьогодні' : n === 1 ? 'вчора' : `${n} ${plural(n, 'день', 'дні', 'днів')} тому`;
+function tapsBtn(p) {
+  const n = freshTaps(t => t.place === p.id).length;
+  return n ? `<button class="taps" data-taps="${PLACES.indexOf(p)}">${p.type === 'bar' ? 'Що тут ллють' : 'Що тут є'}<i>${n}</i></button>` : '';
+}
+function findBtn(d) {
+  if (!cfg.about.taps) return '';
+  const n = new Set(freshTaps(t => t.drink === d.id && PLACES.some(p => p.id === t.place)).map(t => t.place)).size;
+  if (editOn) return `<button class="find" data-where="${esc(d.id)}">Де стоїть<i>${n}</i></button>`;
+  return n ? `<button class="find" data-find="${esc(d.id)}">Де знайти<i>${n}</i></button>` : '';
+}
+function openTaps(p) {
+  const list = freshTaps(t => t.place === p.id), got = new Set(list.map(t => t.drink)); count('taps', p.id);
+  document.getElementById('aboutTitle').textContent = p.name;
+  aboutBody.innerHTML = `<p class="atext tapsnote">Оновлено ${agoText(Math.min(...list.map(tapAge)))}. За даними пивоварні: асортимент міг змінитися.</p>
+    <div class="drinks${cfg.about.big ? ' big' : ''} ro">${drinks.filter(d => got.has(d.id)).map(drinkCard).join('')}</div>`;
+  if (isMobile()) panel.dataset.open = 'false';
+  aboutDlg.showModal();
+}
+/** Власник: тапом відмічає пляшки в точці або точки для пляшки */
+function editTaps({ p, d }) {
+  const on = new Set(taps.filter(t => p ? t.place === p.id : t.drink === d.id).map(t => p ? t.drink : t.place));
+  document.getElementById('aboutTitle').textContent = p ? p.name : d.title;
+  const pick = (id, html, cls) => `<button type="button" class="pick ${cls}" data-pick="${esc(id)}" aria-pressed="${on.has(id)}">${html}</button>`;
+  const cities = {}; if (d) PLACES.filter(x => !removed.has(x)).forEach(x => (cities[x.city] ??= []).push(x));
+  aboutBody.innerHTML = `<p class="atext tapsnote">${p ? 'Торкніться пива, яке зараз тут є.' : 'Торкніться місць, де зараз є це пиво.'} Гості бачать відмітки три тижні, збереження оновлює дату.</p>
+    ${p ? (drinks.length ? `<div class="picks">${drinks.map(x => pick(x.id, `${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy">` : ''}<b>${esc(x.title)}</b>`, 'btl')).join('')}</div>` : '<p class="hint">Спершу додайте пиво у вітрину.</p>')
+      : Object.entries(cities).map(([c, xs]) => `<h3 class="pcity">${esc(c)}</h3><div class="plist">${xs.map(x => pick(x.id, `<b>${esc(x.name)}</b><small>${esc(shortStreet(x.street))}, ${esc(x.house)}</small>`, 'plc')).join('')}</div>`).join('')}
+    <div class="tapsave"><button type="button" class="primary" id="tapSave">Зберегти</button></div>`;
+  aboutBody.scrollTop = 0;
+  aboutBody.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { const id = b.dataset.pick; on.has(id) ? on.delete(id) : on.add(id); b.setAttribute('aria-pressed', on.has(id)); });
+  const save = document.getElementById('tapSave');
+  save.onclick = async () => {
+    save.disabled = true; save.textContent = 'Зберігаємо…';
+    const r = await api('taps', p ? { place: p.id, drinks: [...on] } : { drink: d.id, places: [...on] });
+    if (!r.ok) { save.disabled = false; save.textContent = 'Зберегти'; save.insertAdjacentHTML('beforebegin', `<p class="err">${esc(r.error)}</p>`); return; }
+    taps = r.taps; aboutDlg.close(); map.closePopup(); say('Збережено: гості вже бачать.', 5000);
+  };
+  if (!aboutDlg.open) aboutDlg.showModal();
+}
+const onlyEl = document.getElementById('only');
+function showOnly(id) {
+  onlyDrink = id; const d = id && drinks.find(x => x.id === id);
+  onlyEl.hidden = !d; if (d) onlyEl.innerHTML = `${esc(d.title)}<i>×</i>`;
+  map.closePopup(); applyFilterToMarkers(); renderList();
+  const pts = d ? PLACES.filter(matches).map(p => p.c) : [];
+  if (pts.length) map.flyToBounds(pts, { ...pad(70), maxZoom: 15, duration: .8 });
+}
+onlyEl.onclick = () => showOnly(null);
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-taps],[data-tapsedit],[data-find],[data-where]'); if (!b) return;
+  const D = b.dataset;
+  if (D.taps) openTaps(PLACES[+D.taps]);
+  else if (D.tapsedit) editTaps({ p: PLACES[+D.tapsedit] });
+  else if (D.where) editTaps({ d: drinks.find(x => x.id === D.where) });
+  else { aboutDlg.close(); showOnly(D.find); }
+});
 let aboutSeen = false; // у статистику: раз за відвідування, а не кожне натискання
 async function openAbout(add) {
   if (!add && !aboutSeen) { aboutSeen = true; count('drinks'); }
@@ -951,6 +1017,7 @@ aboutBody.addEventListener('click', async e => {
 });
 document.getElementById('aboutClose').onclick = () => aboutDlg.close();
 aboutDlg.addEventListener('click', e => { if (e.target === aboutDlg) aboutDlg.close(); }); // клік повз вікно закриває
+if (cfg.about && cfg.about.taps) loadDrinks().then(d => { drinks = d; }); // відмітки потрібні ще до відкриття вітрини: кнопка в картці
 if (cfg.about) ['aboutBtn', 'aboutMini'].forEach(id => {
   const b = document.getElementById(id); b.hidden = false; b.onclick = () => openAbout();
   if (cfg.about.button) { b.textContent = cfg.about.button; b.removeAttribute('aria-label'); b.classList.add('labeled'); } // «Наше пиво» помітніше за кружок ⓘ
@@ -972,7 +1039,7 @@ async function openStats() {
       return `<li><span>${esc(p ? p.name : x.place)}${p ? `<small>${esc(p.city)}, ${esc(shortStreet(p.street))}, ${esc(p.house)}</small>` : ''}</span><b>${x.n}</b></li>`; }).join('')}</ol>` : '';
   showStep(`<p class="hint">За останні 30 днів. Без cookies: лише лічильники, хто саме відкривав, не знаємо.</p>
     <div class="stats">${card(T.open, plural(T.open, 'відкриття', 'відкриття', 'відкриттів') + ' карти')}${card(T.route, plural(T.route, 'маршрут', 'маршрути', 'маршрутів'))}
-      ${card(T.share, 'поділилися')}${card(T.near, '«Що поруч»')}${cfg.order ? card(T.order || 0, 'перейшли замовити') : ''}${PLACES.some(p => p.tel) ? card(T.call || 0, plural(T.call || 0, 'дзвінок', 'дзвінки', 'дзвінків') + ' у магазини') : ''}${cfg.about ? card(T.drinks || 0, `«${esc(cfg.about.button || 'Детальніше')}»`) : ''}</div>
+      ${card(T.share, 'поділилися')}${card(T.near, '«Що поруч»')}${cfg.order ? card(T.order || 0, 'перейшли замовити') : ''}${PLACES.some(p => p.tel) ? card(T.call || 0, plural(T.call || 0, 'дзвінок', 'дзвінки', 'дзвінків') + ' у магазини') : ''}${cfg.about ? card(T.drinks || 0, `«${esc(cfg.about.button || 'Детальніше')}»`) : ''}${cfg.about && cfg.about.taps ? card(T.taps || 0, '«Що тут ллють»') : ''}</div>
     ${r.byDay.length ? `<div class="bars" aria-label="Відкриття по днях">${r.byDay.map(d => `<i style="height:${Math.max(4, Math.round(d.n / max * 100))}%" title="${esc(d.day)}: ${d.n}"></i>`).join('')}</div>` : ''}
     ${top(r.topCalls, 'Куди найчастіше дзвонять')}${top(r.topRoutes, 'Куди найчастіше будують маршрут')}
     <p class="more"><button type="button" class="link" id="edToEmbed">Карта на ваш сайт: код для вставки</button></p>
