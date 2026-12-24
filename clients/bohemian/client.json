@@ -1,0 +1,100 @@
+{
+  "name": "Bohemian Kings Beer",
+  "sheetCsvUrl": "https://docs.google.com/spreadsheets/d/1Ghr4E2CbA7ysQ4V9FlX860vloYaGx1NjrM-thO3lICU/export?format=csv",
+  "cloudflareProject": "bohemian-map",
+  "githubPages": true,
+  "countries": [
+    "UKR"
+  ],
+  "texts": {
+    "title": "Bohemian Kings Beer · фірмові магазини, Одеса",
+    "heading": "Де найближчий Bohemian?",
+    "subheading": "Фірмові магазини одеської пивоварні",
+    "panelLabel": "Магазини Bohemian Kings Beer",
+    "logoAlt": "Bohemian Kings Beer",
+    "mobileHeading": "Де Bohemian?"
+  },
+  "images": {
+    "logo": "logo.png",
+    "near": "near.svg",
+    "me": "me.svg",
+    "trail": "trail.svg",
+    "cluster": "cluster.svg",
+    "markerShop": "marker.svg",
+    "markerBar": "marker.svg",
+    "og": "og.jpg"
+  },
+  "font": {
+    "family": "Montserrat",
+    "googleWeights": [
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "fallback": "'Segoe UI', Roboto, Arial, sans-serif",
+    "heading": {
+      "family": "Philosopher",
+      "googleWeights": [
+        700
+      ]
+    }
+  },
+  "colors": {
+    "cream": "#F7F2E7",
+    "paper": "#FFFCF5",
+    "navy": "#12100D",
+    "navy2": "#3B342A",
+    "orange": "#94713A",
+    "gold": "#8A6A35",
+    "line": "#E6DAC0",
+    "muted": "#746A5A"
+  },
+  "basemap": {
+    "background": "#F4F0E6",
+    "water": "#CFDCE0",
+    "park": "#E2E4D0",
+    "building": "#E9E1D0",
+    "label": "#3B342A"
+  },
+  "marker": {
+    "shape": "cap",
+    "text": "B",
+    "colors": {
+      "shop": "#94713A",
+      "bar": "#12100D"
+    }
+  },
+  "cityOrder": [
+    "Одеса",
+    "Лиманка"
+  ],
+  "editKeyHash": "d84a79bf8326b11649777aefc45a161dddf70ec88db1b047cae74dc93ba634d9",
+  "about": {
+    "title": "Bohemian Kings Beer",
+    "button": "Наше пиво",
+    "view": "big",
+    "taps": true,
+    "lead": "Приватна сімейна броварня з Одеси.",
+    "text": "Класичне окреме бродіння, найкращий європейський солод, хміль із трьох континентів і вода з власної артезіанської свердловини. Наша філософія – лагер: ми покажемо вам 40 його відтінків.",
+    "facts": [
+      {
+        "icon": "calendar",
+        "text": "З 2009 року"
+      },
+      {
+        "icon": "pin",
+        "text": "Одеса"
+      },
+      {
+        "icon": "bottle",
+        "text": "16 сортів, усі лагери"
+      }
+    ],
+    "drinksTitle": "Пиво як вид мистецтва"
+  },
+  "googleNames": [
+    "Bohemian"
+  ]
+}
