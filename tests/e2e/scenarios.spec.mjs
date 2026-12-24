@@ -42,8 +42,10 @@ test('фестиваль во Львове, QR ?city=Львів, человек 
   await page.locator('#list button#byCity').click();
   await page.locator('#q').fill('Харків');
   await page.waitForTimeout(1200);
-  await expect(page.locator('#list .place')).toHaveCount(1);
-  await expect(page.locator('#list .place b')).toHaveText('VASCO craft beer');
+  // точек в Харькове может прибавиться (таблица живая): нужны все харьковские и только они
+  const kharkiv = await page.evaluate(() => __beermap.places.filter(p => p.city === 'Харків').length);
+  await expect(page.locator('#list .place')).toHaveCount(kharkiv);
+  await expect(page.locator('#list .place b').filter({ hasText: 'VASCO craft beer' })).toHaveCount(1);
   v = await view(page);
   expect(inBox(KHARKIV, v.c), 'поиск увёл карту в Харьков').toBe(true);
 });
