@@ -906,8 +906,15 @@ function renderAbout() {
    старші за три тижні, не бачить зовсім: застарілий список гірший за жодного. Немає відміток – немає й кнопок. */
 const TAPS_DAYS = 21;
 var taps = [];
+// Відмітки гостей з Untappd (cfg.about.auto, build/untappd.mjs, раз на два тижні): тільки там, де власник сам нічого не відмітив
+const autoKey = s => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '');
+function autoTaps() {
+  const A = cfg.about && cfg.about.auto; if (!A || !drinks) return [];
+  const own = new Set(taps.map(t => t.place)), ids = new Map(drinks.map(d => [autoKey(d.title), d.id]));
+  return A.taps.filter(t => !own.has(t.place) && ids.has(autoKey(t.title))).map(t => ({ place: t.place, drink: ids.get(autoKey(t.title)), at: t.at, auto: true }));
+}
 const tapAge = t => Math.max(0, Math.round((Date.parse(new Date(window.__beermapNow || Date.now()).toLocaleDateString('sv-SE', { timeZone: 'Europe/Kyiv' })) - Date.parse(t.at)) / 864e5));
-function freshTaps(f) { return cfg.about && cfg.about.taps && taps ? taps.filter(t => f(t) && tapAge(t) <= TAPS_DAYS) : []; }
+function freshTaps(f) { return cfg.about && cfg.about.taps && taps ? [...taps, ...autoTaps()].filter(t => f(t) && tapAge(t) <= TAPS_DAYS) : []; }
 const agoText = n => n === 0 ? 'сьогодні' : n === 1 ? 'вчора' : `${n} ${plural(n, 'день', 'дні', 'днів')} тому`;
 function tapsBtn(p) {
   const n = freshTaps(t => t.place === p.id).length;
@@ -922,7 +929,7 @@ function findBtn(d) {
 function openTaps(p) {
   const list = freshTaps(t => t.place === p.id), got = new Set(list.map(t => t.drink)); count('taps', p.id);
   document.getElementById('aboutTitle').textContent = p.name;
-  aboutBody.innerHTML = `<p class="atext tapsnote">Оновлено ${agoText(Math.min(...list.map(tapAge)))}. ${esc(cfg.about.tapsNote || 'За даними виробника: асортимент міг змінитися.')}</p>
+  aboutBody.innerHTML = `<p class="atext tapsnote">Оновлено ${agoText(Math.min(...list.map(tapAge)))}. ${list.some(t => t.auto) ? `За відмітками гостей на <a href="${esc(cfg.about.auto.url)}" target="_blank" rel="noopener">Untappd</a>: сорти могли змінитися.` : esc(cfg.about.tapsNote || 'За даними виробника: асортимент міг змінитися.')}</p>
     <div class="drinks${cfg.about.big ? ' big' : ''} ro">${drinks.filter(d => got.has(d.id)).map(drinkCard).join('')}</div>`;
   if (isMobile()) panel.dataset.open = 'false';
   aboutDlg.showModal();
@@ -958,7 +965,7 @@ function askTaps() {
 }
 /** Власник: тапом відмічає пляшки в точці або точки для пляшки */
 function editTaps({ p, d, then }) {
-  const on = new Set(taps.filter(t => p ? t.place === p.id : t.drink === d.id).map(t => p ? t.drink : t.place));
+  const on = new Set((p ? freshTaps(t => t.auto && t.place === p.id).concat(taps) : taps).filter(t => p ? t.place === p.id : t.drink === d.id).map(t => p ? t.drink : t.place));
   document.getElementById('aboutTitle').textContent = p ? p.name : d.title;
   const pick = (id, html, cls) => `<button type="button" class="pick ${cls}" data-pick="${esc(id)}" aria-pressed="${on.has(id)}">${html}</button>`;
   const cities = {}; if (d) PLACES.filter(x => !removed.has(x)).forEach(x => (cities[x.city] ??= []).push(x));

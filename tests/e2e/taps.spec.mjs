@@ -72,3 +72,23 @@ test('владелец: «Ще актуально?» Так / Ні и «Усе �
   await page.locator('.pop [data-tapsok]').click(); await expect.poll(() => sent.length).toBe(2); expect(sent[1].confirm).toEqual([ids[0]]);
   await open(page, 0); await expect(page.locator('.pop .okd')).toBeVisible(); await expect(page.locator('.pop [data-tapsok]')).toHaveCount(0);
 });
+
+test('відмітки з Untappd: тільки де власник мовчить, з підписом і посиланням; застарілі сховані', async ({ page }) => {
+  // вшиваем автоотметки в страницу так же, как это делает сборка (build/render.mjs → autoTaps)
+  await page.route(`**/${ID}/`, async route => {
+    const r = await route.fetch(), html = (await r.text()).replace(/(id="map-data"[^>]*>)([\s\S]*?)(<\/script>)/, (m, a, j, z) => {
+      const d = JSON.parse(j), P = d.places.map(p => p.id);
+      d.cfg.about.auto = { url: 'https://untappd.com/Test', taps: [{ place: P[0], title: 'Читанка', at: ago(1) }, { place: P[3], title: 'ВИРІЙ', at: ago(2) }, { place: P[3], title: 'Немає у вітрині', at: ago(2) }, { place: P[4], title: 'Вирій', at: ago(30) }] };
+      return a + JSON.stringify(d).replace(/</g, '\\u003c') + z;
+    });
+    await route.fulfill({ response: r, body: html });
+  });
+  await setup(page);
+  const dlg = page.locator('#aboutDlg');
+  await open(page, 4); await expect(page.locator('.pop')).toBeVisible(); await expect(page.locator('.pop .taps')).toHaveCount(0);
+  await open(page, 3); await expect(page.locator('.pop .taps')).toContainText('1'); await page.locator('.pop .taps').click();
+  await expect(dlg.locator('.drink h4')).toHaveText(['Вирій']); await expect(dlg.locator('.tapsnote a')).toHaveAttribute('href', 'https://untappd.com/Test');
+  await page.locator('#aboutClose').click();
+  await open(page, 0); await page.locator('.pop .taps').click(); // тут отметил сам владелец: его список главнее
+  await expect(dlg.locator('.drink h4')).toHaveText(['Вирій', 'Довга історія']); await expect(dlg.locator('.tapsnote')).toContainText('За даними виробника');
+});

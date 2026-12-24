@@ -73,7 +73,6 @@
     "button": "Наше пиво",
     "view": "big",
     "taps": true,
-    "tapsNote": "За відмітками гостей на Untappd: сорти могли змінитися.",
     "lead": "Сімейна крафтова броварня з Одеси.",
     "text": "Томатні гозе, десертні стаути, соковиті IPA і фруктові сауери. А в наших барах «У Хмільного Кабана» ще й м'ясо зі смокера.",
     "facts": [
@@ -86,6 +85,13 @@
         "text": "Майже 400 сортів"
       }
     ],
-    "drinksTitle": "З нашого корита"
+    "drinksTitle": "З нашого корита",
+    "untappd": {
+      "page": "HoppyHogFamilyBrewery",
+      "names": {
+        "Pulp Milkshake IPA": "Pulp",
+        "Robin Goodfellow / Rosemary Robin": "Rosemary Robin"
+      }
+    }
   }
 }

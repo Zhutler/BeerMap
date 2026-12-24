@@ -64,6 +64,8 @@ export function loadClient(id) {
   if (c.about != null) {
     if (!c.about.lead || !c.about.text) errs.push('about.lead и about.text');
     if (c.about.taps != null && typeof c.about.taps !== 'boolean') errs.push('about.taps: true/false');
+    const u = c.about.untappd;
+    if (u != null && (!c.about.taps || !/^[A-Za-z0-9_-]{2,60}$/.test(u.page || '') || Object.values(u.names || {}).some(v => typeof v !== 'string'))) errs.push('about.untappd: { page, names } и about.taps: true');
     if (c.about.view != null && c.about.view !== 'big') errs.push('about.view: "big" или убрать');
     if ((c.about.button || '').length > 14) errs.push('about.button: до 14 символов (плашка на телефоне)');
     for (const f of c.about.facts || []) if (!['calendar', 'pin', 'bottle'].includes(f.icon) || !f.text) errs.push('about.facts: { icon: calendar|pin|bottle, text }');
