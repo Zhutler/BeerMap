@@ -1145,7 +1145,7 @@ aboutBody.addEventListener('click', async e => {
 });
 document.getElementById('aboutClose').onclick = () => aboutDlg.close();
 aboutDlg.addEventListener('click', e => { if (e.target === aboutDlg) aboutDlg.close(); }); // клік повз вікно закриває
-if (cfg.about && cfg.about.taps) loadDrinks().then(d => { drinks = d; tapsReady(); startBar(); }); // відмітки потрібні ще до відкриття вітрини: кнопка в картці
+if (cfg.about && cfg.about.taps) loadDrinks().then(d => { drinks = d; tapsReady(); startBar(); const m = markers.find(m => m.isPopupOpen()); if (m) m.getPopup().update(); }); // відмітки потрібні ще до відкриття вітрини: кнопка в картці
 if (cfg.about) ['aboutBtn', 'aboutMini'].forEach(id => {
   const b = document.getElementById(id); b.hidden = false; b.onclick = () => openAbout();
   if (cfg.about.button) { b.textContent = cfg.about.button; b.removeAttribute('aria-label'); b.classList.add('labeled'); } // «Наше пиво» помітніше за кружок ⓘ
