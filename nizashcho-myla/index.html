@@ -353,6 +353,8 @@ img.cap{width:38px;height:38px;display:block}
 .yn [data-yes]{background:var(--navy);color:var(--cream)}
 .tapsave{position:sticky;bottom:-20px;margin:14px -4px -20px;padding:12px 4px 18px;background:var(--paper);text-align:right}
 .tapsave .primary{border:0;border-radius:999px;background:var(--orange);color:#fff;padding:12px 26px;font:800 15px var(--font);box-shadow:0 3px 0 var(--navy);cursor:pointer}
+.tapsave .ghost{border:2px solid var(--line);border-radius:999px;background:none;color:var(--navy);padding:10px 20px;font:800 15px var(--font);cursor:pointer}
+.barmsg{width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--navy);padding:12px;font:600 14px/1.5 var(--font);resize:none}
 .tapsave .err{color:#B3261E;font-weight:700;margin:0 0 8px}
 @media (max-width:700px){.only{right:auto;left:12px;top:calc(env(safe-area-inset-top,0px) + 76px)}}
 
@@ -707,10 +709,10 @@ function popupHtml(p) {
     <div class="acts">
       <a class="go" data-id="${esc(p.id)}" href="${esc(routeUrl(p))}" target="_blank" rel="noopener">Прокласти маршрут</a>
       ${p.tel ? `<a class="call" data-id="${esc(p.id)}" href="tel:${esc(p.tel)}">${esc(cfg.phoneLabel)}<small>${esc(telText(p.tel))}</small></a>` : ''}
-      ${tapsBtn(p)}${sipBtn(p)}
+      ${tapsBtn(p)}${p === barPlace ? `<button class="sip" data-mybar="1">${isBar(p) ? 'Оновити крани' : 'Оновити список'}</button>` : sipBtn(p)}
       ${p.ig ? `<a class="ig" href="https://instagram.com/${encodeURIComponent(p.ig)}" target="_blank" rel="noopener">Instagram</a>` : ''}
       <button class="share" data-share="${esc(p.id)}" aria-label="Поділитися посиланням на ${esc(p.name)}">Поділитися</button>
-    </div>${editOn ? `<button class="rm" data-tel="${PLACES.indexOf(p)}">${p.tel ? 'Змінити телефон' : 'Додати телефон'}</button> <button class="rm" data-hrs="${PLACES.indexOf(p)}">${p.h && p.h.length ? 'Змінити години' : 'Додати години'}</button> ${cfg.about && cfg.about.taps ? `<button class="rm" data-tapsedit="${PLACES.indexOf(p)}">Відмітити напої</button> ${okBtn(p)} ` : ''}<button class="rm" data-rm="${PLACES.indexOf(p)}">Прибрати з карти</button>` : ''}</div>`;
+    </div>${editOn ? `<button class="rm" data-tel="${PLACES.indexOf(p)}">${p.tel ? 'Змінити телефон' : 'Додати телефон'}</button> <button class="rm" data-hrs="${PLACES.indexOf(p)}">${p.h && p.h.length ? 'Змінити години' : 'Додати години'}</button> ${cfg.about && cfg.about.taps ? `<button class="rm" data-tapsedit="${PLACES.indexOf(p)}">Відмітити напої</button> ${okBtn(p)} <button class="rm okb" data-barlink="${PLACES.indexOf(p)}">Посилання для ${isBar(p) ? 'бару' : 'магазину'}</button> ` : ''}<button class="rm" data-rm="${PLACES.indexOf(p)}">Прибрати з карти</button>` : ''}</div>`;
 }
 PLACES.forEach((p, i) => {
   const m = L.marker(p.c, { icon: icon(p.type), title: p.name, keyboard: true }).bindPopup(() => popupHtml(p), { maxWidth: 280 });
@@ -1016,9 +1018,18 @@ async function api(action, body = {}) {
   try {
     const r = await fetch(`${cfg.editApi}/api/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ client: cfg.id, key: EDIT_KEY, ...body }) });
-    return await r.json().catch(() => ({ ok: false, error: `Помилка сервера (${r.status}).` }));
+    return { status: r.status, ...await r.json().catch(() => ({ ok: false, error: `Помилка сервера (${r.status}).` })) };
   } catch (e) { return { ok: false, error: 'Немає зв’язку. Перевірте інтернет і спробуйте ще раз.' }; }
 }
+// Посилання для бару (?bar=ключ): бармен відмічає крани тільки своєї точки (worker/bars.mjs)
+const BAR_STORE = `beermap-bar:${cfg.id}`;
+let BAR_KEY = (() => {
+  const u = new URL(location.href), k = u.searchParams.get('bar');
+  if (k) { try { localStorage.setItem(BAR_STORE, k); } catch (e) { /* приватний режим: тільки на цей раз */ } u.searchParams.delete('bar'); history.replaceState(null, '', u); return k; }
+  try { return localStorage.getItem(BAR_STORE); } catch (e) { return null; }
+})();
+const barJustOpened = /[?&]bar=/.test(performance.getEntriesByType('navigation')[0]?.name || '');
+let barPlace = null;
 const whenText = () => editInstant ? 'за 2–3 хвилини' : 'після нічного оновлення';
 function showStep(html, onMount) { stepEl.innerHTML = html; onMount && onMount(); }
 function dropPending() { if (pendingMarker) { map.removeLayer(pendingMarker); pendingMarker = null; } }
@@ -1354,7 +1365,7 @@ function findBtn(d) {
 function openTaps(p) {
   const list = freshTaps(t => t.place === p.id), got = new Set(list.map(t => t.drink)); count('taps', p.id);
   document.getElementById('aboutTitle').textContent = p.name;
-  aboutBody.innerHTML = `<p class="atext tapsnote">Оновлено ${agoText(Math.min(...list.map(tapAge)))}. ${!list.some(t => !t.auto && !t.guest) ? `За відмітками гостей ${[list.some(t => t.guest) && 'цієї карти', list.some(t => t.auto) && `на <a href="${esc(cfg.about.auto.url)}" target="_blank" rel="noopener">Untappd</a>`].filter(Boolean).join(' та ')}: сорти могли змінитися.` : esc(cfg.about.tapsNote || 'За даними виробника: асортимент міг змінитися.')}</p>
+  aboutBody.innerHTML = `<p class="atext tapsnote">Оновлено ${agoText(Math.min(...list.map(tapAge)))}. ${!list.some(t => !t.auto && !t.guest) ? `За відмітками гостей ${[list.some(t => t.guest) && 'цієї карти', list.some(t => t.auto) && `на <a href="${esc(cfg.about.auto.url)}" target="_blank" rel="noopener">Untappd</a>`].filter(Boolean).join(' та ')}: сорти могли змінитися.` : esc(cfg.about.tapsNote || 'За даними виробника й закладу: асортимент міг змінитися.')}</p>
     <div class="drinks${cfg.about.big ? ' big' : ''} ro">${drinks.filter(d => got.has(d.id)).map(drinkCard).join('')}</div>`;
   if (isMobile()) panel.dataset.open = 'false';
   aboutDlg.showModal();
@@ -1418,13 +1429,51 @@ function askTaps() {
   const all = document.getElementById('askAll'); if (all) all.onclick = () => go(all, list);
   if (!aboutDlg.open) aboutDlg.showModal();
 }
+/** Власник дає бармену посилання на його точку. Ключ показуємо один раз: нове посилання вимикає старе */
+async function openBarLink(p, make) {
+  document.getElementById('aboutTitle').textContent = `Посилання для ${isBar(p) ? 'бару' : 'магазину'}`;
+  const show = html => { aboutBody.innerHTML = html; if (!aboutDlg.open) aboutDlg.showModal(); aboutBody.scrollTop = 0; };
+  const go = async body => { show('<p class="hint">Хвилинку…</p>'); return api(body.list ? 'bar-links' : 'bar-link', { place: p.id, ...body }); };
+  const head = `<p class="atext"><b>${esc(p.name)}</b>, ${esc(p.city)}, ${esc(shortStreet(p.street))}, ${esc(p.house)}</p>`;
+  if (isMobile()) panel.dataset.open = 'false';
+  if (!make) {
+    const r = await go({ list: true }); if (!r.ok) return show(`<p class="err">${esc(r.error)}</p>`);
+    if (r.places.includes(p.id)) {
+      show(`${head}<p class="atext tapsnote">Для цієї точки посилання вже є. Якщо створити нове, старе перестане працювати.</p>
+        <div class="tapsave"><button type="button" class="ghost" id="barOff">Вимкнути</button> <button type="button" class="primary" id="barNew">Створити нове</button></div>`);
+      document.getElementById('barNew').onclick = () => openBarLink(p, true);
+      document.getElementById('barOff').onclick = async () => { const x = await go({ remove: true }); if (!x.ok) return show(`<p class="err">${esc(x.error)}</p>`); aboutDlg.close(); say('Посилання вимкнено.', 5000); };
+      return;
+    }
+  }
+  const r = await go({}); if (!r.ok) return show(`<p class="err">${esc(r.error)}</p>`);
+  const url = `${cfg.pageUrl}?bar=${r.token}`, text = `Вітаю! Це посилання, щоб відмічати, що з «${cfg.name}» зараз є у вас (${p.name}). Торкніться пляшок і збережіть, гості одразу побачать на карті: ${url}`;
+  show(`${head}<p class="atext tapsnote">Надішліть це ${isBar(p) ? 'бармену' : 'продавцю'}. Він зможе змінити тільки свою точку: ні інших точок, ні вітрини, ні статистики не побачить.</p>
+    <textarea class="barmsg" rows="8" readonly>${esc(text)}</textarea>
+    <div class="tapsave"><button type="button" class="primary" id="barCopy">${navigator.share && isMobile() ? 'Надіслати' : 'Скопіювати'}</button></div>`);
+  const b = document.getElementById('barCopy');
+  b.onclick = async () => {
+    if (navigator.share && isMobile()) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(text); b.textContent = 'Скопійовано ✓'; } catch (e) { const t = aboutBody.querySelector('.barmsg'); t.focus(); t.select(); b.textContent = 'Виділено, скопіюйте'; }
+  };
+}
+/** Відкрили посилання бару: показуємо тільки його точку й одразу список */
+async function startBar() {
+  if (!BAR_KEY || editOn || !cfg.editApi || !cfg.about || !cfg.about.taps) return;
+  const r = await api('bar', { bar: BAR_KEY });
+  if (!r.ok) { if (barJustOpened) say(r.error, 9000); if (r.status === 403) { try { localStorage.removeItem(BAR_STORE); } catch (e) { /* */ } BAR_KEY = null; } return; }
+  barPlace = PLACES.find(p => p.id === r.place) || null;
+  if (!barPlace) { if (barJustOpened) say('Цієї точки вже немає на карті. Напишіть пивоварні.', 9000); return; }
+  if (barJustOpened) { map.setView(barPlace.c, 16); editTaps({ p: barPlace, bar: true }); }
+}
+const isBar = p => p.type === 'bar';
 /** Власник: тапом відмічає пляшки в точці або точки для пляшки */
-function editTaps({ p, d, then }) {
+function editTaps({ p, d, then, bar }) {
   const on = new Set((p ? freshTaps(t => (t.auto || t.guest) && t.place === p.id).concat(taps) : taps).filter(t => p ? t.place === p.id : t.drink === d.id).map(t => p ? t.drink : t.place));
   document.getElementById('aboutTitle').textContent = p ? p.name : d.title;
   const pick = (id, html, cls) => `<button type="button" class="pick ${cls}" data-pick="${esc(id)}" aria-pressed="${on.has(id)}">${html}</button>`;
   const cities = {}; if (d) PLACES.filter(x => !removed.has(x)).forEach(x => (cities[x.city] ??= []).push(x));
-  aboutBody.innerHTML = `<p class="atext tapsnote">${p ? 'Торкніться того, що зараз тут є.' : 'Торкніться місць, де це зараз є.'} Гості бачать відмітки три тижні, збереження оновлює дату.</p>
+  aboutBody.innerHTML = `<p class="atext tapsnote">${bar ? `${isBar(p) ? 'Торкніться того, що зараз на кранах.' : 'Торкніться того, що зараз є.'} Нічого не змінилось? Просто збережіть, і дата оновиться.` : p ? 'Торкніться того, що зараз тут є.' : 'Торкніться місць, де це зараз є.'} Гості бачать відмітки три тижні, збереження оновлює дату.</p>
     ${p ? (drinks.length ? `<div class="picks">${drinks.map(x => pick(x.id, `${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy">` : ''}<b>${esc(x.title)}</b>`, 'btl')).join('')}</div>` : '<p class="hint">Спершу додайте напої у вітрину.</p>')
       : Object.entries(cities).map(([c, xs]) => `<h3 class="pcity">${esc(c)}</h3><div class="plist">${xs.map(x => pick(x.id, `<b>${esc(x.name)}</b><small>${esc(shortStreet(x.street))}, ${esc(x.house)}</small>`, 'plc')).join('')}</div>`).join('')}
     <div class="tapsave"><button type="button" class="primary" id="tapSave">Зберегти</button></div>`;
@@ -1433,7 +1482,7 @@ function editTaps({ p, d, then }) {
   const save = document.getElementById('tapSave');
   save.onclick = async () => {
     save.disabled = true; save.textContent = 'Зберігаємо…';
-    const r = await api('taps', p ? { place: p.id, drinks: [...on] } : { drink: d.id, places: [...on] });
+    const r = await api(bar ? 'bar' : 'taps', bar ? { bar: BAR_KEY, drinks: [...on] } : p ? { place: p.id, drinks: [...on] } : { drink: d.id, places: [...on] });
     if (!r.ok) { save.disabled = false; save.textContent = 'Зберегти'; save.insertAdjacentHTML('beforebegin', `<p class="err">${esc(r.error)}</p>`); return; }
     taps = r.taps; if (then) return then(); aboutDlg.close(); map.closePopup(); say('Збережено: гості вже бачать.', 5000);
   };
@@ -1452,10 +1501,12 @@ function showOnly(id) {
 }
 onlyEl.onclick = () => showOnly(null);
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-taps],[data-sip],[data-tapsedit],[data-tapsok],[data-find],[data-where]'); if (!b || (b.dataset.find && b.closest('.ro'))) return;
+  const b = e.target.closest('[data-taps],[data-sip],[data-barlink],[data-mybar],[data-tapsedit],[data-tapsok],[data-find],[data-where]'); if (!b || (b.dataset.find && b.closest('.ro'))) return;
   const D = b.dataset;
   if (D.taps) openTaps(PLACES[+D.taps]);
   else if (D.sip) openSip(PLACES[+D.sip]);
+  else if (D.barlink) openBarLink(PLACES[+D.barlink]);
+  else if (D.mybar) editTaps({ p: barPlace, bar: true });
   else if (D.tapsedit) editTaps({ p: PLACES[+D.tapsedit] });
   else if (D.tapsok) { b.disabled = true; confirmTaps([PLACES[+D.tapsok]]).then(ok => { b.disabled = false; if (ok) { map.closePopup(); say('Підтверджено: дата оновлена.', 5000); } }); }
   else if (D.where) editTaps({ d: drinks.find(x => x.id === D.where) });
@@ -1515,7 +1566,7 @@ aboutBody.addEventListener('click', async e => {
 });
 document.getElementById('aboutClose').onclick = () => aboutDlg.close();
 aboutDlg.addEventListener('click', e => { if (e.target === aboutDlg) aboutDlg.close(); }); // клік повз вікно закриває
-if (cfg.about && cfg.about.taps) loadDrinks().then(d => { drinks = d; tapsReady(); }); // відмітки потрібні ще до відкриття вітрини: кнопка в картці
+if (cfg.about && cfg.about.taps) loadDrinks().then(d => { drinks = d; tapsReady(); startBar(); }); // відмітки потрібні ще до відкриття вітрини: кнопка в картці
 if (cfg.about) ['aboutBtn', 'aboutMini'].forEach(id => {
   const b = document.getElementById(id); b.hidden = false; b.onclick = () => openAbout();
   if (cfg.about.button) { b.textContent = cfg.about.button; b.removeAttribute('aria-label'); b.classList.add('labeled'); } // «Наше пиво» помітніше за кружок ⓘ
@@ -1574,7 +1625,7 @@ document.addEventListener('click', e => { if (e.target.closest('a.order, a.act')
 
 /* ---------- лічильники відвідувань: тільки на справжньому сайті, без власника й автотестів ---------- */
 const COUNT = (() => {
-  if (!cfg.editApi || EDIT_KEY) return false; // власник своїми переглядами статистику не накручує
+  if (!cfg.editApi || EDIT_KEY || BAR_KEY) return false; // власник своїми переглядами статистику не накручує
   // карта-приклад, вбудована в наш же сайт (лендинг dekupyty.com), не рахується; на сайті самого клієнта рахується
   try { if (window.top !== window && window.top.location.origin === location.origin) return false; } catch (e) { /* чужий сайт: батька не видно, рахуємо */ }
   if (window.__beermapCountAnywhere) return true; // для автотестів
