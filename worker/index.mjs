@@ -19,7 +19,7 @@
 // «Детальніше» (worker/drinks.mjs): GET /api/drinks?client=id → { ok, drinks } · GET /api/drink-photo/<id> → картинка
 // POST /api/drink-add { client, key, title, style?, abv?, volume?, text?, photo? (data:URL) } → { ok, drink }
 // POST /api/drink-remove { client, key, id } → { ok }
-// POST /api/taps { client, key, place, drinks: [id] } или { client, key, drink, places: [id точки] } → { ok, taps } («Що тут є», worker/taps.mjs)
+// POST /api/taps { client, key, place, drinks: [id] } или { client, key, drink, places: [id точки] }, или { client, key, confirm: [id точки] } (состав тот же, свежая дата) → { ok, taps } («Що тут є», worker/taps.mjs)
 // GET  /api/frozen                            → { ok, frozen: [id] } (ночная сборка их пропускает)
 // POST /api/admin/list { adminKey }           → { ok, clients: [{ id, name, draft, status, changed, note, opens30 }] }
 // POST /api/admin/set  { adminKey, client, status: active|frozen, note? } → { ok }

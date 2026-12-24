@@ -13,9 +13,17 @@ export async function listTaps(db, client) {
   await ensure(db);
   return (await db.prepare('SELECT t.place, t.drink, t.at FROM taps t JOIN drinks d ON d.id = t.drink AND d.client = t.client WHERE t.client = ?1').bind(client).all()).results;
 }
+/** «Усе актуально»: состав тот же, обновляем только дату. places: [id точки] */
+async function confirmTaps(db, client, places) {
+  const list = ids(places, 1000);
+  if (!list.length) return { error: 'Не зрозуміли, що саме підтвердити. Оновіть сторінку.' };
+  await db.prepare('UPDATE taps SET at = ?2 WHERE client = ?1 AND place IN (SELECT value FROM json_each(?3))').bind(client, day(), JSON.stringify(list)).run();
+  return { taps: await listTaps(db, client) };
+}
 /** Одной точке – список напитков; или одному напитку – список точек. Повторная отметка обновляет дату. */
-export async function setTaps(db, client, { place, drink, drinks, places }) {
+export async function setTaps(db, client, { place, drink, drinks, places, confirm }) {
   await ensure(db);
+  if (confirm != null) return confirmTaps(db, client, confirm);
   const byPlace = place != null, key = byPlace ? place : drink;
   if (typeof key !== 'string' || !ID.test(key)) return { error: 'Не зрозуміли, що саме змінити. Оновіть сторінку.' };
   const list = ids(byPlace ? drinks : places, byPlace ? 40 : 1000);

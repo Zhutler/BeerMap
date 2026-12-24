@@ -313,6 +313,14 @@ img.cap{width:38px;height:38px;display:block}
 .pick.plc{text-align:left;padding-right:40px}.pick small{display:block;color:var(--muted);font-weight:600}
 .pick[aria-pressed="true"]{border-color:var(--orange);background:color-mix(in srgb,var(--orange) 14%,#fff);opacity:1}
 .pick[aria-pressed="true"]::after{content:"✓";position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:var(--orange);color:#fff;display:grid;place-items:center;font-size:14px}
+.pop button.okb{color:var(--navy)}
+.okd{font:700 13px var(--font);color:var(--muted)}
+.asks{display:grid;gap:10px}
+.ask{display:flex;gap:12px;align-items:center;justify-content:space-between;border:2px solid var(--line);border-radius:16px;background:#fff;color:var(--navy);padding:12px}
+.ask b{display:block;font-weight:900}.ask small{color:var(--muted);font-weight:600}.ask p{margin:6px 0 0;font-size:14px}
+.yn{display:flex;gap:8px;flex:none}
+.yn button{min-width:52px;min-height:44px;border:2px solid var(--navy);border-radius:999px;background:#fff;color:var(--navy);font:800 15px var(--font);cursor:pointer}
+.yn [data-yes]{background:var(--navy);color:var(--cream)}
 .tapsave{position:sticky;bottom:-20px;margin:14px -4px -20px;padding:12px 4px 18px;background:var(--paper);text-align:right}
 .tapsave .primary{border:0;border-radius:999px;background:var(--orange);color:#fff;padding:12px 26px;font:800 15px var(--font);box-shadow:0 3px 0 var(--navy);cursor:pointer}
 .tapsave .err{color:#B3261E;font-weight:700;margin:0 0 8px}
