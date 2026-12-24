@@ -19,6 +19,7 @@
 // «Детальніше» (worker/drinks.mjs): GET /api/drinks?client=id → { ok, drinks } · GET /api/drink-photo/<id> → картинка
 // POST /api/drink-add { client, key, title, style?, abv?, volume?, text?, photo? (data:URL) } → { ok, drink }
 // POST /api/drink-remove { client, key, id } → { ok }
+// POST /api/taps { client, key, place, drinks: [id] } или { client, key, drink, places: [id точки] } → { ok, taps } («Що тут є», worker/taps.mjs)
 // GET  /api/frozen                            → { ok, frozen: [id] } (ночная сборка их пропускает)
 // POST /api/admin/list { adminKey }           → { ok, clients: [{ id, name, draft, status, changed, note, opens30 }] }
 // POST /api/admin/set  { adminKey, client, status: active|frozen, note? } → { ok }
@@ -35,6 +36,7 @@ import { normText } from '../build/geocode/match.mjs';
 import { recordHit, readStats } from './stats.mjs';
 import { addressFromPlace, addressRow, sameAddress } from './address.mjs';
 import { listDrinks, addDrink, removeDrink, drinkPhoto } from './drinks.mjs';
+import { listTaps, setTaps } from './taps.mjs';
 import { getStatus, setStatus, listBilling, frozenClients, opensByClient, STATUSES } from './billing.mjs';
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
@@ -107,7 +109,7 @@ export async function handle(request, env) {
   if (request.method === 'GET' && path === '/api/drinks') {
     const id = new URL(request.url).searchParams.get('client');
     if (!env.STATS || !await loadClient(id, env)) return fail('Карту не знайдено', 404);
-    return json({ ok: true, drinks: await listDrinks(env.STATS, id, new URL(request.url).origin) });
+    return json({ ok: true, drinks: await listDrinks(env.STATS, id, new URL(request.url).origin), taps: await listTaps(env.STATS, id) });
   }
   if (request.method === 'GET' && path.startsWith('/api/drink-photo/')) {
     const ph = env.STATS && await drinkPhoto(env.STATS, path.split('/').pop());
@@ -297,6 +299,11 @@ export async function handle(request, env) {
         const r = await addDrink(env.STATS, body.client, body);
         if (r.error) return fail(r.error, 422);
         return json({ ok: true, drink: r });
+      }
+      case '/api/taps': {
+        if (!env.STATS) return fail('База не підключена.', 503);
+        const r = await setTaps(env.STATS, body.client, body);
+        return r.error ? fail(r.error, 422) : json({ ok: true, ...r });
       }
       case '/api/drink-remove': {
         if (!env.STATS) return fail('База не підключена.', 503);

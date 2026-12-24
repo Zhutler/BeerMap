@@ -2,8 +2,8 @@
 // Без cookies и IP: только «клиент, день, событие, точка → число». Схема:
 //   CREATE TABLE hits (client TEXT, day TEXT, kind TEXT, place TEXT DEFAULT '', n INTEGER DEFAULT 0,
 //                      PRIMARY KEY (client, day, kind, place))
-export const KINDS = ['open', 'route', 'share', 'near', 'order', 'call', 'drinks']; // order: перехід у магазин/застосунок клієнта; call: дзвінок у точку; drinks: відкрили вікно про компанію й напої
-const PLACE_KINDS = new Set(['route', 'share', 'call']); // по точке считаем маршрут, «Поділитися» и звонок
+export const KINDS = ['open', 'route', 'share', 'near', 'order', 'call', 'drinks', 'taps']; // order: перехід у магазин/застосунок клієнта; call: дзвінок у точку; drinks: відкрили вікно про компанію й напої; taps: «Що тут є» у точці
+const PLACE_KINDS = new Set(['route', 'share', 'call', 'taps']); // по точке считаем маршрут, «Поділитися» и звонок
 const kyivDay = (d = new Date()) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Kyiv' }); // YYYY-MM-DD
 
 export async function recordHit(db, client, body) {
