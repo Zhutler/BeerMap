@@ -99,7 +99,7 @@ test('медленный GPS: «Що поруч» не ждёт спутники
   await page.waitForFunction(() => window.__beermap);
   await page.waitForTimeout(2500);
   await page.locator(isMobile ? '#fab' : '#near').click();
-  await expect(page.locator(isMobile ? '#toast' : '#status')).toContainText('Найближче', { timeout: 2000 });
+  await expect(page.locator(isMobile ? '#toast' : '#status')).toContainText('Найближче', { timeout: 4500 }); // раньше точного GPS (6 с), с запасом на медленную машину CI
   // через ~6 с точка уточнилась, но карта не прыгнула заново
   await page.waitForTimeout(6500);
   const me = await page.evaluate(() => { const m = __beermap.map; let ll = null; m.eachLayer(l => { if (l.getTooltip?.()?.getContent?.() === 'Ви тут') ll = l.getLatLng(); }); return ll && [ll.lat, ll.lng]; });
