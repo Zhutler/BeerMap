@@ -288,10 +288,10 @@ function popupHtml(p) {
     <div class="acts">
       <a class="go" data-id="${esc(p.id)}" href="${esc(routeUrl(p))}" target="_blank" rel="noopener">Прокласти маршрут</a>
       ${p.tel ? `<a class="call" data-id="${esc(p.id)}" href="tel:${esc(p.tel)}">${esc(cfg.phoneLabel)}<small>${esc(telText(p.tel))}</small></a>` : ''}
-      ${tapsBtn(p)}${p === barPlace ? `<button class="sip" data-mybar="1">Оновити крани</button>` : sipBtn(p)}
+      ${tapsBtn(p)}${p === barPlace ? `<button class="sip" data-mybar="1">${isBar(p) ? 'Оновити крани' : 'Оновити список'}</button>` : sipBtn(p)}
       ${p.ig ? `<a class="ig" href="https://instagram.com/${encodeURIComponent(p.ig)}" target="_blank" rel="noopener">Instagram</a>` : ''}
       <button class="share" data-share="${esc(p.id)}" aria-label="Поділитися посиланням на ${esc(p.name)}">Поділитися</button>
-    </div>${editOn ? `<button class="rm" data-tel="${PLACES.indexOf(p)}">${p.tel ? 'Змінити телефон' : 'Додати телефон'}</button> <button class="rm" data-hrs="${PLACES.indexOf(p)}">${p.h && p.h.length ? 'Змінити години' : 'Додати години'}</button> ${cfg.about && cfg.about.taps ? `<button class="rm" data-tapsedit="${PLACES.indexOf(p)}">Відмітити напої</button> ${okBtn(p)} <button class="rm okb" data-barlink="${PLACES.indexOf(p)}">Посилання для бару</button> ` : ''}<button class="rm" data-rm="${PLACES.indexOf(p)}">Прибрати з карти</button>` : ''}</div>`;
+    </div>${editOn ? `<button class="rm" data-tel="${PLACES.indexOf(p)}">${p.tel ? 'Змінити телефон' : 'Додати телефон'}</button> <button class="rm" data-hrs="${PLACES.indexOf(p)}">${p.h && p.h.length ? 'Змінити години' : 'Додати години'}</button> ${cfg.about && cfg.about.taps ? `<button class="rm" data-tapsedit="${PLACES.indexOf(p)}">Відмітити напої</button> ${okBtn(p)} <button class="rm okb" data-barlink="${PLACES.indexOf(p)}">Посилання для ${isBar(p) ? 'бару' : 'магазину'}</button> ` : ''}<button class="rm" data-rm="${PLACES.indexOf(p)}">Прибрати з карти</button>` : ''}</div>`;
 }
 PLACES.forEach((p, i) => {
   const m = L.marker(p.c, { icon: icon(p.type), title: p.name, keyboard: true }).bindPopup(() => popupHtml(p), { maxWidth: 280 });
@@ -1010,7 +1010,7 @@ function askTaps() {
 }
 /** Власник дає бармену посилання на його точку. Ключ показуємо один раз: нове посилання вимикає старе */
 async function openBarLink(p, make) {
-  document.getElementById('aboutTitle').textContent = 'Посилання для бару';
+  document.getElementById('aboutTitle').textContent = `Посилання для ${isBar(p) ? 'бару' : 'магазину'}`;
   const show = html => { aboutBody.innerHTML = html; if (!aboutDlg.open) aboutDlg.showModal(); aboutBody.scrollTop = 0; };
   const go = async body => { show('<p class="hint">Хвилинку…</p>'); return api(body.list ? 'bar-links' : 'bar-link', { place: p.id, ...body }); };
   const head = `<p class="atext"><b>${esc(p.name)}</b>, ${esc(p.city)}, ${esc(shortStreet(p.street))}, ${esc(p.house)}</p>`;
@@ -1027,8 +1027,8 @@ async function openBarLink(p, make) {
   }
   const r = await go({}); if (!r.ok) return show(`<p class="err">${esc(r.error)}</p>`);
   const url = `${cfg.pageUrl}?bar=${r.token}`, text = `Вітаю! Це посилання, щоб відмічати, що з «${cfg.name}» зараз є у вас (${p.name}). Торкніться пляшок і збережіть, гості одразу побачать на карті: ${url}`;
-  show(`${head}<p class="atext tapsnote">Надішліть це бармену. Він зможе змінити тільки свою точку: ні інших барів, ні вітрини, ні статистики не побачить.</p>
-    <textarea class="barmsg" rows="5" readonly>${esc(text)}</textarea>
+  show(`${head}<p class="atext tapsnote">Надішліть це ${isBar(p) ? 'бармену' : 'продавцю'}. Він зможе змінити тільки свою точку: ні інших точок, ні вітрини, ні статистики не побачить.</p>
+    <textarea class="barmsg" rows="8" readonly>${esc(text)}</textarea>
     <div class="tapsave"><button type="button" class="primary" id="barCopy">${navigator.share && isMobile() ? 'Надіслати' : 'Скопіювати'}</button></div>`);
   const b = document.getElementById('barCopy');
   b.onclick = async () => {
