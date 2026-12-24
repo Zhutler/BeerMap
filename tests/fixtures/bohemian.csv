@@ -1,0 +1,7 @@
+name,type,city,street,house,old_street,instagram,gmaps_url,place_id,lat,lng,note,active,phone
+Bohemian «Шевченка»,shop,Одеса,проспект Шевченка,8/1,,bohemian_brewery,,ChIJUxy64sszxkAR-nV0CYqCF4U,46.455308,30.751369,,так,+380949955051
+"Bohemian, фірмовий магазин",shop,Одеса,проспект Князя Ярослава Мудрого,7,проспект Академіка Глушка,bohemian_brewery,,ChIJWVeXzhM1xkAR5156qFX8OnI,46.398965,30.727841,,так,
+Bohemian «Зелений ринок»,shop,Одеса,вулиця Георгія Липського,135/3,вулиця Толбухіна,bohemian_brewery,,ChIJvRAJp9IzxkARJf6NoRq2qtw,46.427064,30.72978,"«Зелений ринок», ТЦ «Мегадом»",так,+380487832080
+Bohemian «Кадорр 5»,shop,Лиманка,вулиця Перлинна,3,,bohemian_brewery,,ChIJOaBTm6vNx0ARjkFvFugWCCM,46.382499,30.710888,ЖК «5 Перлина»,так,+380487793957
+Bohemian «На пивоварні»,shop,Одеса,Стара Люстдорфська дорога,10,,bohemian_brewery,,ChIJrSQYU2TLx0AR4hviLPdgINw,46.363105,30.696881,Магазин при самій пивоварні,так,+380487707143
+Bohemian Kings Beer,shop,Одеса,Люстдорфська дорога,11,,bohemian_brewery,,ChIJt7WR11XLx0ARgSpAJjnvQ-w,46.443905,30.727375,"Є в Google, на сайті немає: уточнити у власника",ні,
