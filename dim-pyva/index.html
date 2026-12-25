@@ -1039,7 +1039,7 @@ const EDIT_KEY = (() => {
   try { return localStorage.getItem(EDIT_STORE); } catch (e) { return null; }
 })();
 const dlg = document.getElementById('edDlg'), stepEl = document.getElementById('edStep');
-let editInstant = true, pendingMarker = null;
+let editInstant = true, pendingMarker = null, asking = null; // asking: місце з Untappd, яке зараз додаємо
 async function api(action, body = {}) {
   try {
     const r = await fetch(`${cfg.editApi}/api/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -1081,8 +1081,11 @@ async function resolve(url) {
   showStep('<p class="hint">Шукаємо заклад у Google…</p>');
   const r = await api('resolve', { url });
   if (!r.ok) return stepUrl(r.error, url);
+  choose(r, url);
+}
+function choose(r, url, title = 'За посиланням кілька схожих місць. Яке ваше?') {
   if (r.candidates) {
-    showStep(`<p>За посиланням кілька схожих місць. Яке ваше?</p>${r.candidates.map((c, i) => `<button type="button" class="cand" data-c="${i}">${esc(c.name)}<small>${esc(c.address)}</small></button>`).join('')}
+    showStep(`<p>${esc(title)}</p>${r.candidates.map((c, i) => `<button type="button" class="cand" data-c="${i}">${esc(c.name)}<small>${esc(c.address)}</small></button>`).join('')}
       <div class="acts"><button type="button" id="edBack">Інше посилання</button></div>`, () => {
       stepEl.querySelectorAll('[data-c]').forEach(b => b.onclick = () => preview(r.candidates[+b.dataset.c], url));
       document.getElementById('edBack').onclick = () => stepUrl('', url);
@@ -1139,6 +1142,7 @@ function preview(pl, url, back) {
         : { placeId: pl.place_id, type });
       if (!r.ok) { add.disabled = false; add.textContent = 'Спробувати ще раз'; stepEl.querySelector('.acts').insertAdjacentHTML('beforebegin', `<p class="err">${esc(r.error)}</p>`); return; }
       editInstant = r.built !== false;
+      if (asking) { const v = asking.venue; found = found.filter(x => x.venue !== v); asking = null; api('found-done', { venue: v }); }
       pendingMarker.bindTooltip(`${pl.name}: оновлюється`, { direction: 'top', offset: [0, -16] });
       pendingMarker = null; // лишається на карті до оновлення
       showStep(`<p><b>Готово!</b> «${esc(pl.name)}» з’явиться на карті для всіх ${whenText()}.</p>
@@ -1227,7 +1231,7 @@ function bulkReview(results, text) {
 }
 function openAdd() { if (isMobile()) panel.dataset.open = 'false'; document.getElementById('edTitle').textContent = 'Додати точку'; stepUrl(); dlg.showModal(); }
 dlg.addEventListener('click', e => { if (e.target.closest('[data-close]')) dlg.close(); });
-dlg.addEventListener('close', () => { if (pendingMarker) dropPending(); });
+dlg.addEventListener('close', () => { if (pendingMarker) dropPending(); if (backToFound) { backToFound = false; asking = null; if (found.length) askFound(); } });
 document.addEventListener('click', async e => {
   const b = e.target.closest('button[data-rm]'); if (!b) return;
   const p = PLACES[+b.dataset.rm];
@@ -1320,6 +1324,7 @@ if (EDIT_KEY && cfg.editApi) {
     if (cfg.about && cfg.about.taps && cfg.about.barList) { const bb = document.getElementById('barsBtn'); bb.hidden = false; bb.onclick = openBarList; }
     if (cfg.about) { const db = document.getElementById('drinkBtn'); db.hidden = false; db.onclick = () => openAbout(true); }
     tapsReady();
+    if (cfg.about && cfg.about.taps) api('found').then(x => { found = x.ok && x.found || []; tapsReady(); });
   });
 } else if (EDIT_KEY) say('Редагування поки недоступне.', 7000);
 
@@ -1332,7 +1337,7 @@ const ICONS = {
 };
 const factIcon = k => `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k] || ''}</svg>`;
 let drinks = null;
-function tapsReady() { if (!BAR_PAGE && editOn && drinks && cfg.about && cfg.about.taps && !aboutDlg.open && !document.querySelector('dialog[open]')) askTaps(); } // питаємо, коли є і ключ, і відмітки
+function tapsReady() { if (!BAR_PAGE && editOn && drinks && cfg.about && cfg.about.taps && !aboutDlg.open && !document.querySelector('dialog[open]')) { if (staleTaps().length) askTaps(); else askFound(); } } // питаємо, коли є і ключ, і відмітки
 /** Перемикачі адмінки (worker/accounts.mjs) головніші за client.json: діють одразу, без збірки */
 function setFlags(f) {
   if (!f || !cfg.about) return;
@@ -1448,7 +1453,7 @@ async function confirmTaps(list) {
 const staleTaps = () => PLACES.filter(p => !removed.has(p) && oldest(p) >= TAPS_ASK).sort((a, b) => oldest(b) - oldest(a));
 function askTaps() {
   const list = staleTaps();
-  if (!list.length) { if (aboutDlg.open) { aboutDlg.close(); say('Дякуємо, все підтверджено!', 5000); } return; }
+  if (!list.length) { if (aboutDlg.open) { aboutDlg.close(); say('Дякуємо, все підтверджено!', 5000); askFound(); } return; }
   document.getElementById('aboutTitle').textContent = 'Ще актуально?';
   const names = p => drinks.filter(d => taps.some(t => t.place === p.id && t.drink === d.id)).map(d => esc(d.title)).join(', ');
   aboutBody.innerHTML = `<p class="atext tapsnote">Ці відмітки давно не оновлювали. Через три тижні гості перестають їх бачити.</p>
@@ -1460,6 +1465,31 @@ function askTaps() {
   aboutBody.querySelectorAll('[data-no]').forEach(b => b.onclick = () => editTaps({ p: PLACES[+b.dataset.no], then: askTaps }));
   const all = document.getElementById('askAll'); if (all) all.onclick = () => go(all, list);
   if (!aboutDlg.open) aboutDlg.showModal();
+}
+/** Бари з Untappd, яких немає на карті (worker/found.mjs): «Так» веде у звичайне додавання точки, «Ні» більше не питаємо */
+let found = [], backToFound = false;
+function askFound() {
+  if (!found.length) { if (aboutDlg.open) aboutDlg.close(); return; }
+  document.getElementById('aboutTitle').textContent = found.length === 1 ? 'Ваш напій випили в новому місці' : 'Ваші напої випили в нових місцях';
+  aboutBody.innerHTML = `<p class="atext tapsnote">Гості відмітили це на Untappd, а на вашій карті цих місць немає. Додати?</p>
+    <div class="asks">${found.map((x, i) => `<div class="ask"><div><b>${esc(x.name)}</b><small>${esc(x.address)}${x.address ? ' · ' : ''}${agoText(tapAge(x))}</small><p>${x.beers.map(esc).join(', ')}</p></div>
+      <div class="yn"><button type="button" data-yes="${i}">Так</button><button type="button" data-no="${i}">Ні</button></div></div>`).join('')}</div>`;
+  aboutBody.querySelectorAll('[data-no]').forEach(b => b.onclick = async () => {
+    const x = found[+b.dataset.no]; b.disabled = true; b.textContent = '…';
+    const r = await api('found-done', { venue: x.venue }); if (!r.ok) { b.disabled = false; b.textContent = 'Ні'; say(r.error, 7000); return; }
+    found = found.filter(y => y !== x); askFound();
+  });
+  aboutBody.querySelectorAll('[data-yes]').forEach(b => b.onclick = async () => {
+    asking = found[+b.dataset.yes]; backToFound = true; aboutDlg.close();
+    document.getElementById('edTitle').textContent = 'Додати точку'; if (isMobile()) panel.dataset.open = 'false'; dlg.showModal();
+    showStep(`<p class="hint">Шукаємо «${esc(asking.name)}» у Google…</p>`);
+    const x = asking, r = await api('found-find', { venue: x.venue }); if (asking !== x) return;
+    if (!r.ok) return stepUrl(r.error);
+    if (r.place && r.place.existing === 'active') { found = found.filter(y => y !== x); api('found-done', { venue: x.venue }); }
+    choose(r, '', `Котрий із них «${x.name}»?`);
+  });
+  if (!aboutDlg.open) aboutDlg.showModal();
+  aboutBody.scrollTop = 0;
 }
 const barText = (p, token) => `Вітаю! Це посилання, щоб відмічати, що з «${cfg.name}» зараз є у вас (${p.name}). Торкніться пляшок і збережіть, гості одразу побачать на карті: ${cfg.pageUrl}?bar=${token}`;
 /** Власник: усі бари списком, біля кожного «Надіслати» (client.json → about.barList). Месенджер і чат він обирає сам */
