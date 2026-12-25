@@ -37,12 +37,12 @@ const UA = /(обл\.|м\. Київ|Україна|Ukraine|Крим|Севаст
 export const worthAsking = ({ kind, address }, days, uaOnly = true) => !/private/i.test(kind) && (BEER.test(kind) || (FOOD.test(kind) && days >= 2)) && (!uaOnly || UA.test(address));
 const meters = (a, b) => { const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos((a[0] + b[0]) / 2 * r), y = (b[0] - a[0]) * r; return Math.hypot(x, y) * 6371000; };
 const words = s => new Set(s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 2 && !/^(bar|pub|beer|craft|shop|бар|паб|пиво|пивний|крафт\S*|магазин)$/.test(w)));
-/** Наша точка для бара с Untappd: с похожим названием до 200 м, с другим – только если это та же дверь (до 35 м) и точка одна */
+/** Наша точка для бара с Untappd: с похожим названием до 200 м, с другим – только если это та же дверь (до 50 м: угловые дома) и точка одна */
 export function matchPlace(places, name, at) {
   const w = words(name), near = places.map(p => ({ p, d: meters(p.c, at) })).filter(x => x.d <= 200).sort((a, b) => a.d - b.d);
   const same = near.find(x => [...words(x.p.name)].some(y => w.has(y)));
   if (same) return same.p;
-  const door = near.filter(x => x.d <= 35);
+  const door = near.filter(x => x.d <= 50);
   return door.length === 1 ? door[0].p : null;
 }
 /** Свежие отметки → [{ place, title, at }], по одной на напиток в точке, с последней датой */
