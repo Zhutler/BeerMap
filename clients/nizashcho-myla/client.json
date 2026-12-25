@@ -14,8 +14,13 @@
     "logoAlt": "Нізащо Мила, сімейна броварня"
   },
   "images": {
-    "logo": "logo.jpg",
-    "near": "near.png",
+    "logo": "logo.png",
+    "near": "near.svg",
+    "me": "me.svg",
+    "trail": "trail.svg",
+    "cluster": "cluster.svg",
+    "markerShop": "marker-shop.svg",
+    "markerBar": "marker-bar.svg",
     "og": "og.jpg"
   },
   "font": {
@@ -56,8 +61,50 @@
   },
   "cityOrder": [
     "Одеса",
-    "Луцьк"
+    "Київ",
+    "Львів",
+    "Луцьк",
+    "Івано-Франківськ",
+    "Дніпро",
+    "Харків"
   ],
   "focusCity": "Одеса",
-  "editKeyHash": "cd6f0af38a3c631607e8af9897c46dca31f36fc774695ad5c87d39decb318d6d"
+  "editKeyHash": "cd6f0af38a3c631607e8af9897c46dca31f36fc774695ad5c87d39decb318d6d",
+  "logoShape": "free",
+  "about": {
+    "title": "Нізащо Мила",
+    "button": "Наше пиво",
+    "view": "big",
+    "taps": true,
+    "lead": "Сімейна броварня з Одеси.",
+    "text": "Варимо з 2021 року. Від одеського пілсу до подвійного стауту: на кожне «ходімо додому» відповідь є в назві.",
+    "facts": [
+      {
+        "icon": "pin",
+        "text": "Одеса"
+      },
+      {
+        "icon": "calendar",
+        "text": "З 2021 року"
+      },
+      {
+        "icon": "bottle",
+        "text": "8 сортів"
+      }
+    ],
+    "drinksTitle": "Мила, що пити?",
+    "untappd": {
+      "page": "NoWayDarling",
+      "names": {
+        "Пілс Одеса | Pils Odesa": "Одеса Пілс",
+        "Баланс Білого | White Balance": "Баланс Білого",
+        "П'яний Кафка | Drunk Kafka": "П'яний Кафка",
+        "Цитрін з Галєртау | Citrin from Hallertau": "Цитрін з Галєртау",
+        "Ржавий Краб | Rusty Crab": "Іржавий Краб",
+        "Мутний Грінго | Muddy Gringo": "Мутний Грінго",
+        "Останній Поцілунок | Final Kiss": "Останній Поцілунок",
+        "Руда Мавка | Rusty Mavka": "Руда Мавка"
+      }
+    }
+  }
 }
