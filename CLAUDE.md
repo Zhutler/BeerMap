@@ -114,6 +114,7 @@
 
 ## Где что
 
+- «Табка» в речи владельца = Untappd (`build/untappd.mjs`, 1 и 15 числа): отметки «Що тут ллють» и новые места `found`.
 - `template/` разметка, стили, логика карты; `build/` сборка, геокодер, карточки Google, публикация.
 - `data/geocache.json`, `data/placeids.json`, `data/cities.json`, `data/hours.json` (часы работы из карточек Google, раз в 7 дней): кеши, их коммитит CI. `data/masks/` контуры стран.
 - Секреты GitHub: `GOOGLE_PLACES_API_KEY`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `CLOUDFLARE_API_TOKEN` (Pages + Workers Scripts: Edit),

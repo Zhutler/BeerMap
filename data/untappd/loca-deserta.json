@@ -12,5 +12,26 @@
    "title": "Charlotta",
    "at": "2026-12-20"
   }
+ ],
+ "found": [
+  {
+   "venue": "/v/lviv-craft-beer-university-of-st-christopher/10791463",
+   "name": "Lviv Craft Beer University of St. Christopher",
+   "address": "Lviv Pekarska street, 2. Львів, Львівська обл.",
+   "c": [
+    49.8380013,
+    24.0356007
+   ],
+   "at": "2026-12-12",
+   "beers": [
+    "Aperol Mead",
+    "Ruby Rouge",
+    "Don Pina",
+    "Saint Amarena",
+    "Two Sisters",
+    "Two Keepers"
+   ],
+   "n": 23
+  }
  ]
 }
