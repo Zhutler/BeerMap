@@ -1,6 +1,6 @@
 {
  "page": "HoppyHogFamilyBrewery",
- "updated": "2026-12-24",
+ "updated": "2026-12-25",
  "taps": [
   {
    "place": "barstoyanka-mala-zhytomyrska-15a",
@@ -66,11 +66,6 @@
    "place": "dobryi-druh-teatralna-23",
    "title": "Banana Lime Sour",
    "at": "2026-12-14"
-  },
-  {
-   "place": "dobryi-druh-teatralna-23",
-   "title": "Pilsner",
-   "at": "2026-12-03"
   },
   {
    "place": "goh-craft-pub-holosiivskyi-132",
