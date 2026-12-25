@@ -20,7 +20,7 @@ async function search(page, isMobile, q) {
   return page.locator('#list .place').evaluateAll(els => els.map(e => e.querySelector('b').textContent + ' | ' + e.querySelector('small').textContent));
 }
 
-test('поиск понимает русский, «вул./ул.», номер дома и тип', async ({ page, isMobile }) => {
+test('поиск понимает русский, «вул./ул.» и номер дома', async ({ page, isMobile }) => {
   await open(page);
   const cases = [
     ['Головківська', /Головківська/],
@@ -35,6 +35,9 @@ test('поиск понимает русский, «вул./ул.», номер 
     const list = await search(page, isMobile, q);
     expect(list.some(x => re.test(x)), `«${q}» → ${JSON.stringify(list)}`).toBe(true);
   }
+});
+test('поиск не показывает лишнего: название, номер дома, тип', async ({ page, isMobile }) => { // отдельно: на сервере без видеокарты каждый поиск идёт секунды
+  await open(page);
   expect(await search(page, isMobile, 'будупиво'), 'все три BuduPivo').toHaveLength(3);
   expect(await search(page, isMobile, 'Болгарська 87а'), 'номер дома сужает').toHaveLength(1);
   const bars = await page.evaluate(() => __beermap.places.filter(p => p.type === 'bar').length);
