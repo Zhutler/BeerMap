@@ -9,12 +9,12 @@ const HEAD = 'name,type,city,street,house,old_street,instagram,gmaps_url,place_i
 test('фикстура «Нізащо Мила» разбирается без ошибок', () => {
   const { places, errors } = parseSheet(readFileSync(new URL('../fixtures/nizashcho-myla.csv', import.meta.url), 'utf8'));
   assert.deepEqual(errors, []);
-  assert.equal(places.length, 17);
+  assert.equal(places.length, 24);
   const budu = places[1];
   assert.equal(budu.lat, 46.472463);
   assert.equal(budu.lng, 30.7105);
   assert.equal(budu.oldStreet, 'вулиця Середня');
-  assert.equal(places.filter(p => p.type === 'bar').length, 2);
+  assert.equal(places.filter(p => p.type === 'bar').length, 9);
 });
 
 test('числа с запятой и точкой', () => {
