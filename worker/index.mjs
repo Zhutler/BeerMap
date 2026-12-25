@@ -23,6 +23,7 @@
 // POST /api/sip { client, place, drink } (гость, без ключа) → { ok, sips } («П'ю тут», worker/sips.mjs)
 // POST /api/bar-link { client, key, place, remove? } → { ok, token } (владелец: ссылка ?bar= для бара) · POST /api/bar-links → { ok, places }
 // POST /api/bar  { client, bar } → { ok, place }; { client, bar, drinks: [id] } → { ok, taps } (бармен, только своя точка; worker/bars.mjs)
+// POST /api/found { client, key } → { ok, found } (бары с табки, которых нет на карте) · found-find { venue } → как resolve · found-done { venue } → больше не спрашивать (worker/found.mjs)
 // GET  /api/frozen                            → { ok, frozen: [id] } (ночная сборка их пропускает)
 // POST /api/admin/list { adminKey }           → { ok, clients: [{ id, name, draft, status, changed, note, group, paidUntil, ownerSeen, flags, live }] } (worker/accounts.mjs)
 // POST /api/admin/group { group } · pay { months: 1|12 } или { until } · flag { flag, on } · owner-link → { key } (везде adminKey, client)
@@ -43,6 +44,7 @@ import { listDrinks, addDrink, removeDrink, drinkPhoto } from './drinks.mjs';
 import { listTaps, setTaps } from './taps.mjs';
 import { listSips, addSip, dropSips } from './sips.mjs';
 import { makeBarLink, barLinks, barPlace } from './bars.mjs';
+import { listFound, foundDone, resolveFound } from './found.mjs';
 import { getStatus, setStatus, listBilling, frozenClients, STATUSES } from './billing.mjs';
 import { getAccount, listAccounts, setGroup, pay, setFlag, flagsOf, newOwnerKey, ownerSeen, pulse } from './accounts.mjs';
 
@@ -58,6 +60,13 @@ async function loadClient(id, env) {
   const repo = env.REPO || 'zhutler/BeerMap', branch = env.BRANCH || 'main';
   const r = await fetch(`https://raw.githubusercontent.com/${repo}/${branch}/clients/${id}/client.json`, { cf: { cacheTtl: 60 } });
   return r.ok ? r.json() : null;
+}
+
+/** Найденное сборкой на Untappd: лежит в репозитории рядом с настройками */
+async function loadFound(id, c, env) {
+  if (!c?.about?.untappd) return [];
+  const r = await fetch(`https://raw.githubusercontent.com/${env.REPO || 'zhutler/BeerMap'}/${env.BRANCH || 'main'}/data/untappd/${id}.json`, { cf: { cacheTtl: 60 } });
+  return r.ok ? listFound(env.STATS, id, await r.json()) : [];
 }
 
 // client.json → countries (ISO3, как в Natural Earth) → код страны в карточке Google
@@ -87,7 +96,7 @@ async function admin(path, body, env) {
       const c = await loadClient(id, env) || {}, a = accounts[id] || { group: 'demo', paidUntil: '', opts: {}, ownerSeen: '' }, b = billing[id] || {};
       return { id, name: c.name || id, draft: !!c.draft, status: b.status || 'active', changed: b.changed || '', note: b.note || '',
         group: a.group, paidUntil: a.paidUntil, ownerSeen: a.ownerSeen, flags: c.about?.taps ? flagsOf(c, a.opts) : null,
-        live: live[id] || { today: 0, week: 0, month: 0, routes: 0, calls: 0, last: '' } };
+        found: (await loadFound(id, c, env).catch(() => [])).map(x => x.name), live: live[id] || { today: 0, week: 0, month: 0, routes: 0, calls: 0, last: '' } };
     }));
     return json({ ok: true, clients });
   }
@@ -223,6 +232,22 @@ export async function handle(request, env) {
           const dup = rows.find(x => x.values[pc] === r.place.place_id);
           if (dup) r.place.existing = isOff(dup.values[ac]) ? 'inactive' : 'active';
         }
+        return json({ ok: true, ...r });
+      }
+
+      case '/api/found': return json({ ok: true, found: env.STATS ? await loadFound(body.client, client, env) : [] });
+      case '/api/found-done': {
+        const r = await foundDone(env.STATS, body.client, body.venue);
+        return r.error ? fail(r.error, 422) : json({ ok: true });
+      }
+      case '/api/found-find': {
+        const x = (await loadFound(body.client, client, env)).find(f => f.venue === body.venue);
+        if (!x) return fail('Цього місця вже немає в списку. Оновіть сторінку.', 404);
+        const r = await resolveFound(x, { apiKey: env.GOOGLE_PLACES_API_KEY });
+        if (r.error) return fail(r.error, 422);
+        const { header, rows } = await (await openSheet(env.GOOGLE_SERVICE_ACCOUNT_JSON, sid)).read();
+        const pc = header.indexOf('place_id'), ac = header.indexOf('active');
+        for (const p of r.place ? [r.place] : r.candidates) { const dup = rows.find(y => y.values[pc] === p.place_id); if (dup) p.existing = isOff(dup.values[ac]) ? 'inactive' : 'active'; }
         return json({ ok: true, ...r });
       }
 

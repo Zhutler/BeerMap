@@ -20,6 +20,7 @@ async function openEdit(page, { key = 'k', check = { ok: true, instant: true } }
     const body = JSON.parse(route.request().postData() || '{}');
     // карта с витриной (about.taps) сразу спрашивает напитки: это не действие владельца
     if (action.startsWith('drinks')) return route.fulfill({ contentType: 'application/json', body: '{"ok":true,"drinks":[],"taps":[]}', headers: { 'Access-Control-Allow-Origin': '*' } });
+    if (action === 'found') return route.fulfill({ contentType: 'application/json', body: '{"ok":true,"found":[]}', headers: { 'Access-Control-Allow-Origin': '*' } }); // новые места с Untappd: found.spec
     calls.push({ action, body });
     const reply = {
       check: () => check,

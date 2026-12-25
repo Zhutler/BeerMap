@@ -85,6 +85,7 @@ const card = c => { const [st, text] = payState(c), L = c.live; return `<div cla
   <div class="top"><h3><a href="https://dekupyty.com/${esc(c.id)}/" target="_blank" rel="noopener">${esc(c.name)}</a>${c.draft ? '<span class="badge draft">черновик</span>' : ''}${c.status === 'frozen' ? '<span class="badge frozen">❄ заморожен</span>' : ''}</h3></div>
   <div class="nums"><span><b>${L.today}</b> сегодня</span><span><b>${L.week}</b> за 7 дней</span><span><b>${L.month}</b> за 30 дней</span><span><b>${L.routes}</b> ${plural(L.routes, 'маршрут', 'маршрута', 'маршрутов')}</span><span><b>${L.calls}</b> ${plural(L.calls, 'звонок', 'звонка', 'звонков')}</span></div>
   <div class="meta">Карту открывали: ${ago(L.last)} · владелец по своей ссылке: ${ago(c.ownerSeen)}${c.note ? ` · ${esc(c.note)}` : ''}</div>
+  ${c.found?.length ? `<div class="meta"><b>Табка: ${c.found.length} ${plural(c.found.length, 'новое место', 'новых места', 'новых мест')}</b>, ждёт ответа владельца: ${c.found.map(esc).join(', ')}</div>` : ''}
   ${c.group === 'client' ? `<div class="pay ${st}"><b>${text}</b><button class="go" data-pay="1">Оплатил месяц</button><button data-pay="12">Оплатил год</button></div>` : ''}
   <details ${open.has(c.id) ? 'open' : ''}><summary>Настройки</summary><div class="set">
     <label>Группа <select data-group>${Object.entries(GROUPS).map(([k, v]) => `<option value="${k}" ${k === c.group ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
