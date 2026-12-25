@@ -1,8 +1,9 @@
 {
   "client": "redcat",
-  "places": 56,
+  "places": 53,
   "cities": [
-    "Харків"
+    "Харків",
+    "Солоницівка"
   ],
   "vendor": {
     "leaflet": "1.9.4",
