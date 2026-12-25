@@ -24,5 +24,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const { key, hash } = newEditKey();
   raw.editKeyHash = hash;
   writeFileSync(path, JSON.stringify(raw, null, 2) + '\n');
+  console.log('Если ссылку уже выдавали в админке, действует она (worker/accounts.mjs): новую делайте там же.');
   console.log(`Ключ обновлён в ${path} (заработает после влития в main).\nСсылка владельца:\n${SITE}/${id}/?edit=${key}`);
 }

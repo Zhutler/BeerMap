@@ -36,12 +36,3 @@ export async function frozenClients(db) {
   const { results } = await db.prepare("SELECT client FROM billing WHERE status = 'frozen' ORDER BY client").bind().all();
   return results.map(r => r.client);
 }
-
-/** Открытия карт за `days` дней по клиентам: в админке видно, кто живой. */
-export async function opensByClient(db, days = 30) {
-  const from = kyivDay(new Date(Date.now() - (days - 1) * 864e5));
-  try {
-    const { results } = await db.prepare("SELECT client, SUM(n) AS n FROM hits WHERE kind = 'open' AND day >= ?1 GROUP BY client").bind(from).all();
-    return Object.fromEntries(results.map(r => [r.client, r.n]));
-  } catch { return {}; } // таблицы статистики ещё нет
-}

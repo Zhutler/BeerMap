@@ -59,6 +59,14 @@ test('ссылка на точку (?place=): карточка открылас�
   await expect(page.locator('.pop .taps')).toBeVisible({ timeout: 8000 });
 });
 
+test('переключатели админки: выключили «П\'ю тут» и витрину – кнопок нет, отметки остались', async ({ page }) => {
+  await page.goto(`/${ID}/`); await page.waitForFunction(() => window.__beermap);
+  const { api, id } = await page.evaluate(() => ({ api: JSON.parse(document.getElementById('map-data').textContent).cfg.editApi, id: __beermap.places[0].id })); test.skip(!api, 'сборка без BEERMAP_EDIT_API');
+  await page.route(`${api}/api/**`, r => r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, flags: { guests: false, barList: false, showcase: false }, drinks: DRINKS, taps: [{ place: id, drink: 'd0', at: ago(1) }], sips: [] }) }));
+  await page.goto(`/${ID}/?place=${id}`); await expect(page.locator('.pop .taps')).toBeVisible(); await expect(page.locator('.pop [data-sip]')).toHaveCount(0);
+  await expect(page.locator('#aboutMini')).toBeHidden(); await expect(page.locator('#aboutBtn')).toBeHidden();
+});
+
 test('владелец: отмечает пиво в точке и точки для пива', async ({ page, isMobile }) => {
   const { ids, sent } = await setup(page, `/${ID}/?edit=k`);
   // отметке 40 дней: карта сама спрашивает, «Ні» ведёт к выбору пива

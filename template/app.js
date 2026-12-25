@@ -870,7 +870,7 @@ if (EDIT_KEY && cfg.editApi) {
     if (!r.ok) { say(r.error, 9000); try { localStorage.removeItem(EDIT_STORE); } catch (e) { /* */ } return; }
     // абонплату не продовжено: карта працює для всіх, а редагування для власника вимкнене (ключ лишаємо: продовжить, і все повернеться)
     if (r.frozen) { document.documentElement.classList.add('frozen'); say(r.message, 15000, r.contact && { href: r.contact, text: 'Продовжити' }); return; }
-    editOn = true; editInstant = r.instant !== false;
+    editOn = true; editInstant = r.instant !== false; setFlags(r.flags);
     ['addBtn', 'fabAdd'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = openAdd; });
     if (r.stats) ['statsBtn', 'fabStats'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = openStats; });
     const eb = document.getElementById('embedBtn'); eb.hidden = false; eb.onclick = openEmbed;
@@ -890,9 +890,15 @@ const ICONS = {
 const factIcon = k => `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k] || ''}</svg>`;
 let drinks = null;
 function tapsReady() { if (!BAR_PAGE && editOn && drinks && cfg.about && cfg.about.taps && !aboutDlg.open && !document.querySelector('dialog[open]')) askTaps(); } // питаємо, коли є і ключ, і відмітки
+/** Перемикачі адмінки (worker/accounts.mjs) головніші за client.json: діють одразу, без збірки */
+function setFlags(f) {
+  if (!f || !cfg.about) return;
+  cfg.about.guests = f.guests; cfg.about.barList = f.barList;
+  ['aboutBtn', 'aboutMini'].forEach(id => { document.getElementById(id).hidden = !f.showcase; });
+}
 async function loadDrinks() {
   if (!cfg.editApi) return [];
-  try { const j = await (await fetch(`${cfg.editApi}/api/drinks?client=${encodeURIComponent(cfg.id)}`)).json(); if (j.ok) { taps = j.taps || []; sips = j.sips || []; } return j.ok ? j.drinks : []; }
+  try { const j = await (await fetch(`${cfg.editApi}/api/drinks?client=${encodeURIComponent(cfg.id)}`)).json(); if (j.ok) { taps = j.taps || []; sips = j.sips || []; setFlags(j.flags); } return j.ok ? j.drinks : []; }
   catch (e) { return []; }
 }
 const drinkCard = d => `<article class="drink" data-id="${esc(d.id)}"${!editOn && placesWith(d) ? ` data-find="${esc(d.id)}"` : ''}>
