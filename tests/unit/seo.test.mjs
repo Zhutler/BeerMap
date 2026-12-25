@@ -14,8 +14,9 @@ test('по умолчанию карта закрыта для поиска, т�
   assert.match(s.head, /noindex/); assert.equal(s.title, 'T'); assert.equal(s.description, 'S'); assert.equal(s.body, ''); assert.doesNotMatch(s.head, /ld\+json/);
 });
 test('search: true – заголовок с городом, число точек, адреса текстом, разметка не рвёт страницу', () => {
-  const s = seo({ ...C, search: true }, P, U);
-  assert.equal(s.title, 'Дім Пива: де купити у місті Харків – адреси на карті');
+  const s = seo({ ...C, search: true }, P, U), title = xs => seo({ ...C, search: true }, xs, U).title;
+  assert.equal(title([...P, P[0]]), 'Дім Пива: де купити у місті Харків – адреси на карті');
+  assert.equal(title([P[0], P[2]]), 'Дім Пива: де купити – адреси на карті', 'точки в разных городах: город не пишем');
   assert.match(s.description, /^Дім Пива на карті: 3 магазини\. Харків, Чугуїв\./);
   assert.match(s.body, /<h2>Харків<\/h2><ul><li>Дім &lt;\/script&gt; Пива, вулиця Сумська, 1<\/li>/);
   const ld = s.head.match(/ld\+json">([\s\S]*?)<\/script>/)[1], j = JSON.parse(ld);

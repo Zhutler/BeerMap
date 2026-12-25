@@ -8,7 +8,7 @@ const plural = (n, one, few, many) => n % 10 === 1 && n % 100 !== 11 ? one : n %
 const byCity = places => { const m = {}; places.forEach(p => (m[p.city] ??= []).push(p)); return Object.entries(m).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'uk')); };
 const esc = s => String(s).replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[x]);
 
-/** Заголовок вкладки, описание и разметка для поиска. places – точки для браузера (toClientPlace) */
+/** Город в заголовке – только если в нём почти все точки (от 70%). Заголовок вкладки, описание и разметка для поиска. places – точки для браузера (toClientPlace) */
 export function seo(c, places, pageUrl) {
   const robots = `<meta name="robots" content="${c.search ? 'index,follow' : 'noindex'}">`;
   if (!c.search) return { title: c.texts.title, description: c.texts.subheading, head: robots, body: '' };
@@ -24,7 +24,7 @@ export function seo(c, places, pageUrl) {
       geo: { '@type': 'GeoCoordinates', latitude: p.c[0], longitude: p.c[1] } } })),
   };
   return {
-    title: `${c.name}: де купити${cities[0] ? ` у місті ${cities[0][0]}` : ''} – адреси на карті`,
+    title: `${c.name}: де купити${cities[0]?.[1].length >= n * 0.7 ? ` у місті ${cities[0][0]}` : ''} – адреси на карті`,
     description: `${c.name} на карті: ${n} ${what}. ${list}${cities.length > 5 ? ' та інші міста' : ''}. Найближча точка, адреси, години роботи, маршрут.`,
     head: `${robots}\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`,
     // тем, у кого нет JavaScript, и поисковикам: те же адреса обычным текстом

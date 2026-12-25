@@ -16,6 +16,7 @@ export function renderLanding(id, modes = loadModes(), tpl = readFileSync('landi
     '@logo': () => svg().replace('<svg ', '<svg aria-hidden="true" '),
     '@favicon': () => `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(svg())}">`,
   };
+  html = html.replaceAll('{{@mode}}', id); // значок файлом /icons/<режим>.png: вшитый в страницу Google не показывает
   html = html.replace(/\{\{(\w+)\}\}/g, (_, k) => {
     if (!(k in m.texts)) throw new Error(`landing/modes.json: в режиме ${id} нет «${k}»`);
     return special[m.texts[k]]?.() ?? m.texts[k];
@@ -27,6 +28,8 @@ export function renderLanding(id, modes = loadModes(), tpl = readFileSync('landi
 export function writeLanding(out) {
   const modes = loadModes();
   cpSync('landing/promo', join(out, 'promo'), { recursive: true }); // ролики й картинки: promo/<режим>/
+  cpSync('landing/icons', join(out, 'icons'), { recursive: true });
+  cpSync('landing/icons/favicon.ico', join(out, 'favicon.ico')); // Google и старые браузеры ищут его в корне
   for (const [id, m] of Object.entries(modes)) {
     mkdirSync(join(out, m.path), { recursive: true });
     writeFileSync(join(out, m.path, 'index.html'), renderLanding(id, modes));
