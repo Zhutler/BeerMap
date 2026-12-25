@@ -874,6 +874,7 @@ if (EDIT_KEY && cfg.editApi) {
     ['addBtn', 'fabAdd'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = openAdd; });
     if (r.stats) ['statsBtn', 'fabStats'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = openStats; });
     const eb = document.getElementById('embedBtn'); eb.hidden = false; eb.onclick = openEmbed;
+    if (cfg.about && cfg.about.taps && cfg.about.barList) { const bb = document.getElementById('barsBtn'); bb.hidden = false; bb.onclick = openBarList; }
     if (cfg.about) { const db = document.getElementById('drinkBtn'); db.hidden = false; db.onclick = () => openAbout(true); }
     tapsReady();
   });
@@ -1011,6 +1012,30 @@ function askTaps() {
   const all = document.getElementById('askAll'); if (all) all.onclick = () => go(all, list);
   if (!aboutDlg.open) aboutDlg.showModal();
 }
+const barText = (p, token) => `Вітаю! Це посилання, щоб відмічати, що з «${cfg.name}» зараз є у вас (${p.name}). Торкніться пляшок і збережіть, гості одразу побачать на карті: ${cfg.pageUrl}?bar=${token}`;
+/** Власник: усі бари списком, біля кожного «Надіслати» (client.json → about.barList). Месенджер і чат він обирає сам */
+const barTexts = {}; // готові повідомлення цього відвідування: ключ сервер показує один раз
+async function openBarList() {
+  document.getElementById('aboutTitle').textContent = 'Посилання для барів';
+  aboutBody.innerHTML = '<p class="hint">Хвилинку…</p>'; if (isMobile()) panel.dataset.open = 'false'; if (!aboutDlg.open) aboutDlg.showModal();
+  const r = await api('bar-links'); if (!r.ok) { aboutBody.innerHTML = `<p class="err">${esc(r.error)}</p>`; return; }
+  const have = new Set(r.places), cities = {}; PLACES.filter(x => !removed.has(x)).forEach(x => (cities[x.city] ??= []).push(x));
+  const share = navigator.share && isMobile(), verb = share ? 'Надіслати' : 'Скопіювати';
+  aboutBody.innerHTML = `<p class="atext tapsnote">Надішліть кожному бару його посилання, і список пива він вестиме сам. Змінити він може тільки свою точку.</p>
+    ${Object.entries(cities).map(([c, xs]) => `<h3 class="pcity">${esc(c)}</h3><div class="bars">${xs.map(x => `<div class="bar"><div><b>${esc(x.name)}</b><small>${esc(shortStreet(x.street))}, ${esc(x.house)}</small><small class="st"></small></div><button type="button" data-send="${PLACES.indexOf(x)}"></button></div>`).join('')}</div>`).join('')}`;
+  aboutBody.scrollTop = 0;
+  aboutBody.querySelectorAll('[data-send]').forEach(b => {
+    const p = PLACES[+b.dataset.send], st = b.closest('.bar').querySelector('.st'); let sure = false;
+    const face = () => { const old = have.has(p.id) && !barTexts[p.id]; b.className = have.has(p.id) ? 'again' : ''; b.textContent = have.has(p.id) ? 'Ще раз' : verb; b.disabled = false; st.className = 'st done'; st.textContent = have.has(p.id) ? (old ? '✓ Посилання вже є' : share ? '✓ Посилання готове' : '✓ Скопійовано') : ''; };
+    face();
+    b.onclick = async () => {
+      if (have.has(p.id) && !barTexts[p.id] && !sure) { sure = true; st.className = 'st err'; st.textContent = 'Старе посилання перестане працювати'; b.textContent = 'Створити нове'; return; }
+      if (!barTexts[p.id]) { b.disabled = true; b.textContent = '…'; const x = await api('bar-link', { place: p.id }); if (!x.ok) { face(); st.className = 'st err'; st.textContent = x.error; return; } barTexts[p.id] = barText(p, x.token); have.add(p.id); }
+      try { if (share) await navigator.share({ text: barTexts[p.id] }); else await navigator.clipboard.writeText(barTexts[p.id]); face(); }
+      catch (e) { face(); if (e.name !== 'AbortError') { st.className = 'st'; st.textContent = 'Готово, торкніться ще раз'; b.className = ''; b.textContent = verb; } } // Safari просить новий дотик після мережі
+    };
+  });
+}
 /** Власник дає бармену посилання на його точку. Ключ показуємо один раз: нове посилання вимикає старе */
 async function openBarLink(p, make) {
   document.getElementById('aboutTitle').textContent = `Посилання для ${isBar(p) ? 'бару' : 'магазину'}`;
@@ -1029,7 +1054,7 @@ async function openBarLink(p, make) {
     }
   }
   const r = await go({}); if (!r.ok) return show(`<p class="err">${esc(r.error)}</p>`);
-  const url = `${cfg.pageUrl}?bar=${r.token}`, text = `Вітаю! Це посилання, щоб відмічати, що з «${cfg.name}» зараз є у вас (${p.name}). Торкніться пляшок і збережіть, гості одразу побачать на карті: ${url}`;
+  const text = barText(p, r.token);
   show(`${head}<p class="atext tapsnote">Надішліть це ${isBar(p) ? 'бармену' : 'продавцю'}. Він зможе змінити тільки свою точку: ні інших точок, ні вітрини, ні статистики не побачить.</p>
     <textarea class="barmsg" rows="8" readonly>${esc(text)}</textarea>
     <div class="tapsave"><button type="button" class="primary" id="barCopy">${navigator.share && isMobile() ? 'Надіслати' : 'Скопіювати'}</button></div>`);

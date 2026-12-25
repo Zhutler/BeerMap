@@ -58,3 +58,17 @@ test('владелец: создаёт ссылку; если уже есть �
   await open(page, 0); await page.locator('.pop [data-barlink]').click(); await expect(dlg).toContainText('вже є'); await expect(dlg.locator('.barmsg')).toHaveCount(0);
   await dlg.locator('#barNew').click(); await expect(dlg.locator('.barmsg')).toHaveValue(new RegExp(T));
 });
+test('владелец: список всех баров с «Надіслати», включается опцией', async ({ page, isMobile }) => {
+  await page.addInitScript(() => { window.__out = []; let first = true; navigator.share = async d => { if (first) { first = false; throw new DOMException('', 'NotAllowedError'); } window.__out.push(d.text); }; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { if (first) { first = false; throw new DOMException('', 'NotAllowedError'); } window.__out.push(t); } } }); });
+  await setup(page, '?edit=k'); await expect(page.locator('#barsBtn')).toBeHidden(); // по умолчанию выключено
+  await page.route(`**/${ID}/?edit=k`, async r => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace('"barList":false', '"barList":true') }); });
+  const { ids, sent } = await setup(page, '?edit=k', { links: [0] }); const dlg = page.locator('#aboutDlg');
+  if (isMobile) await page.evaluate(() => { document.getElementById('panel').dataset.open = 'true'; });
+  await page.locator('#barsBtn').click(); await expect(dlg.locator('.bar')).toHaveCount(ids.length);
+  // первый раз телефон просит ещё один тап: ссылка уже готова, вторую не создаём
+  const b = dlg.locator('[data-send="1"]'); await b.click(); await expect(dlg).toContainText('торкніться ще раз'); await b.click(); await expect(b).toHaveText('Ще раз');
+  expect(await page.evaluate(() => window.__out)).toEqual([expect.stringContaining(`/${ID}/?bar=${T}`)]); expect(sent.filter(s => s.action === 'bar-link')).toHaveLength(1);
+  // у кого ссылка уже есть: сперва предупреждаем
+  const a = dlg.locator('[data-send="0"]'); await a.click(); await expect(dlg).toContainText('перестане працювати'); expect(sent.filter(s => s.action === 'bar-link')).toHaveLength(1);
+  await a.click(); await expect.poll(() => sent.filter(s => s.action === 'bar-link').length).toBe(2); expect(sent.at(-1).place).toBe(ids[0]);
+});
