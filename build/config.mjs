@@ -66,6 +66,7 @@ export function loadClient(id) {
     if (c.about.taps != null && typeof c.about.taps !== 'boolean') errs.push('about.taps: true/false');
     const u = c.about.untappd;
     if (u != null && (!c.about.taps || !/^[A-Za-z0-9_-]{2,60}$/.test(u.page || '') || Object.values(u.names || {}).some(v => typeof v !== 'string'))) errs.push('about.untappd: { page, names } и about.taps: true');
+    if (c.about.barList != null && (typeof c.about.barList !== 'boolean' || (c.about.barList && !c.about.taps))) errs.push('about.barList: true/false, потрібно about.taps: true');
     if (c.about.guests != null && typeof c.about.guests !== 'boolean') errs.push('about.guests: true/false');
     if (c.about.view != null && c.about.view !== 'big') errs.push('about.view: "big" или убрать');
     if ((c.about.button || '').length > 14) errs.push('about.button: до 14 символов (плашка на телефоне)');

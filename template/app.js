@@ -28,6 +28,9 @@ const pad = n => isMobile() ? { paddingTopLeft: [20, EMBED ? 20 : 70], paddingBo
 // markercluster не дружить із дробовим зумом: тільки цілі рівні
 // bounceAtZoomLimits: false: щипком не «провалюємось» далі країни; wheelPxPerZoomLevel 120: один рух колеса = один
 // рівень (а не 2–4 одразу: картинка стискалась у 4–16 разів і лишала жовтий прямокутник на тлі)
+// Сторінка бармена (?bar=ключ): тільки список кранів, без карти і її важкої підкладки
+const BAR_PAGE = !!(cfg.editApi && cfg.about && cfg.about.taps) && /[?&]bar=/.test(location.search);
+if (BAR_PAGE) document.documentElement.classList.add('barpage');
 const map = L.map('map', { zoomControl: true, attributionControl: true, zoomSnap: 1, zoomDelta: 1, worldCopyJump: false, bounceAtZoomLimits: false, wheelPxPerZoomLevel: 120 }).setView([48.5, 31], 6);
 const ATTR = '&copy; <a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 function useOsmFallback() { L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map); }
@@ -99,13 +102,14 @@ async function warmZoomOut(gl) {
 const WHEEL_PAD = matchMedia('(hover:hover) and (pointer:fine)').matches && !softwareGL() ? 0.5 : 0.15;
 document.getElementById('map').style.background = cfg.basemap.background;
 try {
+  if (BAR_PAGE) throw null;
   if (!L.maplibreGL || !window.maplibregl) throw new Error('no maplibre');
   const base = L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/positron', attribution: ATTR, padding: WHEEL_PAD }).addTo(map);
   const gl = base.getMaplibreMap();
   gl.on('style.load', () => brandStyle(gl));
   gl.on('error', e => console.warn('map style', e && e.error && e.error.message));
   gl.on('idle', () => warmZoomOut(gl));
-} catch (e) { useOsmFallback(); }
+} catch (e) { if (!BAR_PAGE) useOsmFallback(); }
 map.setMaxZoom(19);
 
 /* ---------- маркери ---------- */
@@ -604,10 +608,9 @@ async function api(action, body = {}) {
 const BAR_STORE = `beermap-bar:${cfg.id}`;
 let BAR_KEY = (() => {
   const u = new URL(location.href), k = u.searchParams.get('bar');
-  if (k) { try { localStorage.setItem(BAR_STORE, k); } catch (e) { /* приватний режим: тільки на цей раз */ } u.searchParams.delete('bar'); history.replaceState(null, '', u); return k; }
+  if (k) { try { localStorage.setItem(BAR_STORE, k); } catch (e) { /* приватний режим: тільки на цей раз */ } return k; } // ключ лишаємо в адресі: бармен зберігає сторінку в закладки
   try { return localStorage.getItem(BAR_STORE); } catch (e) { return null; }
 })();
-const barJustOpened = /[?&]bar=/.test(performance.getEntriesByType('navigation')[0]?.name || '');
 let barPlace = null;
 const whenText = () => editInstant ? 'за 2–3 хвилини' : 'після нічного оновлення';
 function showStep(html, onMount) { stepEl.innerHTML = html; onMount && onMount(); }
@@ -867,10 +870,11 @@ if (EDIT_KEY && cfg.editApi) {
     if (!r.ok) { say(r.error, 9000); try { localStorage.removeItem(EDIT_STORE); } catch (e) { /* */ } return; }
     // абонплату не продовжено: карта працює для всіх, а редагування для власника вимкнене (ключ лишаємо: продовжить, і все повернеться)
     if (r.frozen) { document.documentElement.classList.add('frozen'); say(r.message, 15000, r.contact && { href: r.contact, text: 'Продовжити' }); return; }
-    editOn = true; editInstant = r.instant !== false;
+    editOn = true; editInstant = r.instant !== false; setFlags(r.flags);
     ['addBtn', 'fabAdd'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = openAdd; });
     if (r.stats) ['statsBtn', 'fabStats'].forEach(id => { const b = document.getElementById(id); b.hidden = false; b.onclick = openStats; });
     const eb = document.getElementById('embedBtn'); eb.hidden = false; eb.onclick = openEmbed;
+    if (cfg.about && cfg.about.taps && cfg.about.barList) { const bb = document.getElementById('barsBtn'); bb.hidden = false; bb.onclick = openBarList; }
     if (cfg.about) { const db = document.getElementById('drinkBtn'); db.hidden = false; db.onclick = () => openAbout(true); }
     tapsReady();
   });
@@ -885,10 +889,16 @@ const ICONS = {
 };
 const factIcon = k => `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k] || ''}</svg>`;
 let drinks = null;
-function tapsReady() { if (editOn && drinks && cfg.about && cfg.about.taps && !aboutDlg.open && !document.querySelector('dialog[open]')) askTaps(); } // питаємо, коли є і ключ, і відмітки
+function tapsReady() { if (!BAR_PAGE && editOn && drinks && cfg.about && cfg.about.taps && !aboutDlg.open && !document.querySelector('dialog[open]')) askTaps(); } // питаємо, коли є і ключ, і відмітки
+/** Перемикачі адмінки (worker/accounts.mjs) головніші за client.json: діють одразу, без збірки */
+function setFlags(f) {
+  if (!f || !cfg.about) return;
+  cfg.about.guests = f.guests; cfg.about.barList = f.barList;
+  ['aboutBtn', 'aboutMini'].forEach(id => { document.getElementById(id).hidden = !f.showcase; });
+}
 async function loadDrinks() {
   if (!cfg.editApi) return [];
-  try { const j = await (await fetch(`${cfg.editApi}/api/drinks?client=${encodeURIComponent(cfg.id)}`)).json(); if (j.ok) { taps = j.taps || []; sips = j.sips || []; } return j.ok ? j.drinks : []; }
+  try { const j = await (await fetch(`${cfg.editApi}/api/drinks?client=${encodeURIComponent(cfg.id)}`)).json(); if (j.ok) { taps = j.taps || []; sips = j.sips || []; setFlags(j.flags); } return j.ok ? j.drinks : []; }
   catch (e) { return []; }
 }
 const drinkCard = d => `<article class="drink" data-id="${esc(d.id)}"${!editOn && placesWith(d) ? ` data-find="${esc(d.id)}"` : ''}>
@@ -1008,6 +1018,30 @@ function askTaps() {
   const all = document.getElementById('askAll'); if (all) all.onclick = () => go(all, list);
   if (!aboutDlg.open) aboutDlg.showModal();
 }
+const barText = (p, token) => `Вітаю! Це посилання, щоб відмічати, що з «${cfg.name}» зараз є у вас (${p.name}). Торкніться пляшок і збережіть, гості одразу побачать на карті: ${cfg.pageUrl}?bar=${token}`;
+/** Власник: усі бари списком, біля кожного «Надіслати» (client.json → about.barList). Месенджер і чат він обирає сам */
+const barTexts = {}; // готові повідомлення цього відвідування: ключ сервер показує один раз
+async function openBarList() {
+  document.getElementById('aboutTitle').textContent = 'Посилання для барів';
+  aboutBody.innerHTML = '<p class="hint">Хвилинку…</p>'; if (isMobile()) panel.dataset.open = 'false'; if (!aboutDlg.open) aboutDlg.showModal();
+  const r = await api('bar-links'); if (!r.ok) { aboutBody.innerHTML = `<p class="err">${esc(r.error)}</p>`; return; }
+  const have = new Set(r.places), cities = {}; PLACES.filter(x => !removed.has(x)).forEach(x => (cities[x.city] ??= []).push(x));
+  const share = navigator.share && isMobile(), verb = share ? 'Надіслати' : 'Скопіювати';
+  aboutBody.innerHTML = `<p class="atext tapsnote">Надішліть кожному бару його посилання, і список пива він вестиме сам. Змінити він може тільки свою точку.</p>
+    ${Object.entries(cities).map(([c, xs]) => `<h3 class="pcity">${esc(c)}</h3><div class="bars">${xs.map(x => `<div class="bar"><div><b>${esc(x.name)}</b><small>${esc(shortStreet(x.street))}, ${esc(x.house)}</small><small class="st"></small></div><button type="button" data-send="${PLACES.indexOf(x)}"></button></div>`).join('')}</div>`).join('')}`;
+  aboutBody.scrollTop = 0;
+  aboutBody.querySelectorAll('[data-send]').forEach(b => {
+    const p = PLACES[+b.dataset.send], st = b.closest('.bar').querySelector('.st'); let sure = false;
+    const face = () => { const old = have.has(p.id) && !barTexts[p.id]; b.className = have.has(p.id) ? 'again' : ''; b.textContent = have.has(p.id) ? 'Ще раз' : verb; b.disabled = false; st.className = 'st done'; st.textContent = have.has(p.id) ? (old ? '✓ Посилання вже є' : share ? '✓ Посилання готове' : '✓ Скопійовано') : ''; };
+    face();
+    b.onclick = async () => {
+      if (have.has(p.id) && !barTexts[p.id] && !sure) { sure = true; st.className = 'st err'; st.textContent = 'Старе посилання перестане працювати'; b.textContent = 'Створити нове'; return; }
+      if (!barTexts[p.id]) { b.disabled = true; b.textContent = '…'; const x = await api('bar-link', { place: p.id }); if (!x.ok) { face(); st.className = 'st err'; st.textContent = x.error; return; } barTexts[p.id] = barText(p, x.token); have.add(p.id); }
+      try { if (share) await navigator.share({ text: barTexts[p.id] }); else await navigator.clipboard.writeText(barTexts[p.id]); face(); }
+      catch (e) { face(); if (e.name !== 'AbortError') { st.className = 'st'; st.textContent = 'Готово, торкніться ще раз'; b.className = ''; b.textContent = verb; } } // Safari просить новий дотик після мережі
+    };
+  });
+}
 /** Власник дає бармену посилання на його точку. Ключ показуємо один раз: нове посилання вимикає старе */
 async function openBarLink(p, make) {
   document.getElementById('aboutTitle').textContent = `Посилання для ${isBar(p) ? 'бару' : 'магазину'}`;
@@ -1026,7 +1060,7 @@ async function openBarLink(p, make) {
     }
   }
   const r = await go({}); if (!r.ok) return show(`<p class="err">${esc(r.error)}</p>`);
-  const url = `${cfg.pageUrl}?bar=${r.token}`, text = `Вітаю! Це посилання, щоб відмічати, що з «${cfg.name}» зараз є у вас (${p.name}). Торкніться пляшок і збережіть, гості одразу побачать на карті: ${url}`;
+  const text = barText(p, r.token);
   show(`${head}<p class="atext tapsnote">Надішліть це ${isBar(p) ? 'бармену' : 'продавцю'}. Він зможе змінити тільки свою точку: ні інших точок, ні вітрини, ні статистики не побачить.</p>
     <textarea class="barmsg" rows="8" readonly>${esc(text)}</textarea>
     <div class="tapsave"><button type="button" class="primary" id="barCopy">${navigator.share && isMobile() ? 'Надіслати' : 'Скопіювати'}</button></div>`);
@@ -1038,12 +1072,23 @@ async function openBarLink(p, make) {
 }
 /** Відкрили посилання бару: показуємо тільки його точку й одразу список */
 async function startBar() {
-  if (!BAR_KEY || editOn || !cfg.editApi || !cfg.about || !cfg.about.taps) return;
+  if (!BAR_KEY || (editOn && !BAR_PAGE) || !cfg.editApi || !cfg.about || !cfg.about.taps) return;
   const r = await api('bar', { bar: BAR_KEY });
-  if (!r.ok) { if (barJustOpened) say(r.error, 9000); if (r.status === 403) { try { localStorage.removeItem(BAR_STORE); } catch (e) { /* */ } BAR_KEY = null; } return; }
+  if (!r.ok) { if (BAR_PAGE) barNote('', r.error, r.status !== 403); if (r.status === 403) { try { localStorage.removeItem(BAR_STORE); } catch (e) { /* */ } BAR_KEY = null; } return; }
   barPlace = PLACES.find(p => p.id === r.place) || null;
-  if (!barPlace) { if (barJustOpened) say('Цієї точки вже немає на карті. Напишіть пивоварні.', 9000); return; }
-  if (barJustOpened) { map.setView(barPlace.c, 16); editTaps({ p: barPlace, bar: true }); }
+  if (!barPlace) { if (BAR_PAGE) barNote('', 'Цієї точки вже немає на карті. Напишіть пивоварні.'); return; }
+  if (!BAR_PAGE) return;
+  if (drinks.length) editTaps({ p: barPlace, bar: true }); else barNote(barPlace.name, 'Не вдалося завантажити пиво. Спробуйте ще раз.', true);
+}
+/** Сторінка бармена: повідомлення замість списку (завантаження, помилка, збережено) */
+function barNote(title, text, retry, saved) {
+  document.getElementById('aboutTitle').textContent = title || cfg.name;
+  const link = barPlace ? `${location.pathname}?place=${encodeURIComponent(barPlace.id)}` : location.pathname;
+  aboutBody.innerHTML = `<div class="barnote">${saved ? '<span class="barok">✓</span>' : ''}<p>${esc(text)}</p>${saved ? '<button type="button" class="primary" id="barAgain">Змінити список</button>' : ''}
+    ${retry ? '<button type="button" class="primary" id="barRetry">Спробувати ще</button>' : ''}${retry === undefined ? '' : `<a href="${esc(link)}">Подивитися на карті</a>`}</div>`;
+  const a = document.getElementById('barAgain'); if (a) a.onclick = () => editTaps({ p: barPlace, bar: true });
+  const b = document.getElementById('barRetry'); if (b) b.onclick = () => location.reload();
+  if (!aboutDlg.open) aboutDlg.showModal();
 }
 const isBar = p => p.type === 'bar';
 /** Власник: тапом відмічає пляшки в точці або точки для пляшки */
@@ -1063,7 +1108,7 @@ function editTaps({ p, d, then, bar }) {
     save.disabled = true; save.textContent = 'Зберігаємо…';
     const r = await api(bar ? 'bar' : 'taps', bar ? { bar: BAR_KEY, drinks: [...on] } : p ? { place: p.id, drinks: [...on] } : { drink: d.id, places: [...on] });
     if (!r.ok) { save.disabled = false; save.textContent = 'Зберегти'; save.insertAdjacentHTML('beforebegin', `<p class="err">${esc(r.error)}</p>`); return; }
-    taps = r.taps; if (then) return then(); aboutDlg.close(); map.closePopup(); say('Збережено: гості вже бачать.', 5000);
+    taps = r.taps; if (then) return then(); if (BAR_PAGE) return barNote(p.name, 'Збережено: гості вже бачать на карті.', false, true); aboutDlg.close(); map.closePopup(); say('Збережено: гості вже бачать.', 5000);
   };
   if (!aboutDlg.open) aboutDlg.showModal();
 }
@@ -1144,7 +1189,8 @@ aboutBody.addEventListener('click', async e => {
   drinks = drinks.filter(x => x !== d); renderDrinks();
 });
 document.getElementById('aboutClose').onclick = () => aboutDlg.close();
-aboutDlg.addEventListener('click', e => { if (e.target === aboutDlg) aboutDlg.close(); }); // клік повз вікно закриває
+if (BAR_PAGE) { aboutDlg.addEventListener('cancel', e => e.preventDefault()); document.querySelector('.about-top').insertAdjacentHTML('afterbegin', `<img class="barlogo" src="${esc(document.querySelector('.head img').getAttribute('src'))}" alt="">`); barNote('', 'Завантажуємо…'); }
+aboutDlg.addEventListener('click', e => { if (e.target === aboutDlg && !BAR_PAGE) aboutDlg.close(); }); // клік повз вікно закриває
 if (cfg.about && cfg.about.taps) loadDrinks().then(d => { drinks = d; tapsReady(); startBar(); const m = markers.find(m => m.isPopupOpen()); if (m) m.getPopup().update(); }); // відмітки потрібні ще до відкриття вітрини: кнопка в картці
 if (cfg.about) ['aboutBtn', 'aboutMini'].forEach(id => {
   const b = document.getElementById(id); b.hidden = false; b.onclick = () => openAbout();

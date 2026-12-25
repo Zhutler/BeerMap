@@ -24,7 +24,8 @@
 // POST /api/bar-link { client, key, place, remove? } → { ok, token } (владелец: ссылка ?bar= для бара) · POST /api/bar-links → { ok, places }
 // POST /api/bar  { client, bar } → { ok, place }; { client, bar, drinks: [id] } → { ok, taps } (бармен, только своя точка; worker/bars.mjs)
 // GET  /api/frozen                            → { ok, frozen: [id] } (ночная сборка их пропускает)
-// POST /api/admin/list { adminKey }           → { ok, clients: [{ id, name, draft, status, changed, note, opens30 }] }
+// POST /api/admin/list { adminKey }           → { ok, clients: [{ id, name, draft, status, changed, note, group, paidUntil, ownerSeen, flags, live }] } (worker/accounts.mjs)
+// POST /api/admin/group { group } · pay { months: 1|12 } или { until } · flag { flag, on } · owner-link → { key } (везде adminKey, client)
 // POST /api/admin/set  { adminKey, client, status: active|frozen, note? } → { ok }
 //   Ключ админки сервиса: в wrangler.toml только sha256 (ADMIN_KEY_HASH), сам ключ у владельца сервиса.
 //
@@ -42,7 +43,8 @@ import { listDrinks, addDrink, removeDrink, drinkPhoto } from './drinks.mjs';
 import { listTaps, setTaps } from './taps.mjs';
 import { listSips, addSip, dropSips } from './sips.mjs';
 import { makeBarLink, barLinks, barPlace } from './bars.mjs';
-import { getStatus, setStatus, listBilling, frozenClients, opensByClient, STATUSES } from './billing.mjs';
+import { getStatus, setStatus, listBilling, frozenClients, STATUSES } from './billing.mjs';
+import { getAccount, listAccounts, setGroup, pay, setFlag, flagsOf, newOwnerKey, ownerSeen, pulse } from './accounts.mjs';
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS } });
@@ -80,18 +82,27 @@ async function admin(path, body, env) {
   if (!env.ADMIN_KEY_HASH || !body.adminKey || await hashKey(body.adminKey) !== env.ADMIN_KEY_HASH) return fail('Невірний ключ адмінки.', 403);
   if (!env.STATS) return fail('База не підключена.', 503);
   if (path === '/api/admin/list') {
-    const [ids, billing, opens] = await Promise.all([listClientIds(env), listBilling(env.STATS), opensByClient(env.STATS, 30)]);
+    const [ids, billing, live, accounts] = await Promise.all([listClientIds(env), listBilling(env.STATS), pulse(env.STATS), listAccounts(env.STATS)]);
     const clients = await Promise.all(ids.map(async id => {
-      const c = await loadClient(id, env) || {};
-      return { id, name: c.name || id, draft: !!c.draft, status: billing[id]?.status || 'active', changed: billing[id]?.changed || '', note: billing[id]?.note || '', opens30: opens[id] || 0 };
+      const c = await loadClient(id, env) || {}, a = accounts[id] || { group: 'demo', paidUntil: '', opts: {}, ownerSeen: '' }, b = billing[id] || {};
+      return { id, name: c.name || id, draft: !!c.draft, status: b.status || 'active', changed: b.changed || '', note: b.note || '',
+        group: a.group, paidUntil: a.paidUntil, ownerSeen: a.ownerSeen, flags: c.about?.taps ? flagsOf(c, a.opts) : null,
+        live: live[id] || { today: 0, week: 0, month: 0, routes: 0, calls: 0, last: '' } };
     }));
     return json({ ok: true, clients });
   }
-  if (path === '/api/admin/set') {
-    if (!STATUSES.includes(body.status)) return fail('status: active або frozen');
-    if (!await loadClient(body.client, env)) return fail('Карту не знайдено', 404);
-    await setStatus(env.STATS, body.client, body.status, body.note || '');
-    return json({ ok: true });
+  const done = r => r.error ? fail(r.error) : json({ ok: true, ...r });
+  const cfg = await loadClient(body.client, env);
+  if (!cfg) return fail('Карту не знайдено', 404);
+  switch (path) {
+    case '/api/admin/set':
+      if (!STATUSES.includes(body.status)) return fail('status: active або frozen');
+      await setStatus(env.STATS, body.client, body.status, body.note || '');
+      return json({ ok: true });
+    case '/api/admin/group': return done(await setGroup(env.STATS, body.client, body.group));
+    case '/api/admin/pay': return done(await pay(env.STATS, body.client, body));
+    case '/api/admin/flag': return done(await setFlag(env.STATS, body.client, cfg, body.flag, body.on));
+    case '/api/admin/owner-link': return done(await newOwnerKey(env.STATS, body.client, hashKey));
   }
   return fail('not found', 404);
 }
@@ -113,8 +124,9 @@ export async function handle(request, env) {
   if (request.method === 'GET' && path === '/') return json({ ok: true, service: 'beermap-edit' });
   if (request.method === 'GET' && path === '/api/drinks') {
     const id = new URL(request.url).searchParams.get('client');
-    if (!env.STATS || !await loadClient(id, env)) return fail('Карту не знайдено', 404);
-    return json({ ok: true, drinks: await listDrinks(env.STATS, id, new URL(request.url).origin), taps: await listTaps(env.STATS, id), sips: await listSips(env.STATS, id) });
+    const c = env.STATS && await loadClient(id, env);
+    if (!c) return fail('Карту не знайдено', 404);
+    return json({ ok: true, flags: flagsOf(c, (await getAccount(env.STATS, id)).opts), drinks: await listDrinks(env.STATS, id, new URL(request.url).origin), taps: await listTaps(env.STATS, id), sips: await listSips(env.STATS, id) });
   }
   if (request.method === 'GET' && path.startsWith('/api/drink-photo/')) {
     const ph = env.STATS && await drinkPhoto(env.STATS, path.split('/').pop());
@@ -157,13 +169,16 @@ export async function handle(request, env) {
     } catch (e) { console.error(e); return fail('Не вдалося зберегти. Спробуйте ще раз.', 500); }
   }
   if (path === '/api/sip') {
-    if (!env.STATS || !client.about?.taps || client.about.guests === false) return fail('На цій карті відміток немає.', 404);
+    if (!env.STATS || !client.about?.taps || !flagsOf(client, (await getAccount(env.STATS, body.client)).opts).guests) return fail('На цій карті відміток немає.', 404);
     try {
       const r = await addSip(env.STATS, body.client, body, request.headers.get('CF-Connecting-IP') || '', env.GOOGLE_SERVICE_ACCOUNT_JSON || env.DISPATCH_TOKEN || '');
       return r.error ? fail(r.error, 422) : json({ ok: true, ...r });
     } catch (e) { console.error(e); return fail('Не вдалося зберегти. Спробуйте ще раз.', 500); }
   }
-  if (!client.editKeyHash || !body.key || await hashKey(body.key) !== client.editKeyHash) return fail('Посилання для редагування застаріло. Попросіть нове.', 403);
+  let acc;
+  try { acc = await getAccount(env.STATS, body.client); } catch (e) { console.error(e); return fail('Технічна помилка. Спробуйте ще раз за хвилину.', 502); } // без бази старый ключ не принимаем
+  const ownHash = acc.keyHash || client.editKeyHash;
+  if (!ownHash || !body.key || await hashKey(body.key) !== ownHash) return fail('Посилання для редагування застаріло. Попросіть нове.', 403);
   const sid = sheetIdFromUrl(client.sheetCsvUrl);
 
   try {
@@ -183,8 +198,10 @@ export async function handle(request, env) {
       return json({ ok: true, row: hit.row, ...reply, built: await triggerBuild(env, body.client) });
     };
     switch (path) {
-      case '/api/check': return frozen ? json({ ok: true, frozen: true, name: client.name, message: FROZEN, contact: contact(env) })
-        : json({ ok: true, name: client.name, instant: !!env.DISPATCH_TOKEN, stats: !!env.STATS });
+      case '/api/check':
+        if (env.STATS) await ownerSeen(env.STATS, body.client, acc).catch(e => console.error(e));
+        return frozen ? json({ ok: true, frozen: true, name: client.name, message: FROZEN, contact: contact(env) })
+        : json({ ok: true, name: client.name, instant: !!env.DISPATCH_TOKEN, stats: !!env.STATS, flags: flagsOf(client, acc.opts) });
       case '/api/stats': {
         if (!env.STATS) return fail('Статистика ще не підключена.', 503);
         return json({ ok: true, ...await readStats(env.STATS, body.client, Math.min(Math.max(+body.days || 30, 1), 365)) });

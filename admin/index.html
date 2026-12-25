@@ -31,13 +31,22 @@ button:disabled{opacity:.5;cursor:default}
 .key{background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px}
 .key input{width:100%;font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:10px;margin:8px 0}
 .err{color:#B3261E;font-weight:600}
-@media (max-width:560px){.c{grid-template-columns:1fr}}
+.c{display:block}.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+h2{font-size:18px;margin:26px 0 10px}h2 small{color:var(--muted);font-weight:600}
+.nums{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 0;font-size:14px}.nums b{font-size:17px}
+.pay{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--cream)}
+.pay b{flex:1 1 170px}.pay.soon{background:#FFE9B8}.pay.late{background:#FBDAD6;color:#8C1D13}.pay.ok{background:#E3F2E5}
+.pay button,.set button{padding:7px 13px;font-size:14px}.pay .go{background:var(--ok);border-color:var(--ok);color:#fff}
+details{margin-top:10px}summary{cursor:pointer;color:var(--ink2);font-weight:700;font-size:14px;padding:4px 0}
+.set{display:grid;gap:12px;padding:10px 0 2px}.set label{display:flex;align-items:center;gap:10px;min-height:32px}
+.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--amber)}.set select,.set input[type=date]{font:inherit;padding:7px 10px;border:2px solid var(--line);border-radius:10px;background:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:8px}.link{width:100%;font:13px/1.4 ui-monospace,monospace;padding:10px;border:2px solid var(--ok);border-radius:10px;word-break:break-all;background:#fff}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Клиенты</h1>
-  <p class="sub">$50 – карта клиента навсегда. $10/мес – обновления. Заморозка: карта работает как в последний оплаченный день, его ссылка для редактирования ничего не меняет, ночная сборка его пропускает.</p>
+  <p class="sub">Заморозка: карта работает как в последний оплаченный день, но ссылка владельца ничего не меняет. Сама по дате она не включается.</p>
   <div id="app"></div>
 </div>
 <script>
@@ -62,30 +71,63 @@ function askKey(msg = '') {
     <button id="go">Войти</button>${msg ? `<p class="err">${esc(msg)}</p>` : ''}</div>`;
   document.getElementById('go').onclick = () => { KEY = document.getElementById('k').value.trim(); try { localStorage.setItem(STORE, KEY); } catch (e) {} load(); };
 }
+const GROUPS = { client: 'Клиенты', demo: 'Демо, ждём ответа', own: 'Свои и тестовые' };
+const FLAGS = { guests: '«П\'ю тут»: гости отмечают пиво', barList: 'Список «Посилання для барів» у владельца', showcase: 'Кнопка «Наше пиво»' };
+const kyiv = (n = 0) => new Date(Date.now() - n * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Kyiv' });
+const days = d => Math.round((Date.parse(d) - Date.parse(kyiv())) / 864e5);
+const dm = d => d ? d.split('-').reverse().join('.') : '';
+const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c;
+const ago = d => { if (!d) return 'ещё ни разу'; const n = -days(d); return n <= 0 ? 'сегодня' : n === 1 ? 'вчера' : `${n} ${plural(n, 'день', 'дня', 'дней')} назад`; };
+const payState = c => { if (!c.paidUntil) return ['', 'Срок оплаты не указан']; const n = days(c.paidUntil);
+  return n < 0 ? ['late', `Просрочено на ${-n} ${plural(-n, 'день', 'дня', 'дней')} (до ${dm(c.paidUntil)})`] : n <= 3 ? ['soon', n ? `Осталось ${n} ${plural(n, 'день', 'дня', 'дней')}: до ${dm(c.paidUntil)}` : 'Оплата кончается сегодня'] : ['ok', `Оплачено до ${dm(c.paidUntil)}`]; };
+let clients = [], open = new Set();
+const card = c => { const [st, text] = payState(c), L = c.live; return `<div class="c ${c.status}" data-id="${esc(c.id)}">
+  <div class="top"><h3><a href="https://dekupyty.com/${esc(c.id)}/" target="_blank" rel="noopener">${esc(c.name)}</a>${c.draft ? '<span class="badge draft">черновик</span>' : ''}${c.status === 'frozen' ? '<span class="badge frozen">❄ заморожен</span>' : ''}</h3></div>
+  <div class="nums"><span><b>${L.today}</b> сегодня</span><span><b>${L.week}</b> за 7 дней</span><span><b>${L.month}</b> за 30 дней</span><span><b>${L.routes}</b> ${plural(L.routes, 'маршрут', 'маршрута', 'маршрутов')}</span><span><b>${L.calls}</b> ${plural(L.calls, 'звонок', 'звонка', 'звонков')}</span></div>
+  <div class="meta">Карту открывали: ${ago(L.last)} · владелец по своей ссылке: ${ago(c.ownerSeen)}${c.note ? ` · ${esc(c.note)}` : ''}</div>
+  ${c.group === 'client' ? `<div class="pay ${st}"><b>${text}</b><button class="go" data-pay="1">Оплатил месяц</button><button data-pay="12">Оплатил год</button></div>` : ''}
+  <details ${open.has(c.id) ? 'open' : ''}><summary>Настройки</summary><div class="set">
+    <label>Группа <select data-group>${Object.entries(GROUPS).map(([k, v]) => `<option value="${k}" ${k === c.group ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    ${c.group === 'client' ? `<label>Оплачено до <input type="date" data-until value="${esc(c.paidUntil)}"></label>` : ''}
+    ${c.flags ? Object.entries(FLAGS).map(([k, v]) => `<label><input type="checkbox" data-flag="${k}" ${c.flags[k] ? 'checked' : ''}>${v}</label>`).join('') : '<span class="meta">Переключателей нет: у этой карты ещё нет витрины с кранами.</span>'}
+    <div class="acts"><button data-owner>Новая ссылка владельца</button>${c.status === 'frozen' ? '<button class="unfreeze" data-to="active">Разморозить</button>' : '<button class="freeze" data-to="frozen">Заморозить</button>'}</div>
+    <div class="out"></div></div></details></div>`; };
+function draw() {
+  const act = clients.filter(c => c.group === 'client' && c.status === 'active'), hot = act.filter(c => c.paidUntil && days(c.paidUntil) <= 3).length;
+  const by = { client: (a, b) => (a.paidUntil || '9').localeCompare(b.paidUntil || '9'), demo: (a, b) => b.live.week - a.live.week, own: (a, b) => a.name.localeCompare(b.name) };
+  app.innerHTML = `<div class="sum"><div><b>${act.length}</b>${plural(act.length, 'клиент', 'клиента', 'клиентов')}</div><div><b>${hot}</b>пора платить</div><div><b>${clients.filter(c => c.group === 'demo').length}</b>демо</div><div><b>${clients.reduce((s, c) => s + c.live.today, 0)}</b>открытий сегодня</div></div>` +
+    Object.entries(GROUPS).map(([k, v]) => { const l = clients.filter(c => c.group === k).sort(by[k]); return l.length ? `<h2>${v} <small>${l.length}</small></h2>${l.map(card).join('')}` : ''; }).join('');
+}
 async function load() {
   if (!KEY) return askKey();
   app.innerHTML = '<p class="sub">Загружаю…</p>';
   const r = await call('list');
   if (!r.ok) return askKey(r.error);
-  const cl = r.clients.sort((a, b) => (a.draft - b.draft) || a.name.localeCompare(b.name));
-  const live = cl.filter(c => !c.draft), act = live.filter(c => c.status === 'active').length;
-  app.innerHTML = `<div class="sum"><div><b>${act}</b>платят</div><div><b>${live.length - act}</b>заморожены</div><div><b>${cl.length - live.length}</b>черновики</div></div>` +
-    cl.map(c => `<div class="c ${c.status}">
-      <div><h3><a href="https://dekupyty.com/${esc(c.id)}/" target="_blank" rel="noopener">${esc(c.name)}</a>
-        <span class="badge ${c.draft ? 'draft' : c.status}">${c.draft ? 'черновик' : c.status === 'frozen' ? '❄ заморожен' : 'платит'}</span></h3>
-        <div class="meta">${esc(c.id)} · открытий за 30 дней: ${c.opens30}${c.changed ? ` · статус с ${esc(c.changed)}` : ''}${c.note ? ` · ${esc(c.note)}` : ''}</div></div>
-      <div>${c.status === 'frozen' ? `<button class="unfreeze" data-id="${esc(c.id)}" data-to="active">Разморозить</button>`
-        : `<button class="freeze" data-id="${esc(c.id)}" data-to="frozen">Заморозить</button>`}</div></div>`).join('');
+  clients = r.clients; draw();
 }
+const find = e => clients.find(c => c.id === e.closest('[data-id]').dataset.id);
+/** Запрос по одной карте: ошибку показываем, экран перерисовываем с ответом сервера */
+async function act(el, action, body, apply) {
+  const c = find(el); el.disabled = true;
+  const r = await call(action, { client: c.id, ...body });
+  if (!r.ok) alert(r.error); else apply(c, r);
+  draw(); return r.ok ? r : null;
+}
+app.addEventListener('toggle', e => { const id = e.target.closest('[data-id]')?.dataset.id; if (id) open[e.target.open ? 'add' : 'delete'](id); }, true);
+app.addEventListener('change', e => { const t = e.target;
+  if ('group' in t.dataset) act(t, 'group', { group: t.value }, (c, r) => { c.group = r.group; });
+  else if ('until' in t.dataset) act(t, 'pay', { until: t.value }, (c, r) => { c.paidUntil = r.paidUntil; });
+  else if (t.dataset.flag) act(t, 'flag', { flag: t.dataset.flag, on: t.checked }, (c, r) => { c.flags = r.flags; }); });
 app.addEventListener('click', async e => {
-  const b = e.target.closest('button[data-to]'); if (!b) return;
-  const freeze = b.dataset.to === 'frozen';
-  const note = freeze ? prompt('Заметка (необязательно), например «не оплатил декабрь»:', '') : '';
-  if (note === null) return;
-  b.disabled = true;
-  const r = await call('set', { client: b.dataset.id, status: b.dataset.to, note });
-  if (!r.ok) { alert(r.error); b.disabled = false; return; }
-  load();
+  const b = e.target.closest('button'); if (!b || !b.closest('[data-id]')) return; const c = find(b);
+  if (b.dataset.pay) { const y = b.dataset.pay === '12'; if (confirm(`${c.name}: оплатил ${y ? 'год' : 'месяц'}?`)) act(b, 'pay', { months: +b.dataset.pay }, (c, r) => { c.paidUntil = r.paidUntil; }); }
+  else if (b.dataset.to) { const freeze = b.dataset.to === 'frozen', note = freeze ? prompt('Заморозить. Заметка (необязательно):', '') : ''; if (note === null) return; act(b, 'set', { status: b.dataset.to, note }, c => { c.status = b.dataset.to; c.note = note; }); }
+  else if ('owner' in b.dataset) {
+    if (!confirm(`${c.name}: сделать новую ссылку владельца? Старая сразу перестанет работать.`)) return;
+    const r = await act(b, 'owner-link', {}, () => {}); if (!r) return;
+    const url = `https://dekupyty.com/${c.id}/?edit=${r.key}`, out = app.querySelector(`[data-id="${CSS.escape(c.id)}"] .out`);
+    out.innerHTML = `<p class="meta">Отправьте владельцу. Показываем один раз, потом только сделать новую.</p><p class="link">${esc(url)}</p><button data-copy="${esc(url)}">Скопировать</button>`;
+  } else if (b.dataset.copy) { try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Скопировано ✓'; } catch (x) { getSelection().selectAllChildren(b.previousElementSibling); b.textContent = 'Выделено, скопируйте'; } }
 });
 load();
 </script>
