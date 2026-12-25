@@ -3,6 +3,7 @@
   "sheetCsvUrl": "https://docs.google.com/spreadsheets/d/13baVWrCIg6kv94NnDJkU95tc3_AKBtf7Yn2rkRoGMrQ/export?format=csv",
   "cloudflareProject": "dim-pyva-map",
   "githubPages": true,
+  "search": true,
   "countries": [
     "UKR"
   ],

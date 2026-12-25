@@ -10,7 +10,8 @@ import { cpSync, rmSync, writeFileSync, existsSync, readdirSync, readFileSync, m
 import { join } from 'node:path';
 import { loadClient } from './config.mjs';
 import { SITE_URL } from './render.mjs';
-import { writeLanding } from './landing.mjs';
+import { writeLanding, loadModes } from './landing.mjs';
+import { writeSearchFiles } from './seo.mjs';
 
 /** Страница-переадресация: JS сохраняет query и hash, meta refresh и ссылка на случай без JS. */
 export function redirectHtml(target) {
@@ -79,6 +80,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     mkdirSync(join(site, 'admin'), { recursive: true });
     cpSync('admin/index.html', join(site, 'admin', 'index.html'));
   }
+  console.log(`Поиск: ${writeSearchFiles(site, SITE_URL, Object.values(loadModes()).map(m => m.path)).join(', ')}`); // robots.txt, sitemap.xml
   console.log(commitPush(site, 'site', `Публикация: ${ids.join(', ')}`) ? `site: обновлено ${ids.join(', ')}` : 'site: изменений нет');
 
   // --- 2. gh-pages: только переадресации на dekupyty.com
