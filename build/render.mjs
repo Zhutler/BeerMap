@@ -1,4 +1,5 @@
 // Шаблон + конфиг + данные → dist/<client>/
+import { seo } from './seo.mjs';
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { translit } from './places.mjs';
@@ -111,8 +112,10 @@ export function renderClient({ client: c, places, cities, mask, outDir }) {
   // </script> внутри JSON сломал бы страницу
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
 
+  const s = seo(c, places, `${SITE_URL}/${c.id}/`);
   const html = fill(readFileSync(join(TEMPLATE, 'index.html'), 'utf8'), {
     ...c.texts, name: c.name,
+    seoTitle: s.title, seoDescription: s.description, seoHead: s.head, seoBody: s.body,
     logo: c.images.logo, near: c.images.near || NEAR_FALLBACK,
     pageUrl: `${SITE_URL}/${c.id}/`, ogImage: `${SITE_URL}/${c.id}/${c.images.og || c.images.logo}`, // og.jpg 1200×630 (npm run og), иначе лого
     themeColor: c.colors.navy,

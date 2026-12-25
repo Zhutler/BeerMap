@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>{{title}}</title>
-<meta name="description" content="{{subheading}}">
+<title>{{seoTitle}}</title>
+<meta name="description" content="{{seoDescription}}">
+{{{seoHead}}}
 <meta property="og:title" content="{{title}}">
 <meta property="og:description" content="{{subheading}}">
 <meta property="og:image" content="{{ogImage}}">
@@ -24,6 +25,7 @@
 </style>
 </head>
 <body class="{{logoShape}}">
+{{{seoBody}}}
 <div class="app">
   <aside class="panel" id="panel" aria-label="{{panelLabel}}">
     <button class="handle" id="handle" aria-label="Розгорнути список"><span></span></button>

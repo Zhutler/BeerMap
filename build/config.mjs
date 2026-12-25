@@ -59,6 +59,8 @@ export function loadClient(id) {
   if (c.font.heading != null && !c.font.heading?.family) errs.push('font.heading.family');
   // Каталог «Крафтові броварні України» (необязательно): точки клиента в слое «Де випити» только с его согласия
   if (c.catalog != null && typeof c.catalog !== 'boolean') errs.push('catalog: true/false');
+  // Поиск (необязательно): страница видна в Google (build/seo.mjs), по умолчанию закрыта
+  if (c.search != null && typeof c.search !== 'boolean') errs.push('search: true/false');
   // Доставка/интернет-магазин (необязательно): кнопка «Замовити з доставкою» на карте
   // «Детальніше» (необязательно): about.lead + about.text, факты с иконками; напитки владелец ведёт сам (worker/drinks.mjs)
   if (c.about != null) {
