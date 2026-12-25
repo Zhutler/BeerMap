@@ -332,3 +332,18 @@ img.cap{width:38px;height:38px;display:block}
 .barmsg{width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--navy);padding:12px;font:600 14px/1.5 var(--font);resize:none}
 .tapsave .err{color:#B3261E;font-weight:700;margin:0 0 8px}
 @media (max-width:700px){.only{right:auto;left:12px;top:calc(env(safe-area-inset-top,0px) + 76px)}}
+/* Сторінка бармена (?bar=ключ): самі крани на весь екран, карти немає */
+.barpage .app{visibility:hidden}
+.barpage body{background:var(--paper)}
+.barpage .about{width:100vw;max-width:640px;height:100dvh;max-height:100dvh;margin:0 auto;border:0;border-radius:0;box-shadow:none}
+.barpage .about::backdrop{background:var(--paper)}
+.barpage #aboutClose{display:none}
+.barpage .about-top{justify-content:flex-start;padding-top:calc(16px + env(safe-area-inset-top,0px))}
+.barpage #aboutBody{flex:1}
+.barlogo{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none}
+.logo-wide .barlogo,.logo-free .barlogo{width:auto;max-width:96px;border-radius:0;object-fit:contain}
+.barnote{display:flex;flex-direction:column;align-items:center;gap:18px;padding:12vh 8px 20px;text-align:center}
+.barnote p{margin:0;font-size:18px;font-weight:700;line-height:1.4}
+.barnote a{color:var(--navy);font-weight:700}
+.barnote .primary{border:0;border-radius:999px;background:var(--orange);color:#fff;padding:13px 28px;font:800 16px var(--font);box-shadow:0 3px 0 var(--navy);cursor:pointer}
+.barok{width:72px;height:72px;border-radius:50%;background:var(--orange);color:#fff;display:grid;place-items:center;font-size:38px;font-weight:900}
