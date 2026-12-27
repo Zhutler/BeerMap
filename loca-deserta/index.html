@@ -588,10 +588,10 @@ function honeySvg(ring, st) {
     <ellipse cx="12.4" cy="18.2" rx="1" ry=".7" fill="#fff"/>
     <ellipse cx="25.6" cy="23.6" rx="1.4" ry=".8" transform="rotate(-35 25.6 23.6)" fill="#fff" opacity=".9"/></svg>`;
 }
-function markerSvg(type, size) {
+function markerSvg(type, size, own) { // own: свій значок точки (client.json → markers)
   const M = cfg.marker, fill = M.colors[type] || C.navy;
   const st = size ? ` style="width:${size}px;height:${size}px"` : '';
-  const img = cfg.markerImg[type] || cfg.markerImg.bar || cfg.markerImg.shop;
+  const img = own || cfg.markerImg[type] || cfg.markerImg.bar || cfg.markerImg.shop;
   if (img) return `<img class="cap" src="${esc(img)}" alt=""${st}>`;
   if (M.shape === 'honey') return honeySvg(fill, st);
   const g = (SHAPES[M.shape] || SHAPES.cap)();
@@ -601,6 +601,7 @@ function markerSvg(type, size) {
     <text x="${g.cx}" y="${g.cy + fs * 0.38}" text-anchor="middle" font-family="${esc(cfg.fontFamily)},Arial" font-weight="900" font-size="${fs}" fill="${fill}">${esc(M.text)}</text></svg>`;
 }
 const icon = type => L.divIcon({ html: markerSvg(type), className: '', iconSize: [38, 38], iconAnchor: [19, 19], popupAnchor: [0, -18] });
+const ownIcon = src => L.divIcon({ html: markerSvg('', 48, src), className: '', iconSize: [48, 48], iconAnchor: [24, 24], popupAnchor: [0, -23] });
 
 // Значок групи точок: кружок з числом або своя картинка клієнта (images.cluster), число зверху
 function clusterHtml(n) {
@@ -744,7 +745,7 @@ function popupHtml(p) {
     </div>${editOn ? `<button class="rm" data-tel="${PLACES.indexOf(p)}">${p.tel ? 'Змінити телефон' : 'Додати телефон'}</button> <button class="rm" data-hrs="${PLACES.indexOf(p)}">${p.h && p.h.length ? 'Змінити години' : 'Додати години'}</button> ${cfg.about && cfg.about.taps ? `<button class="rm" data-tapsedit="${PLACES.indexOf(p)}">Відмітити напої</button> ${okBtn(p)} <button class="rm okb" data-barlink="${PLACES.indexOf(p)}">Посилання для ${isBar(p) ? 'бару' : 'магазину'}</button> ` : ''}<button class="rm" data-rm="${PLACES.indexOf(p)}">Прибрати з карти</button>` : ''}</div>`;
 }
 PLACES.forEach((p, i) => {
-  const m = L.marker(p.c, { icon: icon(p.type), title: p.name, keyboard: true }).bindPopup(() => popupHtml(p), { maxWidth: 280 });
+  const m = L.marker(p.c, { icon: p.icon ? ownIcon(p.icon) : icon(p.type), title: p.name, keyboard: true }).bindPopup(() => popupHtml(p), { maxWidth: 280 });
   m.on('click', () => { setActive(i, false); if (cfg.trailImg && me) walk(p.c); });
   markers[i] = m;
 });
@@ -799,7 +800,7 @@ function placeLi(p, i, dist) {
   // у режимі «найближчі» список змішує міста, тому показуємо й місто
   const addr = `${dist != null ? `${p.city}, ` : ''}${shortStreet(p.street)}, ${p.house}${p.old ? ` (кол. ${shortStreet(p.old)})` : ''}`;
   return `<li class="place${i === activeIdx ? ' active' : ''}" data-i="${i}" tabindex="0" role="button">
-    <span class="dot">${markerSvg(p.type, 26)}</span>
+    <span class="dot">${markerSvg(p.type, 26, p.icon)}</span>
     <span><b>${esc(p.name)}</b><small>${esc(addr)}</small>${(o => o ? `<small class="hours ${o.open ? 'on' : 'off'}">${esc(o.short)}</small>` : '')(openState(p))}</span>
     ${dist != null ? `<span class="km">${fmtKm(dist)}</span>` : ''}</li>`;
 }
