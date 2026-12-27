@@ -87,6 +87,8 @@ export function renderClient({ client: c, places, cities, mask, outDir }) {
   const vendorVersions = Object.fromEntries(Object.keys(VENDOR).map(n => [n, VERSION_OF(n)]));
 
   for (const f of Object.values(c.images)) if (f) cpSync(join(c.dir, f), join(outDir, f));
+  // свой значок отдельной точки (client.json → markers): фирменный паб и т.п. Точки уже нет – не беда
+  for (const [id, f] of Object.entries(c.markers || {})) { const p = places.find(x => x.id === id); if (p) { p.icon = f; cpSync(join(c.dir, f), join(outDir, f)); } else console.warn(`markers: точки «${id}» нет на карте`); }
 
   const usedCities = [...new Set(places.map(p => p.city))];
   // Город, где больше всего точек, если в конфиге не задан

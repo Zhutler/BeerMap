@@ -59,6 +59,8 @@ export function loadClient(id) {
   if (c.font.heading != null && !c.font.heading?.family) errs.push('font.heading.family');
   // Каталог «Крафтові броварні України» (необязательно): точки клиента в слое «Де випити» только с его согласия
   if (c.catalog != null && typeof c.catalog !== 'boolean') errs.push('catalog: true/false');
+  // Свой значок отдельной точки (необязательно): { "<id точки>": "картинка в папке клиента" }
+  for (const [k, f] of Object.entries(c.markers || {})) if (typeof f !== 'string' || !existsSync(join(dir, f))) errs.push(`markers.${k}: нет файла ${f}`);
   // Поиск (необязательно): страница видна в Google (build/seo.mjs), по умолчанию закрыта
   if (c.search != null && typeof c.search !== 'boolean') errs.push('search: true/false');
   // Доставка/интернет-магазин (необязательно): кнопка «Замовити з доставкою» на карте

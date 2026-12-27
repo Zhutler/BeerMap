@@ -107,5 +107,8 @@
         "Руда Мавка | Rusty Mavka": "Руда Мавка"
       }
     }
+  },
+  "markers": {
+    "salty-horse-kanatna-27": "marker-salty.png"
   }
 }
