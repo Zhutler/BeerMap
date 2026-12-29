@@ -65,6 +65,17 @@ test('юрлицо из 1С: имя человека на карту не поп
   const a = await resolveRow(rows[0], { resolve: async q => /^(бар|магазин)/.test(q) ? { error: 'x' } : { place: bar } });
   assert.equal(a.address.name, '', 'название впишет человек');
 });
+test('в доме нашёлся только компьютерный магазин: его не предлагаем, «просто адрес» есть всегда, точка карты по этому адресу первая', async () => {
+  const w = await world([['Контрагент', 'Адреса доставки'], ['ФОП Вигаданий І.І.', 'Одеса, Канатна 27'], ['ФОП Інший Б.Б.', 'Одеса, Грецька 5'], ['Хміль', 'Одеса, Корольова 79']]);
+  CARDS.unshift({ ...card('place_sun_9', 'SUN Компьютерные системы', 'Грецька вулиця', '5'), types: ['electronics_store', 'store'] });
+  try {
+    await w.post('report-save', { url: URL_ }); const c = await w.post('report-check'), [salty, other, hop] = (await w.post('report-find', { rows: c.fresh })).results;
+    assert.deepEqual([salty.candidates[0].name, salty.candidates[0].existing], ['Salty Horse', 'active']); assert.ok(salty.address);
+    assert.deepEqual(other.candidates.map(x => x.name), ['Зовсім інший бар']); assert.equal(other.address.name, ''); assert.equal(hop.address.name, 'Хміль'); assert.equal(hop.candidates[0].name, 'Крила');
+    const a = await w.post('report-apply', { add: [{ key: salty.key, name: 'Вигаданий', ref: salty.candidates[0].ref }] });
+    assert.deepEqual([a.added, w.builds, w.map.length], [[], 0, 3], 'только запомнили'); assert.equal((await w.post('report-check')).onMap, 1);
+  } finally { CARDS.shift(); globalThis.fetch = w.real; }
+});
 test('вставка текстом: из Excel (табуляции) и строками «Назва, місто, адреса»', () => {
   assert.equal(parseReport(textToValues('Клієнт\tАдреса\nКрила\tОдеса, Корольова 79')).rows[0].addr, 'Одеса, Корольова 79');
   assert.equal(parseReport(textToValues('Крила, Одеса, Корольова 79')).rows[0].name, 'Крила');

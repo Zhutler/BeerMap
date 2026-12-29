@@ -92,6 +92,7 @@ export function sameSpot(row, p) {
 }
 export const isSure = (row, p) => !p.closed && placeNameMatches(p.name, row.name) && sameSpot(row, p);
 export async function resolveRow(row, { apiKey, resolve = resolveLine }) {
+  let found = [];
   const where = [row.city, row.addr].filter(Boolean).join(', ');
   if (row.legal) {
     const seen = new Map();
@@ -99,16 +100,19 @@ export async function resolveRow(row, { apiKey, resolve = resolveLine }) {
       const r = await resolve(`${what}, ${where}`, { apiKey });
       for (const p of r.place ? [r.place] : r.candidates || []) if (!p.closed && sameSpot(row, p)) seen.set(p.place_id, p);
     }
-    if (seen.size) return { key: row.key, candidates: [...seen.values()].slice(0, 4) };
+    found = [...seen.values()];
   }
-  const r = row.legal ? {} : await resolve(`${row.name}, ${where}`, { apiKey }), found = r.place ? [r.place] : r.candidates || [];
-  const sure = found.filter(p => isSure(row, p));
+  else { const r = await resolve(`${row.name}, ${where}`, { apiKey }); found = r.place ? [r.place] : r.candidates || []; }
+  const sure = row.legal ? [] : found.filter(p => isSure(row, p));
   if (sure.length === 1) return { key: row.key, place: sure[0], sure: true };
   const near = found.filter(p => !p.closed && (sameSpot(row, p) || placeNameMatches(p.name, row.name)));
-  if (near.length) return { key: row.key, candidates: near.slice(0, 4) };
-  const a = await resolve(where, { apiKey }); // в Google такого названия нет: хотя бы дом
-  const address = (a.place ? [a.place] : a.candidates || []).filter(p => sameSpot(row, p)).map(p => addressFromPlace(p, row.legal ? '' : row.name)).find(Boolean);
-  return address ? { key: row.key, address } : { key: row.key, error: 'не нашли ни заведение, ни адрес' };
+  // «просто адрес» предлагаем всегда: заведения может не быть в Google, а соседи по дому не то
+  const house = list => list.filter(p => sameSpot(row, p)).map(p => addressFromPlace(p, row.legal ? '' : row.name)).find(Boolean);
+  let address = house(found);
+  if (!address) { const a = await resolve(where, { apiKey }); address = house(a.place ? [a.place] : a.candidates || []); }
+  const candidates = near.filter(p => p.drinks !== false).slice(0, 4);
+  if (!address && !candidates.length) return { key: row.key, error: 'не нашли ни заведение, ни адрес' };
+  return { key: row.key, ...(candidates.length && { candidates }), ...(address && { address }) };
 }
 
 /* ---------- память ---------- */
@@ -183,20 +187,25 @@ export async function findRows(env, cfg, rows) {
       const r = await resolveRow(row, { apiKey: env.GOOGLE_PLACES_API_KEY });
       for (const p of r.place ? [r.place] : r.candidates || []) if (have.has(p.place_id)) p.existing = have.get(p.place_id);
       if (r.place?.existing === 'inactive') { r.sure = false; r.candidates = [r.place]; delete r.place; } // убрали руками: вернуть может только человек
+      if (!r.sure) { // по этому адресу на карте уже кто-то есть: скорее всего, это он и записан под другим именем
+        const here = points.filter(p => p.on && sameSpot(row, p)).map(({ name, city, street, house, place_id, ref }) => ({ name, city, street, house, place_id, ref, existing: 'active' }));
+        if (here.length) { delete r.error; r.candidates = [...here, ...(r.candidates || []).filter(p => !here.some(h => h.place_id && h.place_id === p.place_id))]; }
+      }
       out.push(r);
     } catch (e) { console.error(e); out.push({ key: row.key, error: 'сбой поиска, попробуйте ещё раз' }); }
   }
   return out;
 }
 
-/** add: [{ key, name, placeId, type } | { key, name, address, type }] ≤10, link, ask, skip: [{ key, name }], remove: [key], dirty: предыдущая пачка уже меняла таблицу */
+/** add: [{ key, name, ref } | { key, name, placeId, type } | { key, name, address, type }] ≤10, link, ask, skip: [{ key, name }], remove: [key], dirty: предыдущая пачка уже меняла таблицу */
 export async function applyReport(env, client, cfg, body, build, auth) {
   const db = env.STATS, arr = (v, n) => (Array.isArray(v) ? v : []).slice(0, n);
   await ensure(db);
   const map = await openMap(env, cfg, auth), save = [], append = [], cells = [], added = [], removed = [], failed = [];
   for (const it of arr(body.add, 10)) {
-    let row;
-    if (it.address) {
+    let row = it.ref && map.points.find(p => p.on && p.ref === it.ref); // это уже есть на карте: только запомнить
+    if (row) { /* ничего не меняем */ }
+    else if (it.address) {
       const r = addressRow(it.address, it.type); if (r.error) { failed.push(`${it.name}: ${r.error}`); continue; } row = r.row;
     } else if (/^[A-Za-z0-9_-]{10,}$/.test(it.placeId || '')) {
       row = map.points.find(p => p.place_id === it.placeId);

@@ -55,6 +55,9 @@ const comp = (place, type) => (place.addressComponents || []).find(c => c.types?
 const BAR_TYPES = /^(bar|pub|night_club|wine_bar|cocktail_bar|beer_garden|brewpub|brewery|restaurant|cafe|meal_takeaway|food)$/;
 const SHOP_TYPES = /^(liquor_store|store|supermarket|grocery_store|convenience_store|market|food_store|shopping_mall|wholesaler)$/;
 
+/** Тут в принципе могут продавать пиво (компьютерный магазин в том же доме – нет) */
+export const sellsDrinks = (types = []) => types.some(t => BAR_TYPES.test(t) || /^(liquor_store|supermarket|grocery_store|convenience_store|market|food_store)$/.test(t));
+
 export function guessType(types = []) {
   if (types.some(t => SHOP_TYPES.test(t))) return types.some(t => /^(bar|pub|brewpub|beer_garden)$/.test(t)) ? 'bar' : 'shop';
   return types.some(t => BAR_TYPES.test(t)) ? 'bar' : 'shop';
@@ -95,6 +98,7 @@ export function placeToRow(place) {
     lat: +place.location.latitude.toFixed(6),
     lng: +place.location.longitude.toFixed(6),
     address: place.formattedAddress || '',
+    drinks: sellsDrinks(place.types),
     closed: place.businessStatus === 'CLOSED_PERMANENTLY',
     country: comp(place, 'country')?.shortText || '',
   };
