@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { handle, hashKey, scheduled } from '../../worker/index.mjs';
-import { parseReport, textToValues, sameSpot, cleanName, checkReport, runAuto } from '../../worker/report.mjs';
+import { parseReport, textToValues, sameSpot, cleanName, isLegal, resolveRow, checkReport, runAuto } from '../../worker/report.mjs';
 
 const MAP_ID = 'm'.repeat(30), REP_ID = 'r'.repeat(30), URL_ = `https://docs.google.com/spreadsheets/d/${REP_ID}/edit#gid=77`;
 const HEAD = ['name', 'type', 'city', 'street', 'house', 'place_id', 'lat', 'lng', 'active'];
@@ -53,6 +53,17 @@ test('чужая таблица: шапка не в первой строке, �
   assert.equal(parseReport([['Щось', 'Ще щось'], ['Бар', 'Одеса, Канатна 27']], { row: 0, cols: { name: 0, address: 1 } }).rows.length, 1);
   assert.deepEqual(parseReport([['Клиент', 'Город', 'Улица', 'Дом'], ['Бар', 'г. Одесса', 'Канатная', '27']]).rows.map(x => [x.city, x.addr]), [['Одесса', 'Канатная, 27']]);
   assert.equal(cleanName('ФОП Петренко І.І. «Паб Хміль»'), 'Паб Хміль'); assert.equal(cleanName('ТОВ Крила'), 'Крила'); assert.equal(cleanName('Товариш'), 'Товариш');
+});
+test('юрлицо из 1С: имя человека на карту не попадает, заведение ищем по адресу, выбирает человек', async () => {
+  for (const x of ['ФОП Петренко І.І.', 'Петренко Іван Іванович', 'ТОВ Одеса-Трейд', 'ФОП Коваленко Олена Петрівна']) assert.equal(isLegal(x), true, x);
+  for (const x of ['Salty Horse', 'ТОВ «Крила»', 'Наше Пиво', 'Паб Дядько Іван', 'Старий Млин', 'Товариш']) assert.equal(isLegal(x), false, x);
+  const rows = parseReport([['Контрагент', 'Адреса доставки'], ['ФОП Петренко І.І.', 'Одеса, Канатна 27'], ['ФОП Петренко І.І. "Крила"', 'Одеса, Корольова 79']]).rows;
+  assert.deepEqual(rows.map(x => [x.name, !!x.legal]), [['Петренко І.І.', true], ['Крила', false]]);
+  const bar = { place_id: 'p', name: 'Salty Horse', city: 'Одеса', street: 'вулиця Канатна', house: '27', lat: 46, lng: 30 }, asked = [];
+  const r = await resolveRow(rows[0], { resolve: async q => { asked.push(q); return { place: bar }; } });
+  assert.deepEqual(r.candidates.map(x => x.name), ['Salty Horse']); assert.ok(!r.sure); assert.ok(asked.every(q => !q.includes('Петренко')), 'имя человека в Google не отправляем');
+  const a = await resolveRow(rows[0], { resolve: async q => /^(бар|магазин)/.test(q) ? { error: 'x' } : { place: bar } });
+  assert.equal(a.address.name, '', 'название впишет человек');
 });
 test('вставка текстом: из Excel (табуляции) и строками «Назва, місто, адреса»', () => {
   assert.equal(parseReport(textToValues('Клієнт\tАдреса\nКрила\tОдеса, Корольова 79')).rows[0].addr, 'Одеса, Корольова 79');

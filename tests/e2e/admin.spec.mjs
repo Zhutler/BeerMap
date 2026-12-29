@@ -44,10 +44,10 @@ test('отчёт броварни: ссылка → проверка → пои�
   await expect(c.locator('.rep')).toContainText('Не узнали колонки'); await c.locator('[data-col="name"]').selectOption('0'); await c.locator('[data-col="address"]').selectOption('1'); await c.locator('[data-rep="cols"]').click();
   await expect(c.locator('.rep')).toContainText('новых 8, пропало 1'); await c.locator('[data-rep="find"]').click(); await expect(c.locator('[data-rep="apply"]')).toBeVisible();
   expect(sent.filter(x => x.a === 'report-find').map(x => x.rows.length)).toEqual([6, 2]);
-  await expect(c.locator('[data-pick="1"]')).toHaveValue('ask'); await c.locator('[data-pick="7"]').selectOption('abar'); await c.locator('[data-pick="0"]').selectOption('skip');
+  await expect(c.locator('[data-pick="1"]')).toHaveValue('ask'); await expect(c.locator('[data-name="7"]')).toBeHidden(); await c.locator('[data-pick="7"]').selectOption('abar'); await c.locator('[data-name="7"]').fill(''); await c.locator('[data-rep="apply"]').click(); expect(sent.some(x => x.a === 'report-apply')).toBe(false); await c.locator('[data-name="7"]').fill('Сьомий'); await c.locator('[data-pick="0"]').selectOption('skip');
   if (process.env.SHOTS) await c.screenshot({ path: `${process.env.SHOTS}/report-${test.info().project.name}.png` });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await c.locator('[data-rep="apply"]').click(); await expect(c.locator('.rep')).toContainText('Готово: добавлено 6, убрано 1');
-  const ap = sent.find(x => x.a === 'report-apply'); expect(ap.skip.map(x => x.key)).toEqual(['k0']); expect(ap.ask.map(x => x.key)).toEqual(['k1']); expect(ap.remove).toEqual(['g']); expect(ap.add.at(-1)).toMatchObject({ key: 'k7', type: 'bar', address: { name: 'Бар 7 <b>' } });
+  const ap = sent.find(x => x.a === 'report-apply'); expect(ap.skip.map(x => x.key)).toEqual(['k0']); expect(ap.ask.map(x => x.key)).toEqual(['k1']); expect(ap.remove).toEqual(['g']); expect(ap.add.at(-1)).toMatchObject({ key: 'k7', type: 'bar', address: { name: 'Сьомий' } });
   await c.locator('[data-rauto]').check(); await expect(c.locator('.rep')).toContainText('Ещё не запускалось'); expect(sent.at(-1)).toMatchObject({ a: 'report-save', auto: true }); expect(errors).toEqual([]);
 });

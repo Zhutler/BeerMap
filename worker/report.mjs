@@ -53,6 +53,10 @@ export function cleanName(s) {
   const t = cell(s), q = t.match(/[«"“]([^»"”]{3,})[»"”]/)?.[1];
   return cell(q || t.replace(/^(ФОП|ФЛП|ТОВ|ООО|ПП|СПД)(?!\p{L})\.?\s*/iu, ''));
 }
+// В 1С клиент часто записан юрлицом: «ФОП Петренко І.І.», «Петренко Іван Іванович». Это не название бара:
+// на карту такое имя не ставим никогда, ищем заведение по адресу и даём выбрать человеку (один раз: строку запоминаем).
+const PERSON = /(?<!\p{L})\p{Lu}[\p{L}'’-]+\s+(\p{Lu}\.\s*\p{Lu}\.?|\p{Lu}[\p{L}'’]+\s+\p{Lu}[\p{L}'’]*(ович|йович|івна|ївна|евич|овна|евна|ич))(?!\p{L})/u;
+export const isLegal = s => { const t = cell(s); return PERSON.test(t) || (/^(ФОП|ФЛП|ТОВ|ООО|ПП|СПД|ПрАТ|АТ)(?!\p{L})/iu.test(t) && !/[«"“][^»"”]{3,}[»"”]/.test(t)); };
 /** → { cols, header, rows: [{ key, name, city, addr }], noAddress } или { header, need: true }, если колонки не узнали */
 export function parseReport(values, fixed) {
   const auto = findColumns(values), head = fixed?.row ?? auto?.row ?? Math.max(0, values.findIndex(r => (r || []).filter(x => cell(x)).length > 1));
@@ -68,7 +72,7 @@ export function parseReport(values, fixed) {
     if (!name || TOTAL.test(name)) continue;
     if (!addr) { noAddress++; continue; }
     const key = [name, city, addr].map(normText).join('|');
-    if (!seen.has(key)) { seen.add(key); rows.push({ key, name, city, addr }); } // один клиент = много отгрузок
+    if (!seen.has(key)) { seen.add(key); rows.push({ key, name, city, addr, ...(!/[«"“][^»"”]{3,}[»"”]/.test(at('name')) && isLegal(at('name')) && { legal: true }) }); } // один клиент = много отгрузок
   }
   return { ...out, cols, rows, noAddress };
 }
@@ -89,13 +93,21 @@ export function sameSpot(row, p) {
 export const isSure = (row, p) => !p.closed && placeNameMatches(p.name, row.name) && sameSpot(row, p);
 export async function resolveRow(row, { apiKey, resolve = resolveLine }) {
   const where = [row.city, row.addr].filter(Boolean).join(', ');
-  const r = await resolve(`${row.name}, ${where}`, { apiKey }), found = r.place ? [r.place] : r.candidates || [];
+  if (row.legal) {
+    const seen = new Map();
+    for (const what of ['бар', 'магазин пива']) {
+      const r = await resolve(`${what}, ${where}`, { apiKey });
+      for (const p of r.place ? [r.place] : r.candidates || []) if (!p.closed && sameSpot(row, p)) seen.set(p.place_id, p);
+    }
+    if (seen.size) return { key: row.key, candidates: [...seen.values()].slice(0, 4) };
+  }
+  const r = row.legal ? {} : await resolve(`${row.name}, ${where}`, { apiKey }), found = r.place ? [r.place] : r.candidates || [];
   const sure = found.filter(p => isSure(row, p));
   if (sure.length === 1) return { key: row.key, place: sure[0], sure: true };
   const near = found.filter(p => !p.closed && (sameSpot(row, p) || placeNameMatches(p.name, row.name)));
   if (near.length) return { key: row.key, candidates: near.slice(0, 4) };
   const a = await resolve(where, { apiKey }); // в Google такого названия нет: хотя бы дом
-  const address = (a.place ? [a.place] : a.candidates || []).filter(p => sameSpot(row, p)).map(p => addressFromPlace(p, row.name)).find(Boolean);
+  const address = (a.place ? [a.place] : a.candidates || []).filter(p => sameSpot(row, p)).map(p => addressFromPlace(p, row.legal ? '' : row.name)).find(Boolean);
   return address ? { key: row.key, address } : { key: row.key, error: 'не нашли ни заведение, ни адрес' };
 }
 
@@ -166,7 +178,7 @@ export async function checkReport(env, client, cfg, { text, cols } = {}, today =
 export async function findRows(env, cfg, rows) {
   const { points } = await openMap(env, cfg), have = new Map(points.filter(p => p.place_id).map(p => [p.place_id, p.on ? 'active' : 'inactive'])), out = [];
   for (const x of (Array.isArray(rows) ? rows : []).slice(0, 6)) {
-    const row = { key: String(x?.key || ''), name: cell(x?.name).slice(0, 80), city: cell(x?.city).slice(0, 60), addr: cell(x?.addr).slice(0, 160) };
+    const row = { key: String(x?.key || ''), name: cell(x?.name).slice(0, 80), city: cell(x?.city).slice(0, 60), addr: cell(x?.addr).slice(0, 160), ...((x?.legal || isLegal(x?.name)) && { legal: true }) };
     try {
       const r = await resolveRow(row, { apiKey: env.GOOGLE_PLACES_API_KEY });
       for (const p of r.place ? [r.place] : r.candidates || []) if (have.has(p.place_id)) p.existing = have.get(p.place_id);
