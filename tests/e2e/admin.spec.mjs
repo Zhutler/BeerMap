@@ -28,3 +28,26 @@ test('группы, сроки, оплата, переключатели, ссы
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); expect(errors).toEqual([]);
 });
 test("неверный ключ: просим ещё раз", async ({ page }) => { await mock(page); await page.evaluate(() => localStorage.setItem("beermap-admin", "nope")); await page.goto("/admin/"); await expect(page.locator(".key")).toContainText("Невірний"); });
+test('отчёт броварни: ссылка → проверка → поиск → применить; неузнанные колонки спрашиваем', async ({ page }) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message)); await mock(page); const sent = [];
+  const src = { url: '', cols: null, auto: false, ran: '', result: null }, P = (id, name, house) => ({ place_id: id, name, type: 'bar', city: 'Одеса', street: 'вулиця Канатна', house });
+  const fresh = Array.from({ length: 8 }, (_, i) => ({ key: `k${i}`, name: `Бар ${i} <b>`, city: 'Одеса', addr: `Канатна ${i}` })); let applied = false;
+  await page.route('https://edit.dekupyty.com/api/admin/report**', async r => { const a = r.request().url().split('/admin/')[1], b = JSON.parse(r.request().postData()); sent.push({ a, ...b });
+    const base = { header: ['Щось', 'Де'], sample: [['Бар', 'Канатна 1']], row: 0 };
+    const reply = { report: () => ({ source: src, email: 'bot@x.com' }), 'report-save': () => { Object.assign(src, { url: b.url ?? src.url, auto: b.auto ?? src.auto }); return { source: { ...src } }; },
+      'report-check': () => b.cols ? { ...base, cols: b.cols.cols, total: 10, noAddress: 1, onMap: applied ? 9 : 2, skipped: 0, link: [{ key: 'l', ref: 'r', name: 'Є' }], fresh: applied ? [] : fresh, gone: applied ? [] : [{ key: 'g', name: 'Пішов', since: '2027-01-01' }], guard: false } : { ...base, need: true },
+      'report-find': () => ({ results: b.rows.map((x, i) => x.key === 'k1' ? { key: x.key, candidates: [P('pl_other', 'Інший', '1')] } : x.key === 'k7' ? { key: x.key, address: { name: x.name, address: 'вулиця Канатна, 7, Одеса' } } : { key: x.key, sure: true, place: P(`pl_${x.key}`, x.name, i) }) }),
+      'report-apply': () => { applied = true; return { added: b.add.map(x => x.name), removed: b.remove ? ['Пішов'] : [], failed: [] }; } }[a]();
+    return r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, ...reply }) }); });
+  const c = page.locator('[data-id="taps"]'); await c.locator('summary').click(); await c.locator('[data-rep="open"]').click();
+  await expect(c.locator('.rep code')).toHaveText('bot@x.com'); await c.locator('[data-rurl]').fill('https://docs.google.com/spreadsheets/d/abc'); await c.locator('[data-rep="check"]').click();
+  await expect(c.locator('.rep')).toContainText('Не узнали колонки'); await c.locator('[data-col="name"]').selectOption('0'); await c.locator('[data-col="address"]').selectOption('1'); await c.locator('[data-rep="cols"]').click();
+  await expect(c.locator('.rep')).toContainText('новых 8, пропало 1'); await c.locator('[data-rep="find"]').click(); await expect(c.locator('[data-rep="apply"]')).toBeVisible();
+  expect(sent.filter(x => x.a === 'report-find').map(x => x.rows.length)).toEqual([6, 2]);
+  await expect(c.locator('[data-pick="1"]')).toHaveValue('ask'); await c.locator('[data-pick="7"]').selectOption('abar'); await c.locator('[data-pick="0"]').selectOption('skip');
+  if (process.env.SHOTS) await c.screenshot({ path: `${process.env.SHOTS}/report-${test.info().project.name}.png` });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await c.locator('[data-rep="apply"]').click(); await expect(c.locator('.rep')).toContainText('Готово: добавлено 6, убрано 1');
+  const ap = sent.find(x => x.a === 'report-apply'); expect(ap.skip.map(x => x.key)).toEqual(['k0']); expect(ap.ask.map(x => x.key)).toEqual(['k1']); expect(ap.remove).toEqual(['g']); expect(ap.add.at(-1)).toMatchObject({ key: 'k7', type: 'bar', address: { name: 'Бар 7 <b>' } });
+  await c.locator('[data-rauto]').check(); await expect(c.locator('.rep')).toContainText('Ещё не запускалось'); expect(sent.at(-1)).toMatchObject({ a: 'report-save', auto: true }); expect(errors).toEqual([]);
+});
