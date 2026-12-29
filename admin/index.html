@@ -163,7 +163,7 @@ function repHtml(id) {
   if (k.fresh.length && !R.found) h += `<div class="acts"><button data-rep="find">Найти ${nm(k.fresh.length, 'новую', 'новые', 'новых')} в Google</button></div>`;
   const ready = !k.fresh.length || (R.found && k.fresh.every(x => R.found[x.key]));
   if (R.found) h += `<ul>${k.fresh.map((x, i) => { const f = R.found[x.key]; if (!f) return `<li><b>${esc(x.name)}</b><small>ищу…</small></li>`;
-    const list = f.place ? [f.place] : f.candidates || [], line = p => `${p.name}, ${p.street} ${p.house}, ${p.city} · ${TYPES[p.type]}${p.existing === 'active' ? ' · уже на карте' : p.existing === 'inactive' ? ' · раньше убрали' : ''}`;
+    const list = f.place ? [f.place] : f.candidates || [], line = p => `${p.name}, ${p.street} ${p.house}, ${p.city} ${p.type ? ` · ${TYPES[p.type]}` : ''}${p.existing === 'active' ? ' · уже на карте' : p.existing === 'inactive' ? ' · раньше убрали' : ''}`;
     return `<li><b>${f.sure ? '✓ ' : '? '}${esc(x.name)}</b><small>${esc([x.city, x.addr].filter(Boolean).join(', '))}${x.legal ? ' · юрлицо, выберите заведение' : ''}${f.error ? ` · ${esc(f.error)}` : ''}</small>
       <select data-pick="${i}" ${ready ? '' : 'disabled'}>${list.map((p, j) => `<option value="p${j}">${esc(line(p))}</option>`).join('')}${f.address ? `<option value="abar">Просто адрес, бар: ${esc(f.address.address)}</option><option value="ashop">Просто адрес, магазин: ${esc(f.address.address)}</option>` : ''}<option value="ask" ${f.sure ? '' : 'selected'}>Решить позже</option><option value="skip">Не показывать на карте</option></select>${f.address ? `<input data-name="${i}" maxlength="80" placeholder="Название на карте" value="${esc(f.address.name)}" hidden>` : ''}</li>`; }).join('')}</ul>`;
   if (k.gone.length) h += `<ul>${k.gone.map((x, i) => `<li><label><input type="checkbox" data-gone="${i}" ${k.guard ? '' : 'checked'}>Убрать: ${esc(x.name)}</label></li>`).join('')}</ul>`;
@@ -205,7 +205,7 @@ async function repAct(b) {
     if (R.found) box.querySelectorAll('[data-pick]').forEach(s => { const x = k.fresh[+s.dataset.pick], f = R.found[x.key], it = { key: x.key, name: x.name }, v = s.value;
       if (v === 'skip') skip.push(it); else if (v === 'ask') ask.push(it);
       else if (v[0] === 'a') add.push({ ...it, address: { ...f.address, name: box.querySelector(`[data-name="${s.dataset.pick}"]`).value.trim() }, type: v.slice(1) });
-      else { const p = (f.place ? [f.place] : f.candidates)[+v.slice(1)]; add.push({ ...it, placeId: p.place_id, type: p.type }); } });
+      else { const p = (f.place ? [f.place] : f.candidates)[+v.slice(1)]; add.push({ ...it, ...(p.ref ? { ref: p.ref } : { placeId: p.place_id, type: p.type }) }); } });
     const noName = add.filter(x => x.address && !x.address.name);
     if (noName.length) { b.disabled = false; return alert(`Впишите название для карты: ${noName.map(x => x.name).join(', ')}`); }
     const remove = [...box.querySelectorAll('[data-gone]:checked')].map(x => k.gone[+x.dataset.gone].key), sum = { added: [], removed: [], failed: [] };
