@@ -27,6 +27,8 @@
 // GET  /api/frozen                            → { ok, frozen: [id] } (ночная сборка их пропускает)
 // POST /api/admin/list { adminKey }           → { ok, clients: [{ id, name, draft, status, changed, note, group, paidUntil, ownerSeen, flags, live }] } (worker/accounts.mjs)
 // POST /api/admin/group { group } · pay { months: 1|12 } или { until } · flag { flag, on } · owner-link → { key } (везде adminKey, client)
+// POST /api/admin/report { client } → источник отчёта · report-save { url, cols, auto } · report-check { text? } · report-find { rows ≤6 } · report-apply { add, link, ask, skip, remove, build } (worker/report.mjs)
+//   scheduled (cron каждый час): одна карта с включённым автообновлением из отчёта, раз в день каждая
 // POST /api/admin/set  { adminKey, client, status: active|frozen, note? } → { ok }
 //   Ключ админки сервиса: в wrangler.toml только sha256 (ADMIN_KEY_HASH), сам ключ у владельца сервиса.
 //
@@ -45,6 +47,7 @@ import { listTaps, setTaps } from './taps.mjs';
 import { listSips, addSip, dropSips } from './sips.mjs';
 import { makeBarLink, barLinks, barPlace } from './bars.mjs';
 import { listFound, foundDone, resolveFound } from './found.mjs';
+import { getSource, saveSource, checkReport, findRows, applyReport, runAuto, nextAuto, saveRun } from './report.mjs';
 import { getStatus, setStatus, listBilling, frozenClients, STATUSES } from './billing.mjs';
 import { getAccount, listAccounts, setGroup, pay, setFlag, flagsOf, newOwnerKey, ownerSeen, pulse } from './accounts.mjs';
 
@@ -87,6 +90,8 @@ async function listClientIds(env) {
   return (await r.json()).filter(x => x.type === 'dir').map(x => x.name);
 }
 
+const botEmail = env => { try { return JSON.parse(env.GOOGLE_SERVICE_ACCOUNT_JSON).client_email || ''; } catch { return ''; } };
+
 async function admin(path, body, env) {
   if (!env.ADMIN_KEY_HASH || !body.adminKey || await hashKey(body.adminKey) !== env.ADMIN_KEY_HASH) return fail('Невірний ключ адмінки.', 403);
   if (!env.STATS) return fail('База не підключена.', 503);
@@ -111,6 +116,11 @@ async function admin(path, body, env) {
     case '/api/admin/group': return done(await setGroup(env.STATS, body.client, body.group));
     case '/api/admin/pay': return done(await pay(env.STATS, body.client, body));
     case '/api/admin/flag': return done(await setFlag(env.STATS, body.client, cfg, body.flag, body.on));
+    case '/api/admin/report': return done({ source: await getSource(env.STATS, body.client), email: botEmail(env) });
+    case '/api/admin/report-save': return done(await saveSource(env.STATS, body.client, body));
+    case '/api/admin/report-check': return done(await checkReport(env, body.client, cfg, { text: typeof body.text === 'string' ? body.text : '', cols: Number.isInteger(body.cols?.cols?.name) && Number.isInteger(body.cols?.cols?.address) ? body.cols : null }));
+    case '/api/admin/report-find': return done({ results: await findRows(env, cfg, body.rows) });
+    case '/api/admin/report-apply': return done(await applyReport(env, body.client, cfg, body, triggerBuild));
     case '/api/admin/owner-link': return done(await newOwnerKey(env.STATS, body.client, hashKey));
   }
   return fail('not found', 404);
@@ -392,4 +402,15 @@ export async function handle(request, env) {
   }
 }
 
-export default { fetch: (request, env) => handle(request, env) };
+export async function scheduled(env) {
+  if (!env.STATS) return null;
+  const client = await nextAuto(env.STATS, await frozenClients(env.STATS));
+  if (!client) return null;
+  let result;
+  try { const cfg = await loadClient(client, env); result = cfg ? await runAuto(env, client, cfg, triggerBuild) : { error: 'карты больше нет' }; }
+  catch (e) { console.error(e); result = { error: String(e.message).slice(0, 200) }; }
+  await saveRun(env.STATS, client, result); // и при сбое: следующая попытка завтра, причина видна в админке
+  return { client, result };
+}
+
+export default { fetch: (request, env) => handle(request, env), scheduled: (event, env, ctx) => ctx.waitUntil(scheduled(env)) };

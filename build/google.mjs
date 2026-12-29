@@ -31,23 +31,28 @@ export async function googleToken(saJson, scope = 'https://www.googleapis.com/au
 export const sheetIdFromUrl = url => (String(url).match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]{20,})/) || [])[1] || null;
 export const colLetter = i => (i >= 26 ? colLetter(Math.floor(i / 26) - 1) : '') + String.fromCharCode(65 + (i % 26));
 
-/** Таблица клиента: первая вкладка, заголовок по именам колонок. */
-export async function openSheet(saJson, spreadsheetId) {
-  const { token, email } = await googleToken(saJson);
+export const gidFromUrl = url => (String(url).match(/[#&?]gid=(\d+)/) || [])[1] || null;
+
+/** Таблица клиента: первая вкладка (или вкладка gid), заголовок по именам колонок. auth – готовый токен, чтобы не брать второй. */
+export async function openSheet(saJson, spreadsheetId, { gid, auth: ready, role = 'Редактор' } = {}) {
+  const { token, email } = ready || await googleToken(saJson);
   const auth = { Authorization: `Bearer ${token}` };
   const api = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}`;
   const call = async (path, opts = {}) => {
     const r = await fetch(api + path, { ...opts, signal: AbortSignal.timeout(TIMEOUT), headers: { ...auth, ...(opts.body && { 'Content-Type': 'application/json' }) } });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(r.status === 403 || r.status === 404 ? `таблица недоступна для ${email}: дай ему доступ «Редактор»` : `Sheets: ${j.error?.message || r.status}`);
+    if (/not supported for this document/i.test(j.error?.message || '')) throw new Error('это файл Excel на Диске, а не Google-таблица: откройте его и выберите «Файл → Сохранить как Google Таблицу»');
+    if (!r.ok) throw new Error(r.status === 403 || r.status === 404 ? `таблица недоступна для ${email}: дай ему доступ «${role}»` : `Sheets: ${j.error?.message || r.status}`);
     return j;
   };
-  const meta = await call('?fields=sheets.properties.title');
-  const tab = meta.sheets[0].properties.title;
+  const meta = await call('?fields=sheets.properties(sheetId,title)');
+  const tab = (meta.sheets.find(x => gid && String(x.properties.sheetId) === String(gid)) || meta.sheets[0]).properties.title;
   const q = `'${tab.replace(/'/g, "''")}'`;
   const range = a1 => encodeURIComponent(`${q}!${a1}`);
   return {
-    tab, email,
+    tab, email, auth: { token, email },
+    /** Все ячейки как есть, вместе с шапкой */
+    async readRaw() { return (await call(`/values/${range('A1:Z')}`)).values || []; },
     /** { header: ['name',...], rows: [{ row: 2, values: [...] }, ...] } */
     async read() {
       const j = await call(`/values/${range('A1:Z')}`);
