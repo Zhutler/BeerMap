@@ -8,7 +8,7 @@ const C = (id, name, o = {}) => ({ id, name, draft: false, status: 'active', cha
 
 async function mock(page) {
   const sent = [], list = [C('soon', 'Скоро', { group: 'client', paidUntil: day(2), ownerSeen: day(-1), live: { today: 4, week: 21, month: 72, routes: 6, calls: 2, last: day(0) } }), C('late', 'Поздно <b>', { group: 'client', paidUntil: day(-5) }), C('taps', 'Краны', { flags: { guests: true, barList: false, showcase: true }, live: { today: 1, week: 10, month: 10, routes: 0, calls: 0, last: day(-3) } }), C('mine', 'Своя', { group: 'own', status: 'frozen' })];
-  await page.route('**/admin/', r => r.fulfill({ contentType: 'text/html; charset=utf-8', body: readFileSync('admin/index.html', 'utf8') }));
+  await page.route(/\/admin\/(\?.*)?$/, r => r.fulfill({ contentType: 'text/html; charset=utf-8', body: readFileSync('admin/index.html', 'utf8') }));
   await page.route('**/admin/pdf.mjs', r => r.fulfill({ contentType: 'text/javascript', body: readFileSync('admin/pdf.mjs', 'utf8') }));
   await page.route('**/admin/pdfjs/*', r => r.fulfill({ contentType: 'text/javascript', body: readFileSync(`node_modules/pdfjs-dist/legacy/build/${r.request().url().split('/').pop()}`, 'utf8') }));
   await page.route('https://edit.dekupyty.com/api/admin/**', r => { const a = r.request().url().split('/admin/')[1], b = JSON.parse(r.request().postData()), c = list.find(x => x.id === b.client); sent.push({ a, ...b });
@@ -16,17 +16,26 @@ async function mock(page) {
     return r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(reply) }); });
   page.on('dialog', d => d.accept()); await page.goto('/admin/#boss'); return sent;
 }
-test('группы, сроки, оплата, переключатели, ссылка владельца', async ({ page }) => {
-  const errors = []; page.on('pageerror', e => errors.push(e.message)); const sent = await mock(page); const c = id => page.locator(`[data-id="${id}"]`);
-  await expect(page.locator('h2')).toHaveText([/Клиенты 2/, /Демо, ждём ответа 1/, /Свои и тестовые 1/]); expect(page.url()).not.toContain('boss');
-  await expect(c('late').locator('.pay.late')).toContainText('Просрочено на 5 дней'); await expect(c('late').locator('h3')).toContainText('Поздно <b>');
-  await expect(c('soon').locator('.pay.soon')).toContainText('Осталось 2 дня'); await expect(c('soon')).toContainText('4 сегодня'); await expect(c('soon')).toContainText('вчера');
-  await c('soon').locator('[data-pay="1"]').click(); await expect(c('soon').locator('.pay.ok')).toContainText('Оплачено до'); expect(sent.at(-1)).toMatchObject({ a: 'pay', client: 'soon', months: 1 });
-  await expect(c('taps').locator('.pay')).toHaveCount(0); await c('taps').locator('summary').click(); await c('taps').locator('[data-flag="barList"]').check();
-  await expect(c('taps').locator('[data-flag="barList"]')).toBeChecked(); expect(sent.at(-1)).toMatchObject({ a: 'flag', flag: 'barList', on: true });
-  await c('taps').locator('[data-owner]').click(); await expect(c('taps').locator('.link')).toHaveText('https://dekupyty.com/taps/?edit=newkey1234567890abcd');
-  await c('taps').locator('[data-group]').selectOption('client'); await expect(page.locator('h2').first()).toHaveText(/Клиенты 3/);
-  await expect(c('mine')).toContainText('заморожен'); await c('mine').locator('summary').click(); await c('mine').locator('[data-to="active"]').click(); await expect(c('mine')).not.toContainText('❄');
+const row = (page, id) => page.locator(`.row[data-id="${id}"]`), one = (page, id) => page.locator(`.main [data-id="${id}"]`);
+/** вкладка → карта; на телефоне список и карта – разные экраны */
+async function openMap(page, tab, id) { const back = page.locator('[data-back]'); if (await back.isVisible()) await back.click(); await page.locator(`[data-tab="${tab}"]`).click(); await row(page, id).click(); await expect(one(page, id)).toBeVisible(); return one(page, id); }
+test('список и вкладки, что сделать, сроки, оплата, переключатели, ссылка владельца', async ({ page, isMobile }) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message)); const sent = await mock(page);
+  await expect(page.locator('.tabs button')).toHaveText([/Клиенты 2/, /Демо 1/, /Свои 1/]); expect(page.url()).not.toContain('boss');
+  await expect(page.locator('.todo li')).toHaveText([/Скоро: осталось 2 дня/, /Поздно <b>: просрочено на 5 дней/]);
+  await expect(page.locator('.row')).toHaveCount(2); await expect(row(page, 'late')).toContainText('Просрочено на 5 дней'); await expect(row(page, 'late')).toContainText('Поздно <b>'); await expect(row(page, 'soon')).toContainText('21за неделю');
+  const shot = async n => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${n}-${test.info().project.name}.png`, fullPage: true }); }; await shot('list');
+  // из «Нужно сделать» сразу на карту; «назад» браузера возвращает к списку
+  await page.locator('.todo li button').first().click(); let c = one(page, 'soon'); await expect(c.locator('.pay.soon')).toContainText('Осталось 2 дня'); await expect(c).toContainText('4сегодня'); await expect(c).toContainText('вчера'); await shot('one');
+  expect(page.url()).toContain('?c=soon'); await page.goBack(); await expect(row(page, 'soon')).toBeVisible(); await expect(page.locator('.main [data-id]')).toHaveCount(0);
+  await row(page, 'soon').click(); await expect(page.locator('.side')).toBeVisible({ visible: !isMobile });
+  await c.locator('[data-pay="1"]').click(); await expect(c.locator('.pay.ok')).toContainText('Оплачено до'); expect(sent.at(-1)).toMatchObject({ a: 'pay', client: 'soon', months: 1 });
+  await page.reload(); await expect(one(page, 'soon')).toBeVisible();
+  c = await openMap(page, 'demo', 'taps'); await expect(c.locator('.pay')).toHaveCount(0); await c.locator('[data-flag="barList"]').check();
+  await expect(c.locator('[data-flag="barList"]')).toBeChecked(); expect(sent.at(-1)).toMatchObject({ a: 'flag', flag: 'barList', on: true });
+  await c.locator('[data-owner]').click(); await expect(c.locator('.link')).toHaveText('https://dekupyty.com/taps/?edit=newkey1234567890abcd');
+  await c.locator('[data-group]').selectOption('client'); await expect(page.locator('[data-tab="client"]')).toHaveText(/Клиенты 3/); await expect(c.locator('.pay')).toContainText('Срок оплаты не указан');
+  c = await openMap(page, 'own', 'mine'); await expect(c).toContainText('❄ заморожена'); await c.locator('[data-to="active"]').click(); await expect(c).not.toContainText('❄');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); expect(errors).toEqual([]);
 });
 test("неверный ключ: просим ещё раз", async ({ page }) => { await mock(page); await page.evaluate(() => localStorage.setItem("beermap-admin", "nope")); await page.goto("/admin/"); await expect(page.locator(".key")).toContainText("Невірний"); });
@@ -41,7 +50,7 @@ test('отчёт броварни: ссылка → проверка → пои�
       'report-find': () => ({ results: b.rows.map((x, i) => x.key === 'k1' ? { key: x.key, candidates: [P('pl_other', 'Інший', '1')] } : x.key === 'k7' ? { key: x.key, address: { name: x.name, address: 'вулиця Канатна, 7, Одеса' } } : { key: x.key, sure: true, place: P(`pl_${x.key}`, x.name, i) }) }),
       'report-apply': () => { applied = true; return { added: b.add.map(x => x.name), removed: b.remove ? ['Пішов'] : [], failed: [] }; } }[a]();
     return r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, ...reply }) }); });
-  const c = page.locator('[data-id="taps"]'); await c.locator('summary').click(); await c.locator('[data-rep="open"]').click();
+  const c = await openMap(page, 'demo', 'taps'); await c.locator('[data-rep="open"]').click();
   await expect(c.locator('.rep code')).toHaveText('bot@x.com'); await c.locator('[data-rurl]').fill('https://docs.google.com/spreadsheets/d/abc'); await c.locator('[data-rep="check"]').click();
   await expect(c.locator('.rep')).toContainText('Не узнали колонки'); await c.locator('[data-col="name"]').selectOption('0'); await c.locator('[data-col="address"]').selectOption('1'); await c.locator('[data-rep="cols"]').click();
   await expect(c.locator('.rep')).toContainText('новых 8, пропало 1'); await c.locator('[data-rep="find"]').click(); await expect(c.locator('[data-rep="apply"]')).toBeVisible();
@@ -57,7 +66,7 @@ test('отчёт файлом: xlsx как из 1С, csv в windows-1251, pdf, �
   await mock(page); const texts = [];
   await page.route('https://edit.dekupyty.com/api/admin/report**', r => { const b = JSON.parse(r.request().postData()), check = r.request().url().endsWith('report-check'); if (check) texts.push(b.text);
     return r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(check ? { ok: true, header: ['А'], sample: [], row: 0, cols: { name: 0 }, total: 9, noAddress: 0, onMap: 8, skipped: 0, link: [], fresh: [], gone: [{ key: 'g', name: 'Пішов' }], guard: false } : { ok: true, source: { url: '', auto: false }, email: 'b@x' }) }); });
-  const c = page.locator('[data-id="taps"]'), file = c.locator('[data-rfile]'); await c.locator('summary').click(); await c.locator('[data-rep="open"]').click();
+  const c = await openMap(page, 'demo', 'taps'), file = c.locator('[data-rfile]'); await c.locator('[data-rep="open"]').click();
   await file.setInputFiles('tests/fixtures/report/1c.xlsx'); await expect(c.locator('.rep')).toContainText('В отчёте 9 точек');
   expect(texts[0]).toBe('\tЗвіт за грудень\n\tКонтрагент\tТоргова точка\tАдреса доставки\tСума\n1\tФОП Тест\tКрила & Ко\tОдеса, Корольова 79\t100.5\n2\tФОП Петренко І.І. "Хміль"\t\tОдеса, Канатна 27\t7');
   await expect(c.locator('[data-gone]')).not.toBeChecked(); await expect(c.locator('[data-rsheet] option:checked')).toHaveText('Відвантаження (4)');
