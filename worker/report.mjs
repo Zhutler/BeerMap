@@ -71,7 +71,7 @@ export function parseReport(values, fixed) {
     const title = at('name') || at('alt'), name = cleanName(title).slice(0, 80), city = at('city').replace(/^(місто|м\.|город|г\.)\s*/i, '').slice(0, 60);
     const addr = (at('address') || [at('street'), at('house')].filter(Boolean).join(', ')).slice(0, 160);
     if (!name || TOTAL.test(name)) continue;
-    if (!addr) { noAddress++; continue; }
+    if (!addr) { if (!/^[\d\s.,]+$/.test(name)) noAddress++; continue; } // одни числа – хвост широкой таблицы, а не клиент
     const key = [name, city, addr].map(normText).join('|');
     if (!seen.has(key)) { seen.add(key); rows.push({ key, name, city, addr, ...(!/[«"“][^»"”]{3,}[»"”]/.test(title) && isLegal(title) && { legal: true }) }); } // один клиент = много отгрузок
   }

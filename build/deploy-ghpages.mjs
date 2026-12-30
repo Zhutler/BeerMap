@@ -79,6 +79,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     rmSync(join(site, 'admin'), { recursive: true, force: true });
     mkdirSync(join(site, 'admin'), { recursive: true });
     cpSync('admin/index.html', join(site, 'admin', 'index.html'));
+    cpSync('admin/pdf.mjs', join(site, 'admin', 'pdf.mjs')); // отчёты в PDF
+    for (const f of ['pdf.min.mjs', 'pdf.worker.min.mjs']) cpSync(join('node_modules', 'pdfjs-dist', 'legacy', 'build', f), join(site, 'admin', 'pdfjs', f));
   }
   console.log(`Поиск: ${writeSearchFiles(site, SITE_URL, Object.values(loadModes()).map(m => m.path)).join(', ')}`); // robots.txt, sitemap.xml
   console.log(commitPush(site, 'site', `Публикация: ${ids.join(', ')}`) ? `site: обновлено ${ids.join(', ')}` : 'site: изменений нет');

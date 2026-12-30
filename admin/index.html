@@ -146,9 +146,9 @@ function lastRun(s) {
 }
 function repHtml(id) {
   const R = REP[id], s = R.source, k = R.check;
-  let h = `<p><b>Точки из отчёта броварни</b></p><p class="meta">Google-таблица: пусть откроют доступ «Читатель» для <code>${esc(R.email)}</code>, и вставьте ссылку на нужную вкладку. Файл: Excel (.xlsx) или .csv. PDF: скопируйте таблицу и вставьте текстом.</p>
+  let h = `<p><b>Точки из отчёта броварни</b></p><p class="meta">Google-таблица: пусть откроют доступ «Читатель» для <code>${esc(R.email)}</code>, и вставьте ссылку на нужную вкладку. Файл: Excel (.xlsx), PDF или .csv.</p>
     <p><input type="url" data-rurl placeholder="https://docs.google.com/spreadsheets/d/…" value="${esc(s.url)}"></p>
-    <p><label class="file">Выбрать файл<input type="file" data-rfile accept=".xlsx,.xlsm,.xls,.csv,.txt"></label></p>
+    <p><label class="file">Выбрать файл<input type="file" data-rfile accept=".xlsx,.xlsm,.xls,.pdf,.csv,.txt"></label></p>
     ${R.sheets ? `<p class="meta">Файл «${esc(R.file)}»${R.sheets.length > 1 ? `, лист: <select data-rsheet>${R.sheets.map((x, i) => `<option value="${i}" ${i === R.sheet ? 'selected' : ''}>${esc(x.name)} (${x.rows.length})</option>`).join('')}</select>` : ''}</p>` : ''}
     <details ${R.text && !R.sheets ? 'open' : ''}><summary>Вставить текстом</summary><textarea data-rtext placeholder="Назва, місто, вулиця, будинок">${esc(R.text || '')}</textarea></details>
     <div class="acts"><button data-rep="check">Проверить</button></div>
@@ -265,7 +265,13 @@ async function readReport(file) {
   const buf = await file.arrayBuffer(), sign = [...new Uint8Array(buf.slice(0, 4))].map(x => x.toString(16).padStart(2, '0')).join('');
   if (sign === '504b0304') return readXlsx(buf);
   if (sign === 'd0cf11e0') throw new Error('это старый Excel (.xls). Откройте и сохраните как .xlsx');
-  if (sign === '25504446') throw new Error('PDF пока так не читаем: скопируйте таблицу и вставьте текстом');
+  if (sign === '25504446') { // pdf.js большой: грузим, только когда понадобился
+    const [{ readPdf }, lib] = await Promise.all([import('./pdf.mjs'), import('./pdfjs/pdf.min.mjs')]);
+    lib.GlobalWorkerOptions.workerSrc = new URL('./pdfjs/pdf.worker.min.mjs', location.href).href;
+    let rows; try { rows = await readPdf(lib, buf); } catch (x) { throw new Error(x.name === 'PasswordException' ? 'PDF закрыт паролем' : 'PDF повреждён'); }
+    if (!rows.length) throw new Error('в PDF картинка вместо текста (скан). Попросите выгрузку из программы, а не скан');
+    return [{ name: 'PDF', rows }];
+  }
   let t; try { t = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { t = new TextDecoder('windows-1251').decode(buf); }
   if (/^\s*</.test(t)) throw new Error('внутри не таблица Excel, а веб-страница. Откройте в Excel и сохраните как .xlsx');
   return [{ name: 'CSV', rows: readCsv(t) }];

@@ -9,6 +9,8 @@ const C = (id, name, o = {}) => ({ id, name, draft: false, status: 'active', cha
 async function mock(page) {
   const sent = [], list = [C('soon', 'Скоро', { group: 'client', paidUntil: day(2), ownerSeen: day(-1), live: { today: 4, week: 21, month: 72, routes: 6, calls: 2, last: day(0) } }), C('late', 'Поздно <b>', { group: 'client', paidUntil: day(-5) }), C('taps', 'Краны', { flags: { guests: true, barList: false, showcase: true }, live: { today: 1, week: 10, month: 10, routes: 0, calls: 0, last: day(-3) } }), C('mine', 'Своя', { group: 'own', status: 'frozen' })];
   await page.route('**/admin/', r => r.fulfill({ contentType: 'text/html; charset=utf-8', body: readFileSync('admin/index.html', 'utf8') }));
+  await page.route('**/admin/pdf.mjs', r => r.fulfill({ contentType: 'text/javascript', body: readFileSync('admin/pdf.mjs', 'utf8') }));
+  await page.route('**/admin/pdfjs/*', r => r.fulfill({ contentType: 'text/javascript', body: readFileSync(`node_modules/pdfjs-dist/legacy/build/${r.request().url().split('/').pop()}`, 'utf8') }));
   await page.route('https://edit.dekupyty.com/api/admin/**', r => { const a = r.request().url().split('/admin/')[1], b = JSON.parse(r.request().postData()), c = list.find(x => x.id === b.client); sent.push({ a, ...b });
     const reply = b.adminKey !== 'boss' ? { ok: false, error: 'Невірний ключ адмінки.' } : { list: () => ({ ok: true, clients: list }), pay: () => ({ ok: true, paidUntil: b.until ?? day(33) }), group: () => ({ ok: true, group: b.group }), flag: () => ({ ok: true, flags: { ...c.flags, [b.flag]: b.on } }), 'owner-link': () => ({ ok: true, key: 'newkey1234567890abcd' }), set: () => ({ ok: true }) }[a]();
     return r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(reply) }); });
@@ -51,7 +53,7 @@ test('отчёт броварни: ссылка → проверка → пои�
   const ap = sent.find(x => x.a === 'report-apply'); expect(ap.skip.map(x => x.key)).toEqual(['k0']); expect(ap.ask.map(x => x.key)).toEqual(['k1']); expect(ap.remove).toEqual(['g']); expect(ap.add.at(-1)).toMatchObject({ key: 'k7', type: 'bar', address: { name: 'Сьомий' } });
   await c.locator('[data-rauto]').check(); await expect(c.locator('.rep')).toContainText('Ещё не запускалось'); expect(sent.at(-1)).toMatchObject({ a: 'report-save', auto: true }); expect(errors).toEqual([]);
 });
-test('отчёт файлом: xlsx как из 1С, csv в windows-1251, старый xls и PDF объясняем', async ({ page }) => {
+test('отчёт файлом: xlsx как из 1С, csv в windows-1251, pdf, старый xls и битый файл объясняем', async ({ page }) => {
   await mock(page); const texts = [];
   await page.route('https://edit.dekupyty.com/api/admin/report**', r => { const b = JSON.parse(r.request().postData()), check = r.request().url().endsWith('report-check'); if (check) texts.push(b.text);
     return r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(check ? { ok: true, header: ['А'], sample: [], row: 0, cols: { name: 0 }, total: 9, noAddress: 0, onMap: 8, skipped: 0, link: [], fresh: [], gone: [{ key: 'g', name: 'Пішов' }], guard: false } : { ok: true, source: { url: '', auto: false }, email: 'b@x' }) }); });
@@ -59,9 +61,9 @@ test('отчёт файлом: xlsx как из 1С, csv в windows-1251, ста
   await file.setInputFiles('tests/fixtures/report/1c.xlsx'); await expect(c.locator('.rep')).toContainText('В отчёте 9 точек');
   expect(texts[0]).toBe('\tЗвіт за грудень\n\tКонтрагент\tТоргова точка\tАдреса доставки\tСума\n1\tФОП Тест\tКрила & Ко\tОдеса, Корольова 79\t100.5\n2\tФОП Петренко І.І. "Хміль"\t\tОдеса, Канатна 27\t7');
   await expect(c.locator('[data-gone]')).not.toBeChecked(); await expect(c.locator('[data-rsheet] option:checked')).toHaveText('Відвантаження (4)');
-  await c.locator('[data-rep="check"]').click(); await expect.poll(() => texts.length).toBe(2); expect(texts[1]).toBe(texts[0]);
+  await c.locator('[data-rep="check"]').click(); await expect.poll(() => texts.length).toBe(2); expect(texts[1]).toBe(texts[0]); await expect(c.locator('[data-rep="check"]')).toBeEnabled(); // дождались перерисовки
   if (process.env.SHOTS) await c.locator('.rep').screenshot({ path: `${process.env.SHOTS}/file-${test.info().project.name}.png` });
   await file.setInputFiles({ name: 'a.csv', mimeType: 'text/csv', buffer: Buffer.from([0xcd, 0xe0, 0xe7, 0xe2, 0xe0, 0x3b, 0x22, 0xc0, 0x3b, 0xc1, 0x22]) }); await expect.poll(() => texts[2]).toBe('Назва\tА;Б');
-  for (const [b, say] of [[[0xd0, 0xcf, 0x11, 0xe0], 'сохраните как .xlsx'], [[0x25, 0x50, 0x44, 0x46], 'вставьте текстом'], [[0x50, 0x4b, 3, 4, 0], 'повреждён']]) { await file.setInputFiles({ name: 'x', mimeType: 'x/x', buffer: Buffer.from(b) }); await expect(c.locator('.warn.bad')).toContainText(say); }
-  expect(texts.length).toBe(3);
+  for (const [b, say] of [[[0xd0, 0xcf, 0x11, 0xe0], 'сохраните как .xlsx'], [[0x25, 0x50, 0x44, 0x46], 'PDF повреждён'], [[0x50, 0x4b, 3, 4, 0], 'повреждён']]) { await file.setInputFiles({ name: 'x', mimeType: 'x/x', buffer: Buffer.from(b) }); await expect(c.locator('.warn.bad')).toContainText(say); }
+  await file.setInputFiles('tests/fixtures/report/lines.pdf'); await expect.poll(() => texts.length).toBe(4); expect(texts[3]).toContain('\n3\tФОП Вигаданий П.П.\t\t65012, Одеська обл., м. Одеса, вул. Рішельєвська, буд. 68, приміщення 101\t32\n');
 });
