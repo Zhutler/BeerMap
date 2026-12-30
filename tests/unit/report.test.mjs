@@ -101,6 +101,9 @@ test('бар записан по-своему: подсказываем, что 
   const P = (name, house, drinks = true) => ({ place_id: name, name, city: 'Одеса', street: 'вулиця Академіка Корольова', house, lat: 46, lng: 30, drinks }), row = { key: 'k', name: 'Точка Саші', city: 'Одеса', addr: 'Корольова, 79' };
   const r = await resolveRow(row, { resolve: async q => ({ candidates: /^(бар|магазин)/.test(q) ? [P('Beer House', '79'), P('Комп\'ютери', '79', false), P('Далекий', '7')] : [] }) });
   assert.deepEqual([r.candidates.map(x => x.name), !!r.sure, r.address.name], [['Beer House'], false, 'Точка Саші']);
+  // Корольова, 79: первым поиском нашлась лаборатория в том же доме, и подсказку не искали
+  const lab = await resolveRow(row, { resolve: async q => ({ candidates: /^магазин/.test(q) ? [P('Beer House', '79')] : [P('Сінево', '79', false)] }) });
+  assert.deepEqual([lab.candidates?.map(x => x.name), lab.address.name], [['Beer House'], 'Точка Саші']);
   const asked = []; await resolveRow({ ...row, name: 'Beer House' }, { resolve: async q => { asked.push(q); return { candidates: [P('Beer House', '79')] }; } }); assert.equal(asked.length, 1, 'нашли по названию – лишний раз Google не спрашиваем');
 });
 test('вставка текстом: из Excel (табуляции) и строками «Назва, місто, адреса»', () => {
