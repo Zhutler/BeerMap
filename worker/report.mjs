@@ -91,26 +91,46 @@ export function sameSpot(row, p) {
   const city = flat(p.city).split(' ').filter(w => w.length > 2);
   return own.length > 0 && own.every(has) && !!house(p.house) && houses.includes(house(p.house)) && city.length > 0 && city.every(has);
 }
-export const isSure = (row, p) => !p.closed && placeNameMatches(p.name, row.name) && sameSpot(row, p);
+// «Пивний магазин …» и «… (фірмовий магазин)» – не одно название: общие слова не в счёт
+const COMMON = /^(магазин\S*|крамниц\S*|маркет|бар|паб|кафе|ресторан|пив\S*|розлив\S*|фірмов\S*|фирменн\S*|торгов\S*|точка|shop|store|market|bar|pub|beer)$/u;
+const strip = s => normText(s).split(/[\s.,()«»"“”/-]+/).filter(w => w && !COMMON.test(w)).join(' ');
+export const sameName = (p, row) => { const a = strip(p.name), b = strip(row.name); return !!a && !!b && placeNameMatches(a, b); };
+export const isSure = (row, p) => !p.closed && sameName(p, row) && sameSpot(row, p);
+/** Правило карты (pickPlace): другое место показываем, только если совпало название и номер дома (улицу могли переименовать) или соседний номер на той же улице */
+export function nearSpot(row, p) {
+  const n = +(String(p.house).match(/\d+/)?.[0] || NaN); if (!n) return false;
+  const flatAddr = normText(row.addr), nums = [...flatAddr.matchAll(/(?<![\p{L}\d])(\d+)/gu)].map(m => +m[1]);
+  const base = normText(row.addr).replace(/\d+/g, ' ');
+  const at = (street, house) => sameSpot({ city: row.city, addr: `${base} ${street} ${house}` }, { ...p, house: String(n) });
+  return nums.includes(n) ? at(p.street, n) : nums.some(x => Math.abs(x - n) <= 2) && at('', n);
+}
+/** «Корольова, 79»: броварня пишет без города, если почти всё в одном. Берём самый частый город карты */
+export function assumeCity(rows, points) {
+  const count = {}; for (const p of points) if (p.on && p.city) count[p.city] = (count[p.city] || 0) + 1;
+  const list = Object.keys(count).sort((a, b) => count[b] - count[a]); if (!list.length) return rows;
+  const named = r => { const t = fold(flat(r.addr)); return list.some(c => t.includes(fold(flat(c)).slice(0, 5))); };
+  const parts = r => r.addr.split(',').filter(x => normText(x).split(/[\s.]+/).some(w => /^\p{L}{4,}/u.test(w) && !TYPES.test(flat(w)) && !/^(буд(инок)?|прим(іщення)?|помещение|корп(ус)?|під'?їзд|подъезд|квартира|офіс|офис|поверх|этаж)$/.test(w))).length;
+  return rows.map(r => (r.city || named(r) || parts(r) > 1 ? r : { ...r, city: list[0] }));
+}
 export async function resolveRow(row, { apiKey, resolve = resolveLine }) {
   let found = [];
   const where = [row.city, row.addr].filter(Boolean).join(', ');
   if (row.legal) {
     const seen = new Map();
     for (const what of ['бар', 'магазин пива']) {
-      const r = await resolve(`${what}, ${where}`, { apiKey });
+      const r = await resolve(`${what}, ${where}`, { apiKey, raw: true });
       for (const p of r.place ? [r.place] : r.candidates || []) if (!p.closed && sameSpot(row, p)) seen.set(p.place_id, p);
     }
     found = [...seen.values()];
   }
-  else { const r = await resolve(`${row.name}, ${where}`, { apiKey }); found = r.place ? [r.place] : r.candidates || []; }
+  else { const r = await resolve(`${row.name}, ${where}`, { apiKey, raw: true }); found = r.place ? [r.place] : r.candidates || []; }
   const sure = row.legal ? [] : found.filter(p => isSure(row, p));
   if (sure.length === 1) return { key: row.key, place: sure[0], sure: true };
-  const near = found.filter(p => !p.closed && (sameSpot(row, p) || placeNameMatches(p.name, row.name)));
+  const near = found.filter(p => !p.closed && (sameSpot(row, p) || (!row.legal && sameName(p, row) && nearSpot(row, p))));
   // «просто адрес» предлагаем всегда: заведения может не быть в Google, а соседи по дому не то
   const house = list => list.filter(p => sameSpot(row, p)).map(p => addressFromPlace(p, row.legal ? '' : row.name)).find(Boolean);
   let address = house(found);
-  if (!address) { const a = await resolve(where, { apiKey }); address = house(a.place ? [a.place] : a.candidates || []); }
+  if (!address) { const a = await resolve(where, { apiKey, raw: true }); address = house(a.place ? [a.place] : a.candidates || []); }
   const candidates = near.filter(p => p.drinks !== false).slice(0, 4);
   if (!address && !candidates.length) return { key: row.key, error: 'не нашли ни заведение, ни адрес' };
   return { key: row.key, ...(candidates.length && { candidates }), ...(address && { address }) };
@@ -168,13 +188,14 @@ export async function checkReport(env, client, cfg, { text, cols } = {}, today =
   const rep = parseReport(values, cols || (text ? null : src.cols)), base = { header: rep.header, sample: rep.sample, row: rep.row, cols: rep.cols || null };
   if (rep.need) return { ...base, need: true };
   if (values.length > rep.row + 1 + MAX_ROWS) return { error: `В отчёте больше ${MAX_ROWS} строк: возьмите период покороче.` }; // молча обрезать нельзя: конец списка сочли бы пропавшим
-  const map = await openMap(env, cfg, auth), known = new Map((await links(db, client)).map(x => [x.k, x]));
+  const map = await openMap(env, cfg, auth); rep.rows = assumeCity(rep.rows, map.points);
+  const known = new Map((await links(db, client)).map(x => [x.k, x]));
   const link = [], fresh = [], now = new Set(rep.rows.map(x => x.key)); let onMap = 0, skipped = 0;
   for (const row of rep.rows) {
     const l = known.get(row.key);
     if (l?.state === 'on') { onMap++; continue; }
     if (l?.state === 'skip') { skipped++; continue; }
-    const p = map.points.find(p => p.on && placeNameMatches(p.name, row.name) && sameSpot(row, p));
+    const p = map.points.find(p => p.on && sameName(p, row) && sameSpot(row, p));
     if (p) { onMap++; link.push({ key: row.key, name: row.name, ref: p.ref }); } else fresh.push({ ...row, asked: l?.state === 'ask' });
   }
   const on = [...known.values()].filter(x => x.state === 'on'), stay = new Set([...on.filter(x => now.has(x.k)), ...link].map(x => x.ref));

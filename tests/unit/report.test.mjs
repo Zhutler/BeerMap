@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { handle, hashKey, scheduled } from '../../worker/index.mjs';
-import { parseReport, textToValues, sameSpot, cleanName, isLegal, resolveRow, checkReport, runAuto } from '../../worker/report.mjs';
+import { parseReport, textToValues, sameSpot, cleanName, isLegal, isSure, assumeCity, resolveRow, checkReport, runAuto } from '../../worker/report.mjs';
 
 const MAP_ID = 'm'.repeat(30), REP_ID = 'r'.repeat(30), URL_ = `https://docs.google.com/spreadsheets/d/${REP_ID}/edit#gid=77`;
 const HEAD = ['name', 'type', 'city', 'street', 'house', 'place_id', 'lat', 'lng', 'active'];
@@ -79,6 +79,23 @@ test('в доме нашёлся только компьютерный мага�
 test('торговая точка не заполнена: строка не теряется, имя берём из контрагента', () => {
   const r = parseReport([['Контрагент', 'Торгова точка', 'Адреса'], ['ФОП Петренко І.І.', '', 'Одеса, Канатна 27'], ['ТОВ Тест', 'Крила', 'Одеса, Корольова 79']]);
   assert.deepEqual(r.rows.map(x => [x.name, !!x.legal]), [['Петренко І.І.', true], ['Крила', false]]);
+});
+test('чужие карточки не предлагаем: другой адрес, или общее у названий только слово «магазин»', async () => {
+  const P = (name, street, house, city = 'Одеса') => ({ place_id: name + house, name, city, street, house, lat: 46, lng: 30, drinks: true });
+  const row = { key: 'k', name: 'Пивний магазин з дуже довгою назвою', city: '', addr: 'Одеса, вул. Академіка Корольова, 79' };
+  const ask = async (row, list) => ((await resolveRow(row, { resolve: async () => ({ candidates: list }) })).candidates || []).map(x => x.name);
+  const bohemian = P('Пивоварня Bohemian Kings Beer (фірмовий магазин)', 'проспект Князя Ярослава Мудрого', '7');
+  assert.deepEqual(await ask(row, [bohemian]), []); assert.equal(isSure(row, { ...bohemian, street: 'вулиця Академіка Корольова', house: '79' }), false, 'дом тот же, название чужое');
+  const w = { ...row, name: 'Крила' }, K = (street, house, city) => P('Крила', street, house, city);
+  assert.deepEqual(await ask(w, [K('вулиця Канатна', '27')]), [], 'та же сеть, другой магазин');
+  assert.deepEqual(await ask(w, [K('вулиця Академіка Корольова', '81')]), ['Крила'], 'сдвоенный дом');
+  assert.deepEqual(await ask(w, [K('вулиця Нова', '79')]), ['Крила'], 'улицу переименовали'); assert.deepEqual(await ask(w, [K('вулиця Нова', '79', 'Київ')]), []);
+  assert.deepEqual(await ask(w, [K('вулиця Нова', '81')]), []); assert.deepEqual(await ask(w, [P('Інший', 'вулиця Академіка Корольова', '79')]), ['Інший'], 'в том же доме – спросим');
+});
+test('город не написан: берём главный город карты, но чужой не подменяем', () => {
+  const pts = [{ on: true, city: 'Одеса' }, { on: true, city: 'Одеса' }, { on: true, city: 'Київ' }], c = addr => assumeCity([{ city: '', addr }], pts)[0].city;
+  for (const a of ['Корольова, 79', 'вул. Канатна, буд. 27, прим. 5', 'Канатна 27']) assert.equal(c(a), 'Одеса', a);
+  for (const a of ['Киев, Межигорская 22', 'Южне, Приморська 5', 'м. Одеса, Канатна 27']) assert.equal(c(a), '', a);
 });
 test('вставка текстом: из Excel (табуляции) и строками «Назва, місто, адреса»', () => {
   assert.equal(parseReport(textToValues('Клієнт\tАдреса\nКрила\tОдеса, Корольова 79')).rows[0].addr, 'Одеса, Корольова 79');

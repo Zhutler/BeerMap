@@ -155,12 +155,14 @@ export function parseBulk(text) {
 }
 
 /** Одна строка списка: ссылка Google Maps или «Назва, місто, адреса». Ответ как у resolveLink. */
-export async function resolveLine(line, { apiKey, fetchImpl = fetch, cities = [] }) {
+/** raw: весь ответ Google без отбора (отчёт броварни отбирает сам: ему известен адрес) */
+export async function resolveLine(line, { apiKey, fetchImpl = fetch, cities = [], raw = false }) {
   const url = String(line).match(/https?:\/\/\S+/)?.[0];
   if (url) return resolveLink(url, { apiKey, fetchImpl, cities });
   const name = line.split(',')[0].trim();
   const list = (await placesSearch(apiKey, { query: line })).filter(x => x.location);
   if (!list.length) return { error: 'Google нічого не знайшов. Додайте місто й адресу або вставте посилання Google Maps.' };
+  if (raw) return { candidates: list.map(placeToRow) };
   const same = list.filter(x => placeNameMatches(x.displayName?.text || '', name));
   if (same.length === 1) return { place: placeToRow(same[0]) };
   if (list.length === 1 && !same.length) return { candidates: [placeToRow(list[0])] }; // назва інша: нехай людина підтвердить
