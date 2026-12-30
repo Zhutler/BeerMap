@@ -42,7 +42,7 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--ink2);font-weight:700
 .set input[type=checkbox]{width:22px;height:22px;accent-color:var(--amber)}.set select,.set input[type=date]{font:inherit;padding:7px 10px;border:2px solid var(--line);border-radius:10px;background:#fff}
 .acts{display:flex;flex-wrap:wrap;gap:8px}.link{width:100%;font:13px/1.4 ui-monospace,monospace;padding:10px;border:2px solid var(--ok);border-radius:10px;word-break:break-all;background:#fff}
 .rep{border-top:2px solid var(--line);padding-top:12px}.rep input[type=url],.rep input[data-name],.rep textarea{width:100%;font:inherit;padding:9px 11px;border:2px solid var(--line);border-radius:10px;background:#fff}.rep textarea{min-height:90px;font-size:13px}
-.rep p{margin:0 0 8px}.rep .acts{margin:8px 0}.rep button{padding:7px 13px;font-size:14px}.rep .go{background:var(--ok);border-color:var(--ok);color:#fff}.rep ul{list-style:none;margin:8px 0;padding:0}
+.rep p{margin:0 0 8px}.rep .file{display:inline-block;font-weight:700;font-size:14px;border:2px solid var(--ink);border-radius:999px;padding:7px 13px;background:#fff;cursor:pointer;position:relative}.rep .file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.rep .file:focus-within{outline:2px solid var(--ink);outline-offset:2px}.rep .acts{margin:8px 0}.rep button{padding:7px 13px;font-size:14px}.rep .go{background:var(--ok);border-color:var(--ok);color:#fff}.rep ul{list-style:none;margin:8px 0;padding:0}
 .rep li{padding:9px 0;border-top:1px solid var(--line);display:grid;gap:5px}.rep li small{color:var(--muted)}.rep select{font:inherit;font-size:14px;padding:7px 8px;border:2px solid var(--line);border-radius:10px;background:#fff;width:100%;min-width:0}
 .rep .warn{background:#FFE9B8;border-radius:10px;padding:9px 12px}.rep .warn.bad{background:#FBDAD6;color:#8C1D13}.rep code{word-break:break-all;background:var(--cream);border-radius:6px;padding:2px 6px}
 </style>
@@ -146,9 +146,11 @@ function lastRun(s) {
 }
 function repHtml(id) {
   const R = REP[id], s = R.source, k = R.check;
-  let h = `<p><b>Точки из отчёта броварни</b></p><p class="meta">Google-таблица: пусть откроют доступ «Читатель» для <code>${esc(R.email)}</code>, и вставьте ссылку на нужную вкладку. Excel или PDF: скопируйте таблицу и вставьте текстом.</p>
+  let h = `<p><b>Точки из отчёта броварни</b></p><p class="meta">Google-таблица: пусть откроют доступ «Читатель» для <code>${esc(R.email)}</code>, и вставьте ссылку на нужную вкладку. Файл: Excel (.xlsx) или .csv. PDF: скопируйте таблицу и вставьте текстом.</p>
     <p><input type="url" data-rurl placeholder="https://docs.google.com/spreadsheets/d/…" value="${esc(s.url)}"></p>
-    <details ${R.text ? 'open' : ''}><summary>Вставить текстом</summary><textarea data-rtext placeholder="Назва, місто, вулиця, будинок">${esc(R.text || '')}</textarea></details>
+    <p><label class="file">Выбрать файл<input type="file" data-rfile accept=".xlsx,.xlsm,.xls,.csv,.txt"></label></p>
+    ${R.sheets ? `<p class="meta">Файл «${esc(R.file)}»${R.sheets.length > 1 ? `, лист: <select data-rsheet>${R.sheets.map((x, i) => `<option value="${i}" ${i === R.sheet ? 'selected' : ''}>${esc(x.name)} (${x.rows.length})</option>`).join('')}</select>` : ''}</p>` : ''}
+    <details ${R.text && !R.sheets ? 'open' : ''}><summary>Вставить текстом</summary><textarea data-rtext placeholder="Назва, місто, вулиця, будинок">${esc(R.text || '')}</textarea></details>
     <div class="acts"><button data-rep="check">Проверить</button></div>
     ${s.url ? `<label><input type="checkbox" data-rauto ${s.auto ? 'checked' : ''}>Обновлять самим раз в день</label><p class="meta">${esc(lastRun(s))}</p>` : ''}`;
   if (R.msg) h += `<p class="warn ${R.bad ? 'bad' : ''}">${esc(R.msg)}</p>`;
@@ -166,7 +168,7 @@ function repHtml(id) {
     const list = f.place ? [f.place] : f.candidates || [], line = p => `${p.name}, ${p.street} ${p.house}, ${p.city} ${p.type ? ` · ${TYPES[p.type]}` : ''}${p.existing === 'active' ? ' · уже на карте' : p.existing === 'inactive' ? ' · раньше убрали' : ''}`;
     return `<li><b>${f.sure ? '✓ ' : '? '}${esc(x.name)}</b><small>${esc([x.city, x.addr].filter(Boolean).join(', '))}${x.legal ? ' · юрлицо, выберите заведение' : ''}${f.error ? ` · ${esc(f.error)}` : ''}</small>
       <select data-pick="${i}" ${ready ? '' : 'disabled'}>${list.map((p, j) => `<option value="p${j}">${esc(line(p))}</option>`).join('')}${f.address ? `<option value="abar">Просто адрес, бар: ${esc(f.address.address)}</option><option value="ashop">Просто адрес, магазин: ${esc(f.address.address)}</option>` : ''}<option value="ask" ${f.sure ? '' : 'selected'}>Решить позже</option><option value="skip">Не показывать на карте</option></select>${f.address ? `<input data-name="${i}" maxlength="80" placeholder="Название на карте" value="${esc(f.address.name)}" hidden>` : ''}</li>`; }).join('')}</ul>`;
-  if (k.gone.length) h += `<ul>${k.gone.map((x, i) => `<li><label><input type="checkbox" data-gone="${i}" ${k.guard ? '' : 'checked'}>Убрать: ${esc(x.name)}</label></li>`).join('')}</ul>`;
+  if (k.gone.length) h += `<ul>${k.gone.map((x, i) => `<li><label><input type="checkbox" data-gone="${i}" ${k.guard || R.text ? '' : 'checked'}>Убрать: ${esc(x.name)}</label></li>`).join('')}</ul>`;
   if (ready && (k.fresh.length || k.gone.length || k.link.length)) h += `<div class="acts"><button class="go" data-rep="apply">Применить к карте</button></div>`;
   return h;
 }
@@ -184,7 +186,7 @@ async function repAct(b) {
   if (todo === 'open') { const r = await call('report', { client: id }); if (!r.ok) { b.disabled = false; return alert(r.error); } REP[id] = { source: r.source, email: r.email }; return repDraw(id); }
   const R = REP[id];
   if (todo === 'check' || todo === 'cols') {
-    const url = box.querySelector('[data-rurl]').value.trim(); R.text = box.querySelector('[data-rtext]').value.trim();
+    const url = box.querySelector('[data-rurl]').value.trim(); R.text = box.querySelector('[data-rtext]').value; if (!R.text.trim()) R.text = R.sheets = null;
     const v = n => { const x = box.querySelector(`[data-col="${n}"]`).value; return x === '' ? undefined : +x; };
     R.cols = todo === 'cols' ? { row: R.check.row, cols: { name: v('name'), address: v('address'), city: v('city') } } : null;
     if (url !== R.source.url || (R.cols && !R.text)) {
@@ -222,6 +224,61 @@ async function repAct(b) {
 }
 app.addEventListener('click', e => { const b = e.target.closest('[data-rep]'); if (b) repAct(b); });
 app.addEventListener('change', e => { if (!('pick' in e.target.dataset)) return; const n = e.target.nextElementSibling; if (n) n.hidden = e.target.value[0] !== 'a' || e.target.value === 'ask'; });
+/* файл читаем прямо в браузере, без библиотек: xlsx = zip с XML внутри */
+async function unzip(buf) {
+  const v = new DataView(buf), u = new Uint8Array(buf), out = {}; let e = buf.byteLength - 22;
+  while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('файл повреждён');
+  for (let i = 0, p = v.getUint32(e + 16, true); i < v.getUint16(e + 10, true); i++) {
+    const n = v.getUint16(p + 28, true), size = v.getUint32(p + 20, true), at = v.getUint32(p + 42, true), packed = v.getUint16(p + 10, true) === 8;
+    const name = new TextDecoder().decode(u.subarray(p + 46, p + 46 + n)).replace(/\\/g, '/').toLowerCase(); // 1С пишет SharedStrings.xml с большой буквы
+    const from = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true), raw = new Blob([u.subarray(from, from + size)]);
+    out[name] = async () => new DOMParser().parseFromString(await new Response(packed ? raw.stream().pipeThrough(new DecompressionStream('deflate-raw')) : raw).text(), 'text/xml');
+    p += 46 + n + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  return out;
+}
+const tags = (x, n) => [...x.getElementsByTagNameNS('*', n)];
+async function readXlsx(buf) {
+  const z = await unzip(buf); if (!z['xl/workbook.xml']) throw new Error('это не таблица Excel');
+  const txt = x => tags(x, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join('');
+  const strings = z['xl/sharedstrings.xml'] ? tags(await z['xl/sharedstrings.xml'](), 'si').map(txt) : [];
+  const rels = Object.fromEntries(tags(await z['xl/_rels/workbook.xml.rels'](), 'Relationship').map(r => [r.getAttribute('Id'), r.getAttribute('Target')])), sheets = [];
+  for (const s of tags(await z['xl/workbook.xml'](), 'sheet')) {
+    const id = [...s.attributes].find(a => a.localName === 'id' && a.name !== 'id')?.value, t = (rels[id] || '').toLowerCase(), f = z[t[0] === '/' ? t.slice(1) : `xl/${t}`];
+    if (!f) continue;
+    const rows = tags(await f(), 'row').map(r => { const row = []; for (const c of tags(r, 'c')) {
+      const ref = (c.getAttribute('r') || '').match(/^[A-Z]+/)?.[0], i = ref ? [...ref].reduce((n, x) => n * 26 + x.charCodeAt(0) - 64, 0) - 1 : row.length, type = c.getAttribute('t'), val = tags(c, 'v')[0]?.textContent ?? '';
+      row[i] = type === 's' ? strings[+val] ?? '' : type === 'inlineStr' ? txt(c) : val; } return Array.from(row, x => x ?? ''); });
+    if (rows.some(r => r.some(x => x.trim()))) sheets.push({ name: s.getAttribute('name'), rows });
+  }
+  return sheets;
+}
+function readCsv(t) {
+  const first = t.split('\n').slice(0, 20).join('\n'), sep = ['\t', ';', ','].map(x => [first.split(x).length, x]).sort((a, b) => b[0] - a[0])[0][1], rows = [[]]; let q = false, s = '';
+  for (let i = 0; i < t.length; i++) { const c = t[i];
+    if (q) { if (c !== '"') s += c; else if (t[i + 1] === '"') { s += '"'; i++; } else q = false; }
+    else if (c === '"' && !s) q = true; else if (c === sep) { rows.at(-1).push(s); s = ''; } else if (c === '\n') { rows.at(-1).push(s); s = ''; rows.push([]); } else if (c !== '\r') s += c; }
+  rows.at(-1).push(s); return rows;
+}
+async function readReport(file) {
+  const buf = await file.arrayBuffer(), sign = [...new Uint8Array(buf.slice(0, 4))].map(x => x.toString(16).padStart(2, '0')).join('');
+  if (sign === '504b0304') return readXlsx(buf);
+  if (sign === 'd0cf11e0') throw new Error('это старый Excel (.xls). Откройте и сохраните как .xlsx');
+  if (sign === '25504446') throw new Error('PDF пока так не читаем: скопируйте таблицу и вставьте текстом');
+  let t; try { t = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { t = new TextDecoder('windows-1251').decode(buf); }
+  if (/^\s*</.test(t)) throw new Error('внутри не таблица Excel, а веб-страница. Откройте в Excel и сохраните как .xlsx');
+  return [{ name: 'CSV', rows: readCsv(t) }];
+}
+const useSheet = (id, i) => { const R = REP[id]; R.sheet = i; R.cols = null; R.text = R.sheets[i].rows.map(r => r.map(x => x.replace(/\s+/g, ' ').trim()).join('\t')).join('\n'); return repCheck(id); };
+app.addEventListener('change', async e => {
+  if ('rsheet' in e.target.dataset) return useSheet(find(e.target).id, +e.target.value);
+  const file = 'rfile' in e.target.dataset && e.target.files[0]; if (!file) return;
+  const id = find(e.target).id, R = REP[id]; R.check = R.found = R.text = R.sheets = null;
+  try { const sheets = await readReport(file); if (!sheets.length) throw new Error('в файле пусто'); R.sheets = sheets; R.file = file.name; }
+  catch (x) { return repSay(id, `Файл не прочитали: ${x.message}.`, true); }
+  return useSheet(id, R.sheets.reduce((b, x, i, a) => (x.rows.length > a[b].rows.length ? i : b), 0));
+});
 app.addEventListener('change', async e => { if (!('rauto' in e.target.dataset)) return; const id = find(e.target).id, r = await call('report-save', { client: id, auto: e.target.checked }); if (r.ok) REP[id].source = r.source; repSay(id, r.ok ? '' : r.error, true); });
 load();
 </script>

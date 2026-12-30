@@ -46,7 +46,7 @@ const REPORT = [['Звіт по клієнтах за грудень'], [], ['�
 
 test('чужая таблица: шапка не в первой строке, адрес доставки важнее юридического, повторы и «Разом» не точки, суммы не читаем', () => {
   const r = parseReport(REPORT);
-  assert.deepEqual(r.cols, { name: 2, address: 4 });
+  assert.deepEqual(r.cols, { name: 2, address: 4, alt: 1 });
   assert.deepEqual(r.rows.map(x => x.name), ['Salty Horse', 'Крила', 'Хміль']); assert.equal(r.noAddress, 1);
   assert.ok(!JSON.stringify(r.rows).includes('99999'));
   assert.equal(parseReport([['Щось', 'Ще щось'], ['Бар', 'Одеса, Канатна 27']]).need, true, 'не узнали колонки – спрашиваем');
@@ -76,8 +76,13 @@ test('в доме нашёлся только компьютерный мага�
     assert.deepEqual([a.added, w.builds, w.map.length], [[], 0, 3], 'только запомнили'); assert.equal((await w.post('report-check')).onMap, 1);
   } finally { CARDS.shift(); globalThis.fetch = w.real; }
 });
+test('торговая точка не заполнена: строка не теряется, имя берём из контрагента', () => {
+  const r = parseReport([['Контрагент', 'Торгова точка', 'Адреса'], ['ФОП Петренко І.І.', '', 'Одеса, Канатна 27'], ['ТОВ Тест', 'Крила', 'Одеса, Корольова 79']]);
+  assert.deepEqual(r.rows.map(x => [x.name, !!x.legal]), [['Петренко І.І.', true], ['Крила', false]]);
+});
 test('вставка текстом: из Excel (табуляции) и строками «Назва, місто, адреса»', () => {
   assert.equal(parseReport(textToValues('Клієнт\tАдреса\nКрила\tОдеса, Корольова 79')).rows[0].addr, 'Одеса, Корольова 79');
+  assert.equal(parseReport(textToValues('\tКлієнт\tАдреса\n1\tФОП Петренко І.І. "Крила"\tОдеса, Корольова 79')).rows[0].name, 'Крила');
   assert.equal(parseReport(textToValues('Крила, Одеса, Корольова 79')).rows[0].name, 'Крила');
 });
 test('то же место: номер дома и улица целиком, «Академіка …» не путаем', () => {
