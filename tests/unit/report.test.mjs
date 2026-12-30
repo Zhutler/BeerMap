@@ -97,6 +97,12 @@ test('город не написан: берём главный город ка�
   for (const a of ['Корольова, 79', 'вул. Канатна, буд. 27, прим. 5', 'Канатна 27']) assert.equal(c(a), 'Одеса', a);
   for (const a of ['Киев, Межигорская 22', 'Южне, Приморська 5', 'м. Одеса, Канатна 27']) assert.equal(c(a), '', a);
 });
+test('бар записан по-своему: подсказываем, что стоит в этом доме, но сами не ставим', async () => {
+  const P = (name, house, drinks = true) => ({ place_id: name, name, city: 'Одеса', street: 'вулиця Академіка Корольова', house, lat: 46, lng: 30, drinks }), row = { key: 'k', name: 'Точка Саші', city: 'Одеса', addr: 'Корольова, 79' };
+  const r = await resolveRow(row, { resolve: async q => ({ candidates: /^(бар|магазин)/.test(q) ? [P('Beer House', '79'), P('Комп\'ютери', '79', false), P('Далекий', '7')] : [] }) });
+  assert.deepEqual([r.candidates.map(x => x.name), !!r.sure, r.address.name], [['Beer House'], false, 'Точка Саші']);
+  const asked = []; await resolveRow({ ...row, name: 'Beer House' }, { resolve: async q => { asked.push(q); return { candidates: [P('Beer House', '79')] }; } }); assert.equal(asked.length, 1, 'нашли по названию – лишний раз Google не спрашиваем');
+});
 test('вставка текстом: из Excel (табуляции) и строками «Назва, місто, адреса»', () => {
   assert.equal(parseReport(textToValues('Клієнт\tАдреса\nКрила\tОдеса, Корольова 79')).rows[0].addr, 'Одеса, Корольова 79');
   assert.equal(parseReport(textToValues('\tКлієнт\tАдреса\n1\tФОП Петренко І.І. "Крила"\tОдеса, Корольова 79')).rows[0].name, 'Крила');

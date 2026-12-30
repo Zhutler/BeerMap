@@ -115,21 +115,25 @@ export function assumeCity(rows, points) {
 export async function resolveRow(row, { apiKey, resolve = resolveLine }) {
   let found = [];
   const where = [row.city, row.addr].filter(Boolean).join(', ');
-  if (row.legal) {
+  const inHouse = async () => { // что пивное есть в этом доме
     const seen = new Map();
     for (const what of ['бар', 'магазин пива']) {
       const r = await resolve(`${what}, ${where}`, { apiKey, raw: true });
       for (const p of r.place ? [r.place] : r.candidates || []) if (!p.closed && sameSpot(row, p)) seen.set(p.place_id, p);
     }
-    found = [...seen.values()];
-  }
+    return [...seen.values()];
+  };
+  if (row.legal) found = await inHouse();
   else { const r = await resolve(`${row.name}, ${where}`, { apiKey, raw: true }); found = r.place ? [r.place] : r.candidates || []; }
   const sure = row.legal ? [] : found.filter(p => isSure(row, p));
   if (sure.length === 1) return { key: row.key, place: sure[0], sure: true };
-  const near = found.filter(p => !p.closed && (sameSpot(row, p) || (!row.legal && sameName(p, row) && nearSpot(row, p))));
+  const fits = p => !p.closed && (sameSpot(row, p) || (!row.legal && sameName(p, row) && nearSpot(row, p)));
+  let near = found.filter(fits);
+  // бар записали по-своему: подсказываем, что стоит в этом доме (✓ не ставим, выбирает человек)
+  if (!near.length && !row.legal) near = await inHouse();
   // «просто адрес» предлагаем всегда: заведения может не быть в Google, а соседи по дому не то
   const house = list => list.filter(p => sameSpot(row, p)).map(p => addressFromPlace(p, row.legal ? '' : row.name)).find(Boolean);
-  let address = house(found);
+  let address = house([...found, ...near]);
   if (!address) { const a = await resolve(where, { apiKey, raw: true }); address = house(a.place ? [a.place] : a.candidates || []); }
   const candidates = near.filter(p => p.drinks !== false).slice(0, 4);
   if (!address && !candidates.length) return { key: row.key, error: 'не нашли ни заведение, ни адрес' };
