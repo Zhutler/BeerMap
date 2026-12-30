@@ -13,7 +13,7 @@ import { addressFromPlace, addressRow } from './address.mjs';
 
 export const GONE_DAYS = 7;   // клиент мог просто не заказать на этой неделе: сами убираем только после недели отсутствия
 const AUTO_FIND = 6;          // новых строк за один автоматический запуск (у бесплатного воркера 50 запросов наружу)
-const MAX_ROWS = 5000;
+const MAX_ROWS = 20000, MAX_TEXT = 3e6;
 const kyivDay = (d = new Date()) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Kyiv' });
 const isOff = v => /^(false|ні|нет|no|0|n)$/i.test(String(v ?? '').trim());
 const cell = v => String(v ?? '').replace(/\s+/g, ' ').trim();
@@ -26,6 +26,7 @@ const HEADS = {
   city: [/^(місто|город|city)/, /насел\S*\s+пункт|^нп$/],
   street: [/^(вулиц|улиц|street)/],
   house: [/^(будин|№\s*буд|номер буд|дом$|house)/],
+  alt: [/^(контрагент|клієнт|клиент|покупець|покупатель)/], // у кого торговая точка не заполнена, берём отсюда
 };
 export function findColumns(values) {
   let best = null;
@@ -42,8 +43,8 @@ export function findColumns(values) {
 }
 /** Вставленное из Excel (табуляции) или PDF/заметок (строка = «Назва, місто, адреса») */
 export function textToValues(text) {
-  const lines = String(text || '').slice(0, 400000).split(/\r?\n/).filter(x => x.trim());
-  if (lines.some(x => x.includes('\t'))) return lines.map(x => x.split('\t').map(c => c.replace(/^"|"$/g, '')));
+  const lines = String(text || '').split(/\r?\n/).filter(x => x.trim());
+  if (lines.some(x => x.includes('\t'))) return lines.map(x => x.split('\t').map(c => (/^".*"$/.test(c) ? c.slice(1, -1).replace(/""/g, '"') : c)));
   if (lines.filter(x => x.includes(';')).length > lines.length / 2) return lines.map(x => x.split(';'));
   return [['Назва', 'Адреса'], ...lines.map(x => { const i = x.indexOf(','); return i < 0 ? [x, ''] : [x.slice(0, i), x.slice(i + 1)]; })];
 }
@@ -67,12 +68,12 @@ export function parseReport(values, fixed) {
   const seen = new Set(), rows = []; let noAddress = 0;
   for (const r of values.slice(head + 1, head + 1 + MAX_ROWS)) {
     const at = k => (cols[k] == null ? '' : cell(r?.[cols[k]]));
-    const name = cleanName(at('name')).slice(0, 80), city = at('city').replace(/^(місто|м\.|город|г\.)\s*/i, '').slice(0, 60);
+    const title = at('name') || at('alt'), name = cleanName(title).slice(0, 80), city = at('city').replace(/^(місто|м\.|город|г\.)\s*/i, '').slice(0, 60);
     const addr = (at('address') || [at('street'), at('house')].filter(Boolean).join(', ')).slice(0, 160);
     if (!name || TOTAL.test(name)) continue;
-    if (!addr) { noAddress++; continue; }
+    if (!addr) { if (!/^[\d\s.,]+$/.test(name)) noAddress++; continue; } // одни числа – хвост широкой таблицы, а не клиент
     const key = [name, city, addr].map(normText).join('|');
-    if (!seen.has(key)) { seen.add(key); rows.push({ key, name, city, addr, ...(!/[«"“][^»"”]{3,}[»"”]/.test(at('name')) && isLegal(at('name')) && { legal: true }) }); } // один клиент = много отгрузок
+    if (!seen.has(key)) { seen.add(key); rows.push({ key, name, city, addr, ...(!/[«"“][^»"”]{3,}[»"”]/.test(title) && isLegal(title) && { legal: true }) }); } // один клиент = много отгрузок
   }
   return { ...out, cols, rows, noAddress };
 }
@@ -155,7 +156,10 @@ async function openMap(env, cfg, auth) {
 export async function checkReport(env, client, cfg, { text, cols } = {}, today = kyivDay()) {
   const db = env.STATS, src = await getSource(db, client);
   let values, auth;
-  if (text) values = textToValues(text);
+  if (text) {
+    if (text.length > MAX_TEXT) return { error: 'Отчёт слишком большой: оставьте в файле только название и адрес.' };
+    values = textToValues(text);
+  }
   else {
     if (!src.url) return { error: 'Сначала вставьте ссылку на таблицу или саму таблицу текстом.' };
     const s = await openSheet(env.GOOGLE_SERVICE_ACCOUNT_JSON, sheetIdFromUrl(src.url), { gid: gidFromUrl(src.url), role: 'Читатель' });
@@ -163,6 +167,7 @@ export async function checkReport(env, client, cfg, { text, cols } = {}, today =
   }
   const rep = parseReport(values, cols || (text ? null : src.cols)), base = { header: rep.header, sample: rep.sample, row: rep.row, cols: rep.cols || null };
   if (rep.need) return { ...base, need: true };
+  if (values.length > rep.row + 1 + MAX_ROWS) return { error: `В отчёте больше ${MAX_ROWS} строк: возьмите период покороче.` }; // молча обрезать нельзя: конец списка сочли бы пропавшим
   const map = await openMap(env, cfg, auth), known = new Map((await links(db, client)).map(x => [x.k, x]));
   const link = [], fresh = [], now = new Set(rep.rows.map(x => x.key)); let onMap = 0, skipped = 0;
   for (const row of rep.rows) {

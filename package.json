@@ -27,7 +27,8 @@
     "csv-parse": "7.0.3",
     "leaflet": "1.9.4",
     "leaflet.markercluster": "1.5.3",
-    "maplibre-gl": "4.7.1"
+    "maplibre-gl": "4.7.1",
+    "pdfjs-dist": "6.5.438"
   },
   "devDependencies": {
     "@playwright/test": "1.56.1",
