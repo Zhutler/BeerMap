@@ -127,7 +127,7 @@ export async function resolveRow(row, { apiKey, resolve = resolveLine }) {
   else { const r = await resolve(`${row.name}, ${where}`, { apiKey, raw: true }); found = r.place ? [r.place] : r.candidates || []; }
   const sure = row.legal ? [] : found.filter(p => isSure(row, p));
   if (sure.length === 1) return { key: row.key, place: sure[0], sure: true };
-  const fits = p => !p.closed && p.drinks !== false && (sameSpot(row, p) || (!row.legal && sameName(p, row) && nearSpot(row, p)));
+  const fits = p => !p.closed && (p.drinks !== false || sameName(p, row)) && (sameSpot(row, p) || (!row.legal && sameName(p, row) && nearSpot(row, p)));
   let near = found.filter(fits);
   // бар записали по-своему: подсказываем, что стоит в этом доме (✓ не ставим, выбирает человек)
   if (!near.length && !row.legal) near = await inHouse();

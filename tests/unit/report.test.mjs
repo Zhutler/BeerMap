@@ -1,5 +1,6 @@
 // «Отчёт с клиентами»: чужая таблица → точки карты. Google (Sheets, Places) подменён, база настоящая (node:sqlite).
 import { test } from 'node:test';
+import { sellsDrinks } from '../../build/gmaps-link.mjs';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -105,6 +106,10 @@ test('бар записан по-своему: подсказываем, что 
   const lab = await resolveRow(row, { resolve: async q => ({ candidates: /^магазин/.test(q) ? [P('Beer House', '79')] : [P('Сінево', '79', false)] }) });
   assert.deepEqual([lab.candidates?.map(x => x.name), lab.address.name], [['Beer House'], 'Точка Саші']);
   const asked = []; await resolveRow({ ...row, name: 'Beer House' }, { resolve: async q => { asked.push(q); return { candidates: [P('Beer House', '79')] }; } }); assert.equal(asked.length, 1, 'нашли по названию – лишний раз Google не спрашиваем');
+});
+test('кто наливает: рестораны, пабы, кафе и магазины – да, лаборатории и компьютеры – нет', () => {
+  for (const [types, name] of [[['restaurant'], 'Х'], [['ukrainian_restaurant'], 'Х'], [['bar_and_grill'], 'Х'], [['gastropub'], 'Х'], [['coffee_shop'], 'Х'], [['supermarket'], 'Х'], [['store'], 'Beer House'], [['store'], 'Живе пиво'], [[], 'Паб «Крила»']]) assert.equal(sellsDrinks(types, name), true, `${types} ${name}`);
+  for (const [types, name] of [[['medical_lab', 'health'], 'Сінево / Synevo'], [['electronics_store', 'store'], 'SUN Компьютерные системы'], [['store'], 'Барбершоп Борода'], [['beauty_salon'], 'Барвінок'], [[], '']]) assert.equal(sellsDrinks(types, name), false, `${types} ${name}`);
 });
 test('вставка текстом: из Excel (табуляции) и строками «Назва, місто, адреса»', () => {
   assert.equal(parseReport(textToValues('Клієнт\tАдреса\nКрила\tОдеса, Корольова 79')).rows[0].addr, 'Одеса, Корольова 79');
