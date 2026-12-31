@@ -1859,7 +1859,7 @@
     "distanceM": 1273
    }
   ],
-  "at": "2026-12-01"
+  "at": "2026-12-31"
  },
  "loca-deserta|гонір|івано-франківськ|вулиця деповська|15": {
   "placeId": "ChIJTWs2zBbBMEcRoYG1prH9lCc",
@@ -1925,7 +1925,7 @@
  },
  "nizashcho-myla|budupivo|одеса|вулиця болгарська|87а": {
   "notFound": true,
-  "reason": "«Буду Пиво»: 1396 м от нашей точки; «Нова Пошта. Вантажне відділення №131 (до 1100 кг) м. Одеса, Одеська область»: другое название",
+  "reason": "«Буду Пиво»: 1396 м от нашей точки; «Фотостудія Budu-Art»: другое название",
   "candidates": [
    {
     "id": "ChIJ_RHfgdgxxkARzUqSdI4g7Nw",
@@ -1934,19 +1934,19 @@
     "distanceM": 1396
    },
    {
-    "id": "ChIJ31c4R0M7xkAR-IVuP9WFgc8",
-    "name": "Нова Пошта. Вантажне відділення №131 (до 1100 кг) м. Одеса, Одеська область",
-    "address": "вул. Владислава Бувалкіна, 50/1, Одеса, Одеська область, 65086",
-    "distanceM": 15244
+    "id": "ChIJSW4aKBgyxkARAkV5CQuBDCI",
+    "name": "Фотостудія Budu-Art",
+    "address": "Дальницька 46, БЦ «Фабрика бізнесу», кабінет, 11, 3 поверх, Одеса, Одеська область, 65005",
+    "distanceM": 1601
    },
    {
-    "id": "ChIJq9vKDiItxkARfH1O8rsfKaU",
-    "name": "Dveriplusodessa",
-    "address": "вулиця Миколи Боровського, 26, Одеса, Одеська область, 65000",
-    "distanceM": 4496
+    "id": "ChIJOZ9nR8gzxkARJwX1ttOQC2Y",
+    "name": "Ремонт квартир в Одессе - Budprofil",
+    "address": "жк \"Маршал-Сіті, проспект Небесної Сотні, 111, оф. 28, Odesa, Odes'ka oblast, 65121",
+    "distanceM": 8927
    }
   ],
-  "at": "2026-12-01"
+  "at": "2026-12-31"
  },
  "nizashcho-myla|dreambeer|одеса|вулиця степова|34": {
   "notFound": true,
