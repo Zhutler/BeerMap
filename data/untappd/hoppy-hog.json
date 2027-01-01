@@ -1,26 +1,21 @@
 {
  "page": "HoppyHogFamilyBrewery",
- "updated": "2026-12-25",
+ "updated": "2027-01-01",
  "taps": [
+  {
+   "place": "barstoyanka-mala-zhytomyrska-15a",
+   "title": "Nelson Touch",
+   "at": "2026-12-29"
+  },
+  {
+   "place": "barstoyanka-mala-zhytomyrska-15a",
+   "title": "Temryava",
+   "at": "2026-12-29"
+  },
   {
    "place": "barstoyanka-mala-zhytomyrska-15a",
    "title": "Jólakötturinn",
    "at": "2026-12-23"
-  },
-  {
-   "place": "barstoyanka-mala-zhytomyrska-15a",
-   "title": "Nelson Touch",
-   "at": "2026-12-23"
-  },
-  {
-   "place": "barstoyanka-mala-zhytomyrska-15a",
-   "title": "Pilsner",
-   "at": "2026-12-23"
-  },
-  {
-   "place": "barstoyanka-mala-zhytomyrska-15a",
-   "title": "Krow Moskala Pit Boss",
-   "at": "2026-12-18"
   },
   {
    "place": "beerfreak-bar-furmanska-7",
@@ -38,9 +33,19 @@
    "at": "2026-12-20"
   },
   {
+   "place": "brovarnia-kruzhak-16-ho-lypnia-71",
+   "title": "Krow Moskala Warmhole Tomato",
+   "at": "2026-12-30"
+  },
+  {
+   "place": "cantona-pub-dzhokhara-dudaieva-16-1",
+   "title": "Krow Moskala La Rossa",
+   "at": "2026-12-27"
+  },
+  {
    "place": "choven-virmenska-33",
    "title": "Nelson Touch",
-   "at": "2026-12-24"
+   "at": "2026-12-30"
   },
   {
    "place": "choven-virmenska-33",
@@ -58,19 +63,34 @@
    "at": "2026-12-13"
   },
   {
-   "place": "citadel-brewpub-akademika-sakharova-23zh",
-   "title": "Above the Clouds",
-   "at": "2026-12-06"
-  },
-  {
    "place": "dobryi-druh-teatralna-23",
    "title": "Banana Lime Sour",
    "at": "2026-12-14"
   },
   {
+   "place": "drunken-duck-brativ-rohatyntsiv-45",
+   "title": "Krow Moskala Pit Boss",
+   "at": "2026-12-30"
+  },
+  {
+   "place": "drunken-duck-brativ-rohatyntsiv-45",
+   "title": "Above the Clouds",
+   "at": "2026-12-25"
+  },
+  {
+   "place": "goh-craft-pub-holosiivskyi-132",
+   "title": "Krow Moskala Pit Boss",
+   "at": "2026-12-30"
+  },
+  {
+   "place": "goh-craft-pub-holosiivskyi-132",
+   "title": "Temryava 2026",
+   "at": "2026-12-30"
+  },
+  {
    "place": "goh-craft-pub-holosiivskyi-132",
    "title": "Jólakötturinn",
-   "at": "2026-12-24"
+   "at": "2026-12-26"
   },
   {
    "place": "goh-craft-pub-holosiivskyi-132",
@@ -84,23 +104,38 @@
   },
   {
    "place": "khmil-mahdeburzkoho-prava-6",
+   "title": "Belgian White",
+   "at": "2026-12-31"
+  },
+  {
+   "place": "khmil-mahdeburzkoho-prava-6",
+   "title": "Temryava",
+   "at": "2026-12-31"
+  },
+  {
+   "place": "khmil-mahdeburzkoho-prava-6",
+   "title": "Siaivo",
+   "at": "2026-12-30"
+  },
+  {
+   "place": "khmil-mahdeburzkoho-prava-6",
    "title": "Boozyna",
    "at": "2026-12-24"
   },
   {
-   "place": "prorock-pub-ievhena-chykalenka-32",
-   "title": "Gingerrr",
-   "at": "2026-12-05"
+   "place": "poloniia-hrushevskoho-1",
+   "title": "Nelson Touch",
+   "at": "2026-12-27"
   },
   {
-   "place": "prorock-pub-ievhena-chykalenka-32",
-   "title": "Shamrock Black Truffle Candy",
-   "at": "2026-12-04"
+   "place": "poloniia-hrushevskoho-1",
+   "title": "Temryava 2026",
+   "at": "2026-12-27"
   },
   {
-   "place": "the-drinkers-nyzhnii-val-37",
-   "title": "Sunweave",
-   "at": "2026-12-24"
+   "place": "u-khmilnoho-kabana-na-hretskii-ivana-lutsenka-3-7",
+   "title": "Boozyna",
+   "at": "2026-12-27"
   },
   {
    "place": "u-khmilnoho-kabana-na-hretskii-ivana-lutsenka-3-7",
@@ -113,9 +148,24 @@
    "at": "2026-12-15"
   },
   {
-   "place": "u-khmilnoho-kabana-na-hretskii-ivana-lutsenka-3-7",
+   "place": "u-khmilnoho-kabana-sviatoslava-karavanskoho-38",
+   "title": "Jólakötturinn",
+   "at": "2026-12-31"
+  },
+  {
+   "place": "u-khmilnoho-kabana-sviatoslava-karavanskoho-38",
    "title": "Banana Lime Sour",
-   "at": "2026-12-04"
+   "at": "2026-12-27"
+  },
+  {
+   "place": "u-khmilnoho-kabana-sviatoslava-karavanskoho-38",
+   "title": "P.I.M.P",
+   "at": "2026-12-27"
+  },
+  {
+   "place": "u-khmilnoho-kabana-sviatoslava-karavanskoho-38",
+   "title": "Schwarzwälder Kirschtorte",
+   "at": "2026-12-27"
   },
   {
    "place": "u-khmilnoho-kabana-sviatoslava-karavanskoho-38",
@@ -126,14 +176,67 @@
    "place": "u-khmilnoho-kabana-sviatoslava-karavanskoho-38",
    "title": "Krow Moskala American Pizza",
    "at": "2026-12-18"
-  },
-  {
-   "place": "u-khmilnoho-kabana-sviatoslava-karavanskoho-38",
-   "title": "Nelson Touch",
-   "at": "2026-12-18"
   }
  ],
  "found": [
+  {
+   "venue": "/v/rakolovka-lesika/10593348",
+   "name": "Раколовка Лесика",
+   "address": "Zaliznychna 7N Львів, Львівська обл.",
+   "c": [
+    49.8451729,
+    23.9976425
+   ],
+   "at": "2026-12-31",
+   "beers": [
+    "Above the Clouds",
+    "Krow Moskala La Rossa",
+    "Real Jam Fruit Riot"
+   ],
+   "n": 2
+  },
+  {
+   "venue": "/v/dobriy-drug/13531125",
+   "name": "Добрий Друг",
+   "address": "пл. Ринок, 38 Львів, Львівська обл.",
+   "c": [
+    49.8424683,
+    24.0310345
+   ],
+   "at": "2026-12-31",
+   "beers": [
+    "Ginger Ale"
+   ],
+   "n": 1
+  },
+  {
+   "venue": "/v/kraftososnya-pivnogo-bro/11859926",
+   "name": "Крафтососня Пивного Бро",
+   "address": "Руданського Київ, м. Київ",
+   "c": [
+    50.4691048,
+    30.4307423
+   ],
+   "at": "2026-12-27",
+   "beers": [
+    "Temryava 2026"
+   ],
+   "n": 1
+  },
+  {
+   "venue": "/v/pivo-shop/10535973",
+   "name": "Пиво-Shop",
+   "address": "вул. Симиренка, 5 Київ, м. Київ",
+   "c": [
+    50.4134026,
+    30.3960514
+   ],
+   "at": "2026-12-26",
+   "beers": [
+    "Temryava"
+   ],
+   "n": 1
+  },
   {
    "venue": "/v/dobriy-drug-5/12691421",
    "name": "Добрий Друг-5",
@@ -159,48 +262,6 @@
    "at": "2026-12-17",
    "beers": [
     "Tiramisu V.2"
-   ],
-   "n": 1
-  },
-  {
-   "venue": "/v/konteyner-x/12182874",
-   "name": "Konteyner X",
-   "address": "вул. Євгена Чикаленка, 11a Київ, м. Київ",
-   "c": [
-    50.4457664,
-    30.5186462
-   ],
-   "at": "2026-12-09",
-   "beers": [
-    "Tiramisu V.2"
-   ],
-   "n": 1
-  },
-  {
-   "venue": "/v/rakolovka-lesika/10593348",
-   "name": "Раколовка Лесика",
-   "address": "Zaliznychna 7N Львів, Львівська обл.",
-   "c": [
-    49.8451729,
-    23.9976425
-   ],
-   "at": "2026-12-09",
-   "beers": [
-    "Real Jam Fruit Riot"
-   ],
-   "n": 1
-  },
-  {
-   "venue": "/v/dobriy-drug/13531125",
-   "name": "Добрий Друг",
-   "address": "пл. Ринок, 38 Львів, Львівська обл.",
-   "c": [
-    49.8424683,
-    24.0310345
-   ],
-   "at": "2026-12-04",
-   "beers": [
-    "Sunweave"
    ],
    "n": 1
   }
